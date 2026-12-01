@@ -386,6 +386,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts;</li>
           <li>bij "Prijzen van een maand geleden": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;</li>
           <li>de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;</li>
+          <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
@@ -416,7 +417,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-11-21-172bc53";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-01-23bfd92";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1746,6 +1747,21 @@ function loadCjb(strict){
   if(!cjbP)cjbP=fetchCjb().finally(()=>{cjbP=null});
   return cjbP.catch(e=>{if(cjb&&!strict)return cjb;throw e});
 }
+/* ---------- bol live via de eigen bol-server (de geheime sleutel staat daar, niet in de app) ---------- */
+const BOL_BASE=window.BOL_BASE||"";
+async function bolGet(path,ms){const r=await withTimeout(fetch(BOL_BASE+path),ms);if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.json()}
+async function bolSearch(q){if(!BOL_BASE)return [];try{const j=await bolGet("zoek?q="+encodeURIComponent(q),8000);return j&&Array.isArray(j.items)?j.items.filter(x=>x&&x.name&&x.price>0):[]}catch(e){return []}}
+// Zelfde product (barcode) in de catalogus en bij bol: één regel met het aantal winkels.
+function mergeWeb(w,b){
+  const out=w.map(g=>({...g}));
+  for(const x of b){
+    const g=x.ean&&out.find(o=>o.ean===x.ean);
+    if(g){g.shops+=1;if(x.price<g.minPrice){g.minPrice=x.price;g.cheapest="bol"}}
+    else out.push({name:x.name,ean:x.ean,minPrice:x.price,shops:1,cheapest:"bol"});
+  }
+  return out;
+}
+
 /* ---------- Webshopcatalogus: één bestand per dag, links pas als ze nodig zijn ---------- */
 const CAT_BASE=window.CATALOG_BASE||"";
 let catP=null,catAt=0;const linkCache=new Map();
@@ -1764,6 +1780,7 @@ async function catLinks(cat,idxs){
 const NONFOOD_DBS=[["Open Beauty Facts","world.openbeautyfacts.org"],["Open Products Facts","world.openproductsfacts.org"]];
 async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} = productgegevens die we al hebben, dan geen Open Food Facts-opvraging // zonder server: alles in de browser
   // Elke bron een eigen tijdslimiet: een hangende server mag de scan niet laten vastlopen.
+  const bolP=BOL_BASE&&code?bolGet("ean/"+encodeURIComponent(code),6000).then(b=>({b}),e=>({e})):null;
   const [p,pr]=await Promise.allSettled([
     code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags`),12000):null,
     code?withTimeout(getJSON(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&size=100&order_by=-date`),6000):null
@@ -1799,6 +1816,15 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
       if(!product&&code){const nm=Catalog.nameFor(cat,code);if(nm)product={name:nm,brand:"",qty:"",img:"",nutri:"",nova:"",eco:"",nonfood:"Webshop"}}
     }
   }catch(e){sources.webshops={status:"niet bereikbaar"}}
+  if(bolP){
+    const {b,e}=await bolP;
+    if(e)sources.bol={status:"niet bereikbaar"};
+    else if(b&&b.found){
+      if(b.price>0)prices.push({source:"Webshop",shop:"bol",place:"online prijs",matchedName:b.name||"",price:b.price,cur:"EUR",url:b.url||""});
+      if(!product&&b.name)product={name:b.name,brand:"",qty:"",img:b.img||"",nutri:"",nova:"",eco:"",nonfood:"bol"};
+      sources.bol={status:"ok"};
+    }else sources.bol={status:"niet gevonden"};
+  }
   const text=q.text||code||(product&&product.name)||"";
   return {ean:code,product,query:text,prices,others,links:Shops.links(text),sources,qa:{name:product?.name,brand:product?.brand,qty:product?.qty,q:qText}};
 }
@@ -1862,6 +1888,7 @@ function sourceNote(s){
     const t=[],c=s.checkjebon;
   if(c)t.push(c.producten?`Supermarktprijzen uit Checkjebon (${c.gevonden} winkels gekoppeld, bijgewerkt ${c.bijgewerkt}${c.status==="verouderd"?", verouderd":""})`:`Supermarktprijzen niet beschikbaar (${c.status}${c.fout?": "+c.fout:""})`);
   if(s.webshops)t.push(s.webshops.status==="ok"?`Webshops (bijgewerkt ${s.webshops.bijgewerkt}; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)`:"Webshops niet bereikbaar");
+  if(s.bol)t.push(s.bol.status==="niet bereikbaar"?"bol niet bereikbaar":"bol (live opgevraagd; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)");
   if(s.openprices&&s.openprices!=="niet gevraagd")t.push(s.openprices==="ok"?"Open Prices (gebruikersprijzen)":"Open Prices niet bereikbaar");
   return t.join(" · ")+". Supermarktprijzen zijn online prijzen; check de actie-links voor weekaanbiedingen.";
 }
@@ -2102,6 +2129,11 @@ async function runDiag(){
       const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"ongeveer "+Diag.fmtBytes(s.size)} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
       add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString("nl-NL")} · testkoppeling: melk bij ${m.length} winkels${dl}`});
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
+    if(BOL_BASE){
+      try{const j=await withTimeout(getJSON(BOL_BASE+"status"),10000);
+        add("bol",j&&j.ok?(j.partnerlink?{level:"ok",detail:"verbonden, partnerlinks aan"}:{level:"warn",detail:"verbonden, maar geen partnerlink ingesteld (BOL_SITE_ID of BOL_LINK), dus geen vergoeding"}):{level:"fail",detail:(j&&j.error)||"onbekende fout"})}
+      catch(e){add("bol",{level:"fail",detail:e.message==="timeout"?"bol-server geeft geen antwoord binnen 10 seconden":"bol-server niet bereikbaar"})}
+    }
   }finally{
     diagBusy=false;$("diagBtn").disabled=false;
     $("diagSum").innerHTML=`<strong>${esc(Diag.summary(diagRes))}</strong>`;$("diagCopy").hidden=false;
@@ -2175,13 +2207,16 @@ async function offNameSearch(q){
 const offRow=x=>`<button class="sr" data-code="${esc(x.code)}"><span><strong>${esc(x.name)}</strong><span class="sub">${esc([x.brand,x.qty].filter(Boolean).join(" · "))}${x.verdict==="ja"?" · ✓ past bij je voorkeuren":x.verdict==="nee"?` · ⚠ ${esc(x.issues.filter(i=>i.kind==="nee").map(i=>i.text).join(", "))}`:x.verdict==="onbekend"?" · ? niet zeker of het past":""}</span></span><span class="r">${x.grade?gradeBadge(x.grade):`<span class="sub">geen Nutri-Score</span>`}</span></button>`;
 async function fullSearch(q){
   const my=++sSeq;clearTimeout(sT);
+  const bolP=bolSearch(q);
   const [{res,err},w]=await Promise.all([localSearch(q,6),webSearch(q,6)]);
   if(my!==sSeq)return;
-  const head=`<div class="sres">${res.length||err?localHTML(res,err):""}${webHTML(w)}<h3>Alle voedingsmiddelen</h3>`;
+  const headOf=b=>`<div class="sres">${res.length||err?localHTML(res,err):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
+  let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
   $("searchOut").innerHTML=head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp;
-  const r=await offNameSearch(q);
+  const [r,b]=await Promise.all([offNameSearch(q),bolP]);
   if(my!==sSeq)return;
+  head=headOf(b);
   let body;
   if(r.error)body=`<p class="mut">${r.rate?"Open Food Facts staat 10 zoekopdrachten per minuut toe. Probeer het over een minuut opnieuw.":"Zoeken bij Open Food Facts lukt nu niet. Probeer het later opnieuw."}</p>`;
   else if(!r.items.length)body=`<p class="mut">Niets gevonden bij Open Food Facts.</p>`;
