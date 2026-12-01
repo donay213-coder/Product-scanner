@@ -417,7 +417,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-04b21e7";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-f0da4f4";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1023,11 +1023,14 @@ function searchUrl(tag, grades, { halal = false } = {}) {
 
 // Nieuwe zoekdienst (Search-a-licious, search.openfoodfacts.org): dezelfde vraag als filter in Lucene-zoektaal.
 // De oude /api/v2/search geeft onder drukte een 503 zonder CORS-kop; op de iPhone heet dat "Load failed".
+// Let op: de zoekdienst heeft eigen veldnamen (categories, countries, labels, allergens, states …), de oude
+// _tags-namen weigert hij met fout 400. Search.parseOff zet de antwoorden terug naar de oude namen.
+const SAL_FIELDS = 'code,product_name,brands,quantity,nutriscore_grade,ingredients_analysis,allergens,traces,states,labels,ingredients_tags,countries';
 function salUrl(tag, grades, { halal = false } = {}) {
-  const q = [`categories_tags:"${tag}"`, 'countries_tags:"en:netherlands"'];
+  const q = [`categories:"${tag}"`, 'countries:"en:netherlands"'];
   if (grades && grades.length) q.push(`nutriscore_grade:(${grades.join(' OR ')})`);
-  if (halal) q.push('labels_tags:"en:halal"');
-  const p = new URLSearchParams({ q: q.join(' AND '), sort_by: '-unique_scans_n', page_size: '60', langs: 'nl,en', fields: FIELDS + ',countries_tags' });
+  if (halal) q.push('labels:"en:halal"');
+  const p = new URLSearchParams({ q: q.join(' AND '), sort_by: '-unique_scans_n', page_size: '60', langs: 'nl,en', fields: SAL_FIELDS });
   return 'https://search.openfoodfacts.org/search?' + p.toString().replace(/\+/g, '%20');
 }
 
@@ -1076,7 +1079,7 @@ function allergenSummary(p, prefs) {
   return { contains, traces, status, diet, halal: !!(p && p.halalLab) };
 }
 
-const API = { ALLERGENS, allergenName, allergenSummary, halalInfo, halalStatus, dietStatus, allergenStatus, checkPrefs, catCandidates, betterGrades, searchUrl, salUrl, normProduct, pickAlternatives, sortAlternatives };
+const API = { ALLERGENS, allergenName, allergenSummary, halalInfo, halalStatus, dietStatus, allergenStatus, checkPrefs, catCandidates, betterGrades, searchUrl, salUrl, SAL_FIELDS, normProduct, pickAlternatives, sortAlternatives };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Health = API;
 
 })();</script>
@@ -1246,15 +1249,19 @@ const OFF_FIELDS = 'code,product_name,product_name_nl,brands,quantity,nutriscore
 function offUrls(q) {
   const e = encodeURIComponent(q);
   return [
-    { src: 'search.openfoodfacts.org', url: `https://search.openfoodfacts.org/search?q=${e}&langs=nl,en&page_size=24&fields=${OFF_FIELDS}` },
+    { src: 'search.openfoodfacts.org', url: `https://search.openfoodfacts.org/search?q=${e}&langs=nl,en&page_size=24&fields=${OFF_FIELDS},${H.SAL_FIELDS}` },
     { src: 'de oude zoekfunctie', url: `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${e}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}` },
   ];
 }
 
 // Velden kunnen bij de nieuwe zoekdienst een lijst of per taal zijn; neem de bruikbare waarde.
 const pick = (v) => (Array.isArray(v) ? v[0] : v && typeof v === 'object' ? v.nl || v.main || Object.values(v)[0] : v);
-function normHit(o) {
-  if (!o || typeof o !== 'object') return null;
+// Veldnamen van de nieuwe zoekdienst → de namen van Open Food Facts zelf (alleen als die ontbreken).
+const SAL_NAMES = { allergens: 'allergens_tags', traces: 'traces_tags', labels: 'labels_tags', countries: 'countries_tags', states: 'states_tags', ingredients_analysis: 'ingredients_analysis_tags' };
+function normHit(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const o = { ...raw };
+  for (const [n, old] of Object.entries(SAL_NAMES)) if (o[old] == null && o[n] != null) o[old] = Array.isArray(o[n]) ? o[n] : [o[n]];
   const p = H.normProduct({
     ...o, product_name: pick(o.product_name) || '', product_name_nl: pick(o.product_name_nl) || '',
     brands: Array.isArray(o.brands) ? o.brands.join(', ') : o.brands, quantity: pick(o.quantity) || '',
