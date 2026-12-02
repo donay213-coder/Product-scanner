@@ -16,7 +16,7 @@
    PICTURE: de camerazoeker met scanlijn, daarna het etiket met de laagste prijs
    COLOUR and TYPE: wit/zwart, etiketgeel #ffd400, rood #d7261e voor duurder; systeemlettertype (geen externe lettertypes, privacy)
    LAYOUT: één kolom, max 640px, duim-vriendelijk */
-:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a5a5a5);--line:light-dark(#dedad3,#333);--tag:#ffd400;--red:#d7261e;--ok:light-dark(#0a7a3d,#5fd08f)}
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a5a5a5);--line:light-dark(#dedad3,#333);--tag:#ffd400;--red:light-dark(#d7261e,#ff6b5e);--ok:light-dark(#0a7a3d,#5fd08f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
@@ -204,6 +204,13 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .og.wt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start}.sr.wt{grid-template-columns:40px minmax(0,1fr) auto}
 .lth{width:36px;height:36px;object-fit:contain;border-radius:6px;background:#fff;float:left;margin:0 8px 0 0}
 a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#zoekFilter button{padding:0 10px;font-size:13px;min-height:38px}.sres h3.zh{display:flex;justify-content:space-between;gap:8px}.sres h3.zh span:last-child{font-weight:600;text-transform:none;letter-spacing:0}
+/* Toegankelijkheid: knoppen minstens 44 × 44 pixels (richtlijn voor vingers); kleine tekstknoppen krijgen een groter raakvlak zonder groter te ogen. */
+.chips a,.schips button,#zoekFilter button,.oth summary,#refreshBtn,.addshop,.hist button,.linkbtn{min-height:44px}
+.chk{width:44px;min-height:44px}
+.del,.lnk{position:relative}
+.del::after,.lnk::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+#allergens .linkbtn,.srcinfo summary{min-height:44px}
+.qty button{position:relative}.qty button::after{content:"";position:absolute;inset:-5px}
 </style>
 </head>
 <body>
@@ -445,7 +452,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-206a0a2";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-cc740db";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
