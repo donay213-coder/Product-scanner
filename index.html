@@ -419,7 +419,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-496d4ae";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-e68d861";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -691,6 +691,12 @@ const VARIANT = new Set(['zero', 'light', 'lite', 'cherry', 'vanilla', 'vanille'
 const ALIAS = new Map(Object.entries({ cher: 'cherry', hv: 'halfvolle', halfvol: 'halfvolle', mager: 'magere', houdbaar: 'houdbare', lactosevrije: 'lactosevrij', lactofree: 'lactosevrij', lactose: 'lactosevrij',
   suikervrije: 'suikervrij', glutenvrije: 'glutenvrij', alcoholvrije: 'alcoholvrij', cafeinevrije: 'cafeinevrij', biologisch: 'bio', biologische: 'bio' }));
 const vt = (t) => ALIAS.get(t) || t;
+// Kenmerken (geen smaak): zero, light, bio, lactosevrij, halfvol … en ook "met stukjes", 100%, max, houdbaar.
+const KENMERK = new Set(['zero', 'light', 'lite', 'suikervrij', 'sugarfree', 'alcoholvrij', 'cafeinevrij', 'decaf', 'lactosevrij', 'glutenvrij',
+  'volle', 'halfvolle', 'magere', 'ongezouten', 'gezouten', 'bio', 'houdbare', 'barista']);
+const NIET_SMAAK = new Set([...KENMERK, 'stukje', '100', 'max']);
+// Is dit variantwoord (zoals getoond: "Cherry", "Puur", "Zero") een andere smaak? Onbekende woorden ("Puur", "Paprika") tellen als smaak.
+const isSmaak = (w) => { const t = [...tokens(String(w || ''))][0]; return !!t && !NIET_SMAAK.has(vt(t)); };
 // Woorden die in productnamen niets onderscheiden (Coca-Cola "Regular" = "Original Taste").
 const NOISE = new Set(['original', 'originele', 'taste', 'regular', 'reg', 'classic', 'klassiek', 'premium', 'los']); // '100' = 100% (pinda, fruit); 'naturel' staat vaak alleen in de naam
 function toRow(key, it, s, high = 0.85) {
@@ -805,7 +811,7 @@ function groupOthers(cands, q) {
     if (c.cls !== 'size' && c.cls !== 'variant') continue;
     const label = c.cls === 'size' ? c.sizeLabel : `${c.variant.length ? c.variant.map(cap).join(' ') : 'Andere variant'} · ${c.sizeLabel}`;
     let grp = g[c.cls].get(label);
-    if (!grp) g[c.cls].set(label, (grp = { label, byChain: new Map() }));
+    if (!grp) g[c.cls].set(label, (grp = { label, byChain: new Map(), smaak: c.cls === 'variant' && (c.variant || []).some(isSmaak) }));
     const o = grp.byChain.get(c.chain);
     if (!o || c.price < o.price) grp.byChain.set(c.chain, c);
   }
@@ -813,16 +819,14 @@ function groupOthers(cands, q) {
     const offers = [...grp.byChain.values()].sort((a, b) => a.price - b.price).map((o) => ({ chain: o.chain, price: o.price, unit: o.unit, name: o.name, size: o.size }));
     const b = offers[0];
     const u = offers.find((o) => o.unit);
-    return { label: grp.label, name: b.name, q: parseSize(b.name) ? b.name : [b.name, b.size].filter(Boolean).join(' '), offers, unitLabel: u ? u.unit.label : null, minUnit: Math.min(...offers.map((o) => (o.unit ? o.unit.v : Infinity))) };
+    return { label: grp.label, smaak: grp.smaak, name: b.name, q: parseSize(b.name) ? b.name : [b.name, b.size].filter(Boolean).join(' '), offers, unitLabel: u ? u.unit.label : null, minUnit: Math.min(...offers.map((o) => (o.unit ? o.unit.v : Infinity))) };
   });
-  const all = [...g.size.values(), ...g.variant.values()].flatMap((grp) => [...grp.byChain.values()]).map((c) => c.unit && c.unit.label).filter(Boolean);
-  const pref = q && q.size ? { ml: 'l', g: 'kg', st: 'stuk' }[q.size.unit] : all.sort((a, b) => all.filter((x) => x === b).length - all.filter((x) => x === a).length)[0];
-  const rank = (x) => (x.unitLabel === pref ? 0 : x.unitLabel ? 1 : 2);
-  const sortG = (arr) => arr.sort((a, b) => rank(a) - rank(b) || a.minUnit - b.minUnit || a.offers[0].price - b.offers[0].price);
+  // Altijd van laag naar hoog op de laagste prijs van elke groep (bij gelijke prijs de laagste prijs per eenheid).
+  const sortG = (arr) => arr.sort((a, b) => a.offers[0].price - b.offers[0].price || a.minUnit - b.minUnit);
   return { size: sortG(fin(g.size)), variant: sortG(fin(g.variant)) };
 }
 
-const API = { norm, tokens, parseSize, stripSize, buildQuery, prepareItem, score, findMatches, unitPrice, sizeCompare, compareBasket, minByShop, freshOk, applyFresh, refreshable, isStale, recentChange, ageText, recordPrice, priceStats, alarmHit, newAlarm, priceTrend, sparkPath, findMatchesRaw, findCandidates, findSame, pickSame, findSameRaw, groupOthers, sizeLabel, STORE_WORDS, NOISE, isVariant: (t) => VARIANT.has(vt(t)), variantOf: (t) => (VARIANT.has(vt(t)) ? vt(t) : '') };
+const API = { norm, tokens, parseSize, stripSize, buildQuery, prepareItem, score, findMatches, unitPrice, sizeCompare, compareBasket, minByShop, freshOk, applyFresh, refreshable, isStale, recentChange, ageText, recordPrice, priceStats, alarmHit, newAlarm, priceTrend, sparkPath, findMatchesRaw, findCandidates, findSame, pickSame, findSameRaw, groupOthers, sizeLabel, STORE_WORDS, NOISE, KENMERK, isSmaak, isVariant: (t) => VARIANT.has(vt(t)), variantOf: (t) => (VARIANT.has(vt(t)) ? vt(t) : '') };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Match = API;
 
 })();</script>
@@ -1329,8 +1333,8 @@ function compareThenNow(thenMatches, nowMatches) {
       name: shown.name, size: shown.size, sure: (!a || a.confidence === 'hoog') && (!b || b.confidence === 'hoog'), other,
     };
   });
-  const rank = (r) => (r.then != null && r.now != null ? 0 : r.now != null ? 1 : 2);
-  return rows.sort((x, y) => rank(x) - rank(y) || (x.now ?? x.then) - (y.now ?? y.then));
+  // Altijd van laag naar hoog: de prijs van nu, en anders de prijs van toen.
+  return rows.sort((x, y) => (x.now ?? x.then) - (y.now ?? y.then));
 }
 const API = { commitsUrl, pickCommit, snapshotUrls, snapshotFresh, compareThenNow };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.History = API;
@@ -1469,10 +1473,9 @@ function findHouse(chains, q, same, prefixes, generic) {
 }
 
 // Goedkoper van dezelfde soort, op categorie ("Hazelnootpasta's") in plaats van op naam: zo vind je ook bij
-// Nutella een goedkopere hazelnootpasta. Ander merk dan het gescande product, dezelfde smaak (zero, light, bio …),
+// Nutella een goedkopere hazelnootpasta. Ander merk dan het gescande product, dezelfde kenmerken (zero, light, bio …) en smaak,
 // dezelfde eenheid (kilo of liter), per winkel de goedkoopste per kilo/liter. Meer dan 85% goedkoper is een datafout.
-const KENMERK = new Set(['zero', 'light', 'lite', 'suikervrij', 'sugarfree', 'alcoholvrij', 'cafeinevrij', 'decaf', 'lactosevrij', 'glutenvrij',
-  'volle', 'halfvolle', 'magere', 'ongezouten', 'gezouten', 'bio', 'houdbare', 'barista']); // moeten gelijk zijn; smaken (choco, cherry …) liever gelijk
+const KENMERK = M.KENMERK; // moeten gelijk zijn; smaken (choco, cherry …) liever gelijk
 function cheaperInCategory(chains, catName, q, same, { max = 5, min = 0.05, maxPct = 0.85 } = {}) {
   const ref = cheapestUnit(same);
   const cat = M.tokens(String(catName || ''));
@@ -1486,17 +1489,17 @@ function cheaperInCategory(chains, catName, q, same, { max = 5, min = 0.05, maxP
       if (!it || !it.tokens || !cat.every((t) => it.tokens.has(t))) continue;
       if (brand.some((t) => it.tokens.has(t))) continue; // het merk zelf is geen alternatief
       const [k, f] = split(it.tokens);
-      if (k !== kq) continue; // zero, light, bio, lactosevrij … moeten gelijk zijn
+      if (k !== kq || f !== fq) continue; // zelfde kenmerken (zero, light, bio …) en zelfde smaak: een andere smaak is geen alternatief
       const unit = M.unitPrice(it.p, it.size);
       if (!unit || unit.label !== ref.unit.label || !(unit.v > 0)) continue;
       const pct = 1 - unit.v / ref.unit.v;
       if (pct < min || pct > maxPct) continue;
-      const exact = f === fq, b = best.get(c.key);
-      if (!b || (exact && !b.exact) || (exact === b.exact && unit.v < b.unit.v)) best.set(c.key, { chain: c.key, name: it.n, price: it.p, size: it.size, unit, sizeLabel: M.sizeLabel(it), same: false,
-        q: M.parseSize(it.n) ? it.n : [it.n, it.s].filter(Boolean).join(' '), pct: Math.round(pct * 100), kind: 'categorie', exact });
+      const b = best.get(c.key);
+      if (!b || unit.v < b.unit.v) best.set(c.key, { chain: c.key, name: it.n, price: it.p, size: it.size, unit, sizeLabel: M.sizeLabel(it), same: false,
+        q: M.parseSize(it.n) ? it.n : [it.n, it.s].filter(Boolean).join(' '), pct: Math.round(pct * 100), kind: 'categorie' });
     }
   }
-  return [...best.values()].sort((a, b) => a.unit.v - b.unit.v).slice(0, max).map(({ exact, ...r }) => r);
+  return [...best.values()].sort((a, b) => a.unit.v - b.unit.v).slice(0, max);
 }
 
 // ---- Verdeling over twee winkels ----
@@ -2013,7 +2016,10 @@ function collectPrices(){
 }
 const chipHTML=a=>(a||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("");
 /* ---------- Andere groottes, verpakkingen en smaken (apart, ingeklapt) ---------- */
-const nOthers=o=>o?o.size.length+o.variant.length:0;
+// Andere smaken alleen als er geen andere grootte of verpakking van hetzelfde product is.
+// Zijn er andere groottes, dan bij de varianten alleen andere smaken (geen zero, bio, met stukjes …).
+const shownVariants=o=>!o?[]:o.size.length?o.variant.filter(g=>g.smaak):o.variant;
+const nOthers=o=>o?o.size.length+shownVariants(o).length:0;
 const perUnit=l=>l==="l"?"liter":l==="kg"?"kilo":"stuk";
 function othersHTML(o,noSame,tip){
   if(!nOthers(o))return "";
@@ -2022,7 +2028,7 @@ function othersHTML(o,noSame,tip){
   const openSize=noSame&&o.size.length>0;
   return (tip?`<p class="tip"><b>Tip:</b> ${esc(tip.label)} bij ${esc(Shops.chainInfo(tip.chain).name)} is per ${perUnit(tip.unit.label)} ${tip.pct}% goedkoper: ${eur(tip.price)} (${eur(tip.unit.v)}/${esc(tip.unit.label)}). <button class="lnk" data-oq="${esc(tip.q)}">Bekijk</button></p>`:"")
     +(openSize?`<p class="mut">Geen exact zelfde product gevonden. Kies hieronder een grootte.</p>`:"")
-    +sec("Andere groottes en verpakkingen",o.size,openSize)+sec("Andere smaken en varianten",o.variant,noSame&&!o.size.length);
+    +sec("Andere groottes en verpakkingen",o.size,openSize)+sec(o.size.length?"Andere smaken":"Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
 }
 $("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
@@ -2054,6 +2060,7 @@ async function renderHouse(d,same){
     if(!current||current.data!==d)return;
     d.altCat=cat;
     if(!h.length)return;
+    h=[...h].sort((a,b)=>a.price-b.price); // tonen van laag naar hoog
     $("house").innerHTML=`<details class="oth"><summary>${cat?`Goedkopere ${esc(lcFirst(cat))}`:"Goedkoper huismerk"} (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og"><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same||x.kind==="categorie"?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}</div></div>`).join("")}</details>`;
   }catch(e){}
 }
@@ -2269,9 +2276,11 @@ async function findAlternatives(){
     // ★ gezonder én goedkoper per kilo/liter dan de goedkoopste prijs van dit product
     const ref=Deals.cheapestUnit((mine.data.prices||[]).filter(x=>x.source==="Checkjebon"));
     for(const it of items)it.both=!!(ref&&it.unit&&it.unit.label===ref.unit.label&&it.unit.v<ref.unit.v*0.95);
-    const sorted=Health.sortAlternatives(items),shown=sorted.filter(x=>x.both).concat(sorted.filter(x=>!x.both)).slice(0,5),fit=prefsOn(),nb=shown.filter(x=>x.both).length;
+    const sorted=Health.sortAlternatives(items),pickd=sorted.filter(x=>x.both).concat(sorted.filter(x=>!x.both)).slice(0,5),fit=prefsOn(),nb=pickd.filter(x=>x.both).length;
+    // Tonen van laag naar hoog; producten zonder prijs daarna (gezondst eerst).
+    const priced=pickd.filter(x=>x.price!=null).sort((a,b)=>a.price-b.price),shown=priced.concat(pickd.filter(x=>x.price==null));
     const catTxt=mine.data.altCat?` · ${esc(lcFirst(mine.data.altCat))}`:"";
-    out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}${catTxt}, gezondst eerst:</p>`
+    out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}${catTxt}, ${priced.length?"goedkoopste eerst":"gezondst eerst"}:</p>`
       +(nb?`<p class="okx" style="margin:6px 0 0">★ ${nb} ${nb===1?"keuze is":"keuzes zijn"} gezonder én goedkoper per ${perUnit(ref.unit.label)}</p>`:"")
       +shown.map(it=>`<div class="alt">${it.img?`<img src="${esc(safeUrl(it.img))}" alt="" loading="lazy">`:`<div class="ph"></div>`}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${it.both?`<div class="sub okx">★ ook goedkoper (${eur(it.unit.v)}/${esc(it.unit.label)})</div>`:""}${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
       +`<p class="mut">Uit dezelfde productcategorie bij Open Food Facts. Controleer altijd de verpakking: Open Food Facts wordt door vrijwilligers ingevuld.${skip}</p>`;
@@ -2375,14 +2384,17 @@ let sIndex=null,sIndexFor=null,sT=0,sSeq=0;const offCache=new Map();
 async function searchIndex(){const ch=await loadCjb();if(sIndexFor!==ch){sIndex=Search.buildIndex(ch,k=>Shops.chainInfo(k).name);sIndexFor=ch}return sIndex}
 function clearSearch(){sSeq++;clearTimeout(sT);$("searchOut").innerHTML=""}
 const pickHint=`<p class="mut" style="margin:8px 0 0">Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.</p>`;
+// Zoekresultaten: eerst de best passende kiezen, dan tonen van laag naar hoog (zonder prijs achteraan).
+const byMinPrice=a=>[...a].sort((x,y)=>(x.minPrice??Infinity)-(y.minPrice??Infinity));
 function localHTML(res,err){
+  res=byMinPrice(res||[]);
   if(err)return `<p class="mut">Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.</p>`;
   if(!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
   return `<h3>In de supermarkt</h3>`+res.map(g=>`<button class="sr" data-sq="${esc(g.q)}"><span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join("");
 }
 async function localSearch(q,max){try{return {res:Search.searchLocal(await searchIndex(),q,{max})}}catch(e){return {res:[],err:true}}}
 async function webSearch(q,max){try{const cat=await loadCatalog();return cat?Catalog.search(cat,q,max):[]}catch(e){return []}}
-const webHTML=w=>w.length?`<h3>In webshops</h3>`+w.map(g=>`<button class="sr" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}><span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
+const webHTML=w=>w.length?`<h3>In webshops</h3>`+byMinPrice(w).map(g=>`<button class="sr" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}><span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
 async function liveSearch(){
   const q=$("eanInput").value.trim(),my=++sSeq;
   if(!SEARCH||q.length<2||/^\d+$/.test(q)){$("searchOut").innerHTML="";return}
