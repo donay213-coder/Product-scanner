@@ -71,6 +71,9 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .diag{list-style:none;padding:0;margin:8px 0}.diag li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.diag li:last-child{border:0}
 .d-fail strong,.d-fail .mk{color:var(--red)}.d-warn .mk{color:#b06000}.d-ok .mk{color:#038141}.mk{font-weight:800;display:inline-block;width:1.2em}
 #prefsSummary{margin-left:6px;font-weight:400}
+.pdesc{margin:6px 0 0;font-size:15px;line-height:1.45}
+.food h4{margin:12px 0 4px;font-size:15px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
+.nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .alg{margin-top:10px;font-size:15px}.alg .hit{color:var(--red);font-weight:800}
 .linkbtn{background:none;border:0;padding:0 4px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;color:inherit;font:inherit;cursor:pointer}
 .warnx{color:var(--red);font-weight:700}.osec{padding:10px 0 4px;border-top:1px solid var(--line);margin-top:10px}.osec h3{font-size:17px;margin:2px 0 6px}
@@ -252,6 +255,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <div class="grades" id="grades"></div>
     <div id="allergens"></div>
     <div id="prefBadge"></div>
+    <details class="oth food" id="foodBox" hidden><summary>Wat zit erin?</summary><div id="foodOut" aria-live="polite"></div></details>
   </div>
   <form class="ean" id="nameForm">
     <input id="nameInput" placeholder="Product onbekend of fout? Typ de naam, bv. Calvé pindakaas 650 g" aria-label="Productnaam">
@@ -662,12 +666,12 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
   // Elke bron een eigen tijdslimiet: een hangende server mag de scan niet laten vastlopen.
   const bolP=BOL_BASE&&code?bolGet("ean/"+encodeURIComponent(code),6000).then(b=>({b}),e=>({e})):null;
   const [p,pr]=await Promise.allSettled([
-    code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags`),12000):null,
+    code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags,generic_name_nl,generic_name,lang,origins`),12000):null,
     code?withTimeout(getJSON(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&size=100&order_by=-date`),6000):null
   ]);
   let o=p.status==="fulfilled"&&p.value&&p.value.status===1?p.value.product:null,nonfood="";
   if(code&&!known&&!o){ // niet in Open Food Facts: misschien verzorging of gereedschap (zelfde open organisatie)
-    const alt=await Promise.allSettled(NONFOOD_DBS.map(([,h])=>withTimeout(getJSON(`https://${h}/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url`),8000)));
+    const alt=await Promise.allSettled(NONFOOD_DBS.map(([,h])=>withTimeout(getJSON(`https://${h}/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,generic_name_nl,generic_name,lang,labels_tags`),8000)));
     alt.forEach((v,i)=>{if(!o&&v.status==="fulfilled"&&v.value&&v.value.status===1){o=v.value.product;nonfood=NONFOOD_DBS[i][0]}});
   }
   let extra=null;
@@ -677,8 +681,8 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     if(!elsewhere&&bolP){const {b}=await bolP;if(b&&b.found&&b.name)elsewhere=true}
     if(!elsewhere)extra=(await lookupExtra(code)).extra;
   }
-  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
-  if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src};
+  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
+  if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src,desc:extra.desc||""};
   const prices=[],seen=new Set(),sources={standalone:true,...(extra?{product:{bron:extra.src}}:{}),openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
   if(pr.status==="fulfilled"&&pr.value)for(const it of pr.value.items||[]){
     if(it.price==null)continue;const L=it.location||{};const shop=L.osm_name||"Onbekende winkel",place=[L.osm_address_city,L.osm_address_country].filter(Boolean).join(", ");
@@ -817,15 +821,73 @@ $("others").addEventListener("toggle",onOpen,true);
 function othersOf(d){const same=(d.prices||[]).filter(x=>x.source==="Checkjebon");return othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(same,d.others):null)}
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
 // Nederlandse naam van de soort ("Hazelnootpasta's"), één keer per categorie opgevraagd.
-const catNameCache=new Map();
-async function catNamesNl(tags){
-  const miss=tags.filter(t=>!catNameCache.has(t));
+const catNameCache=new Map(); // sleutel: soort|tag (categories, labels)
+async function taxNl(type,tags){
+  const k=t=>type+"|"+t,miss=tags.filter(t=>!catNameCache.has(k(t)));
   if(miss.length){
-    try{const j=await withTimeout(getJSON(Health.catNamesUrl(miss)),6000);const got=new Map(Health.catNames(j,miss).map(x=>[x.tag,x.nl]));miss.forEach(t=>catNameCache.set(t,got.get(t)||""))}
+    const url=typeof Food!=="undefined"?Food.taxUrl(type,miss):type==="categories"?Health.catNamesUrl(miss):"";
+    try{if(url){const j=await withTimeout(getJSON(url),6000);const got=new Map(Health.catNames(j,miss).map(x=>[x.tag,x.nl]));miss.forEach(t=>catNameCache.set(k(t),got.get(t)||""))}}
     catch(e){} // niet bewaren: later opnieuw proberen
   }
-  return tags.map(tag=>({tag,nl:catNameCache.get(tag)||""})).filter(x=>x.nl);
+  return tags.map(tag=>({tag,nl:catNameCache.get(k(tag))||""})).filter(x=>x.nl);
 }
+const catNamesNl=tags=>taxNl("categories",tags);
+/* ---------- Beschrijving en "Wat zit erin?" (Open Food Facts en familie) ---------- */
+// Korte beschrijving: omschrijving, soort, keurmerken en herkomst. Eerst wat er al is, daarna met de Nederlandse namen.
+async function loadDesc(d){
+  const p=d.product||{},i=p.info;if(typeof Food==="undefined"||!i||d.descTried)return;d.descTried=true;
+  d.desc=Food.describe(i,{});
+  try{
+    const tags=typeof Health!=="undefined"?Health.catCandidates(p.cats||[],3):[];
+    const [cats,labs]=await Promise.all([tags.length?catNamesNl(tags):[],i.labels.length?taxNl("labels",i.labels):[]]);
+    d.desc=Food.describe(i,{cats:cats.map(x=>x.nl),labels:labs.map(x=>x.nl)});
+  }catch(e){}
+  if(current&&current.data===d&&d.desc)renderProd();
+}
+const FOOD_DB={"":["world.openfoodfacts.org","Open Food Facts"],"Open Beauty Facts":["world.openbeautyfacts.org","Open Beauty Facts"],"Open Pet Food Facts":["world.openpetfoodfacts.org","Open Pet Food Facts"]};
+// Waar de ingrediënten vandaan komen: dezelfde database als het product; zonder barcode via de zoekdienst op naam.
+function foodSrc(d){
+  if(typeof Food==="undefined"||!current||current.data!==d)return null;
+  const p=d.product||{};
+  if(!current.code)return d.query&&typeof Search!=="undefined"?FOOD_DB[""]:null;
+  return p.name?FOOD_DB[p.nonfood||""]||null:null;
+}
+let eTable=null;
+async function loadETable(){if(eTable)return eTable;try{eTable=await withTimeout(getJSON("enummers.json"),8000)}catch(e){}return eTable}
+async function loadFood(d){
+  const src=foodSrc(d);if(!src||d.food||d.foodBusy)return;
+  d.foodBusy=true;d.foodErr=false;$("foodOut").innerHTML=`<p class="mut">Even ophalen…</p>`;
+  try{
+    let code=current.code,via="";
+    if(!code){
+      const r=await offNameSearch(prodQ(d));if(r.error)throw new Error("zoeken");
+      const h=Search.pickHit(r.items,{name:d.query});
+      if(!h||!h.code){d.food={o:null,src,via:"",code:""};return}
+      code=h.code;via=[h.brand&&!String(h.name||"").toLowerCase().includes(String(h.brand).toLowerCase())?h.brand:"",h.name,h.qty].filter(Boolean).join(" ");
+    }
+    let o=null;
+    try{const j=await withTimeout(getJSON(Food.detailUrl(src[0],code)),10000);o=j&&j.status===1?j.product:null}
+    catch(e){if(!e||e.message!=="404")throw e}
+    if(o&&Food.additives(o).length)await loadETable();
+    d.food={o,src,via,code};
+  }catch(e){d.foodErr=true}
+  finally{d.foodBusy=false;if(current&&current.data===d&&d.foodOpen)drawFood(d)}
+}
+const LANG_NL={en:"het Engels",de:"het Duits",fr:"het Frans"};
+function drawFood(d){
+  if(d.foodErr&&!d.food){$("foodOut").innerHTML=`<p class="mut">Kon de gegevens niet ophalen. Probeer het later opnieuw.</p>`;return}
+  const f=d.food;if(!f)return;
+  const o=f.o,ing=o&&Food.ingredients(o),nut=o&&Food.nutrition(o),add=o?Food.additives(o):[],palm=o?Food.palmOil(o):"",out=[];
+  if(f.via)out.push(`<p class="mut">Op naam gevonden als <b>${esc(f.via)}</b>. Controleer of dit hetzelfde product is.</p>`);
+  if(ing)out.push(`<h4>Ingrediënten${ing.lang==="nl"?"":` <span class="mut">(alleen in ${esc(LANG_NL[ing.lang]||"een andere taal")} bekend)</span>`}</h4><p class="ing">${ing.segs.map(x=>x.b?`<b>${esc(x.t)}</b>`:esc(x.t)).join("")}</p>`);
+  if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?esc(v).split(" / ").join(" /<br>"):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
+  if(add.length)out.push(`<h4>E-nummers</h4><p>${add.map(k=>esc(Food.additiveLabel(k,eTable))).join(", ")}</p>`);
+  if(palm)out.push(`<p>Palmolie: ${palm==="geen"?"geen":palm==="bevat"?"bevat palmolie":"mogelijk"}</p>`);
+  if(!ing&&!nut&&!add.length)out.push(`<p class="mut">${esc(f.src[1])} heeft nog geen ingrediënten of voedingswaarden voor dit product.</p>${f.code?`<p><a href="https://${f.src[0]}/product/${esc(f.code)}" target="_blank" rel="noopener">Bekijk of vul aan op ${esc(f.src[1])} ↗</a></p>`:""}`);
+  else out.push(`<p class="mut">Bron: ${esc(f.src[1])}. Ingevuld door vrijwilligers, dus controleer altijd de verpakking.</p>`);
+  $("foodOut").innerHTML=out.join("");
+}
+$("foodBox").addEventListener("toggle",()=>{if(!current)return;const d=current.data;d.foodOpen=$("foodBox").open;if(!d.foodOpen)return;if(d.food)drawFood(d);else loadFood(d)});
 const lcFirst=s=>s?s[0].toLowerCase()+s.slice(1):s;
 async function renderHouse(d,same){
   try{
@@ -879,12 +941,13 @@ const PLUSSVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
   const best=collectPrices().filter(x=>x.cur==="EUR")[0],pic=picTag(p.img||d.photo);
-  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><h3>${esc(title)}</h3><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}</div>`;
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><h3>${esc(title)}</h3><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
 }
 function render(){
   const d=current.data,p=d.product||{};
-  renderProd();
+  renderProd();loadDesc(d);
   if(!p.img&&!current.code&&d.query)findProductPhoto(d);
+  {const ok=!!foodSrc(d);$("foodBox").hidden=!ok;$("foodBox").open=ok&&!!d.foodOpen;if(ok&&d.foodOpen&&d.food)drawFood(d);else if(!d.foodOpen)$("foodOut").innerHTML=""}
   $("nameInput").value=d.query&&d.query!==current.code?d.query:"";
   $("grades").innerHTML=p.nonfood?"":gradesHTML(d.product);
   const list=collectPrices(),eurs=list.filter(x=>x.cur==="EUR"),best=eurs[0];

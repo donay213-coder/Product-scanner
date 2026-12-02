@@ -1,0 +1,122 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const F = require('../lib/food');
+
+const HAGEL = {
+  product_name: 'Hagelslag puur', brands: 'De Ruijter', quantity: '400 g', lang: 'nl',
+  generic_name_nl: 'pure chocoladehagel', origins: 'Nederland',
+  labels_tags: ['en:vegetarian', 'en:fairtrade-international', 'en:green-dot', 'en:nutriscore'],
+  ingredients_text_nl: 'suiker, cacaomassa, cacaoboter, emulgator (_soja_lecithine), vanille-aroma',
+  nutriments: { 'energy-kj_100g': 2160, 'energy-kcal_100g': 516, fat_100g: 26, 'saturated-fat_100g': 16, carbohydrates_100g: 62, sugars_100g: 58, proteins_100g: 5.4, salt_100g: 0.02 },
+  additives_tags: ['en:e322', 'en:e322i', 'en:e322'],
+  ingredients_analysis_tags: ['en:palm-oil-free', 'en:vegetarian'],
+};
+
+test('detailUrl: alleen de velden voor "Wat zit erin?", per database', () => {
+  const u = F.detailUrl('world.openfoodfacts.org', '8710400000000');
+  assert.ok(u.startsWith('https://world.openfoodfacts.org/api/v2/product/8710400000000.json?fields='));
+  for (const f of ['ingredients_text_nl', 'ingredients_text', 'nutriments', 'serving_size', 'additives_tags', 'ingredients_analysis_tags']) assert.ok(u.includes(f), f);
+  assert.ok(F.detailUrl('world.openbeautyfacts.org', '1').startsWith('https://world.openbeautyfacts.org/'));
+  assert.strictEqual(F.detailUrl('evil.example', '1'), '', 'alleen de Open Food Facts-familie');
+  assert.strictEqual(F.detailUrl('world.openfoodfacts.org', '12a'), '', 'alleen cijfers als barcode');
+});
+
+test('descInfo + describe: korte feitelijke beschrijving zonder ruis', () => {
+  const i = F.descInfo(HAGEL);
+  assert.deepStrictEqual(i, { gen: 'pure chocoladehagel', origins: 'Nederland', labels: ['en:vegetarian', 'en:fairtrade-international'] }, 'groene punt en Nutri-Score-label zijn geen kenmerk van het product');
+  assert.strictEqual(F.describe(i, { cats: ['Broodbeleg', 'Chocoladehagel'], labels: ['Vegetarisch', 'Fairtrade'] }),
+    'Pure chocoladehagel. Broodbeleg. Vegetarisch, Fairtrade. Herkomst: Nederland.', 'soort die al in de omschrijving staat niet herhalen');
+  assert.strictEqual(F.describe({ gen: '', origins: '', labels: [] }, { cats: ['Frisdranken'], labels: [] }), 'Frisdranken.');
+  assert.strictEqual(F.describe({ gen: '', origins: '', labels: [] }, {}), '', 'niets bekend: geen beschrijving');
+  assert.strictEqual(F.describe(null, {}), '');
+});
+
+test('descInfo: omschrijving in een andere taal alleen als er geen Nederlandse is en het product Nederlands is', () => {
+  assert.strictEqual(F.descInfo({ lang: 'fr', generic_name: 'pâte à tartiner' }).gen, '');
+  assert.strictEqual(F.descInfo({ lang: 'nl', generic_name: 'pindakaas' }).gen, 'pindakaas');
+  assert.strictEqual(F.descInfo({ lang: 'fr', origins: 'France' }).origins, '', 'herkomst alleen in het Nederlands');
+  assert.strictEqual(F.descInfo({ lang: 'nl', labels_tags: ['en:a', 'en:b', 'en:c', 'en:d', 'en:e', 'en:f'] }).labels.length, 4, 'hooguit 4 keurmerken');
+});
+
+test('ingredients: Nederlandse tekst eerst, allergenen (tussen _ _) apart gemarkeerd', () => {
+  const r = F.ingredients(HAGEL);
+  assert.strictEqual(r.lang, 'nl');
+  assert.deepStrictEqual(r.segs, [
+    { t: 'suiker, cacaomassa, cacaoboter, emulgator (', b: false }, { t: 'soja', b: true }, { t: 'lecithine), vanille-aroma', b: false },
+  ]);
+  assert.strictEqual(F.ingredients({ lang: 'nl', ingredients_text: 'water, _gerst_mout' }).lang, 'nl', 'hoofdtaal Nederlands telt ook');
+  assert.strictEqual(F.ingredients({ lang: 'de', ingredients_text: 'Wasser', ingredients_text_en: 'water' }).lang, 'en', 'liever Engels dan Duits');
+  assert.strictEqual(F.ingredients({ lang: 'de', ingredients_text: 'Wasser' }).lang, 'de');
+  assert.strictEqual(F.ingredients({ ingredients_text_nl: '   ' }), null, 'lege tekst is geen ingrediëntenlijst');
+  assert.strictEqual(F.ingredients({}), null);
+});
+
+test('nutrition: tabel per 100 g in de volgorde van het etiket, getallen op zijn Nederlands', () => {
+  const n = F.nutrition(HAGEL);
+  assert.strictEqual(n.per, '100 g');
+  assert.strictEqual(n.serving, '');
+  assert.deepStrictEqual(n.rows.map((r) => [r.label, r.v, r.sub]), [
+    ['Energie', '2160 kJ / 516 kcal', false], ['Vet', '26 g', false], ['waarvan verzadigd', '16 g', true],
+    ['Koolhydraten', '62 g', false], ['waarvan suikers', '58 g', true], ['Eiwitten', '5,4 g', false], ['Zout', '0,02 g', false],
+  ], 'vezels ontbreken: geen lege regel');
+});
+
+test('nutrition: dranken per 100 ml, per portie als die bekend is, ontbrekende energie-eenheid omgerekend', () => {
+  const n = F.nutrition({ quantity: '1,5 l', serving_size: '250 ml', nutriments: { 'energy-kj_100g': 180, sugars_100g: 10.6, 'sugars_serving': 26.5, 'energy-kj_serving': 450, carbohydrates_100g: '10.6', salt_100g: 0 } });
+  assert.strictEqual(n.per, '100 ml');
+  assert.strictEqual(n.serving, '250 ml');
+  const e = n.rows.find((r) => r.label === 'Energie');
+  assert.strictEqual(e.v, '180 kJ / 43 kcal');
+  assert.strictEqual(e.s, '450 kJ / 108 kcal');
+  assert.strictEqual(n.rows.find((r) => r.label === 'waarvan suikers').s, '26,5 g');
+  assert.strictEqual(n.rows.find((r) => r.label === 'Koolhydraten').v, '10,6 g', 'getallen als tekst ook');
+  assert.strictEqual(n.rows.find((r) => r.label === 'Zout').v, '0 g', 'nul is een echte waarde');
+  assert.strictEqual(F.nutrition({ quantity: '33 cl', nutriments: { sugars_100g: 1 } }).per, '100 ml');
+});
+
+test('nutrition: geen of onzinnige waarden geven geen tabel', () => {
+  assert.strictEqual(F.nutrition({}), null);
+  assert.strictEqual(F.nutrition({ nutriments: { fat_100g: '', sugars_100g: 'abc', salt_100g: -1 } }), null);
+  assert.strictEqual(F.nutrition({ nutriments: { 'energy-kcal_100g': 52 } }).rows[0].v, '218 kJ / 52 kcal');
+});
+
+test('fmt: genoeg decimalen voor kleine getallen, geen duizendtallen-punt', () => {
+  assert.strictEqual(F.fmt(0.0025), '0,003');
+  assert.strictEqual(F.fmt(0.25), '0,25');
+  assert.strictEqual(F.fmt(12.345), '12,3');
+  assert.strictEqual(F.fmt(2160.4), '2160');
+  assert.strictEqual(F.fmt(0), '0');
+});
+
+test('additives: unieke E-nummers in volgorde, met Nederlandse naam uit de tabel', () => {
+  assert.deepStrictEqual(F.additives(HAGEL), ['e322', 'e322i']);
+  assert.deepStrictEqual(F.additives({ additives_tags: ['fr:x', 'en:e330', 'EN:E330'] }), ['e330']);
+  const T = { e322: ['E322', 'Lecithinen'], e322i: ['E322(i)', 'Lecithine'] };
+  assert.strictEqual(F.additiveLabel('e322i', T), 'E322(i) lecithine');
+  assert.strictEqual(F.additiveLabel('e999', T), 'E999', 'onbekend: alleen het nummer');
+  assert.strictEqual(F.additiveLabel('e322', null), 'E322');
+});
+
+test('palmOil: alleen wat Open Food Facts uit de ingrediënten afleidt', () => {
+  assert.strictEqual(F.palmOil(HAGEL), 'geen');
+  assert.strictEqual(F.palmOil({ ingredients_analysis_tags: ['en:palm-oil'] }), 'bevat');
+  assert.strictEqual(F.palmOil({ ingredients_analysis_tags: ['en:may-contain-palm-oil'] }), 'mogelijk');
+  assert.strictEqual(F.palmOil({ ingredients_analysis_tags: ['en:palm-oil-content-unknown'] }), '');
+});
+
+test('enummers: Nederlandse namen uit de taxonomie van Open Food Facts, Engels als er geen Nederlandse is', () => {
+  const txt = [
+    'en: E322, Lecithins, Phosphatides', 'nl: E322, Lecithinen, Fosfatiden', '',
+    '< en: E322', 'en: E322(i), Lecithin', 'de: E322(i), Lecithin', '',
+    '# comment', 'en: E101a, E101a food additive', '',
+    'en: E999, Quillaia extract', 'fr: E999, extrait de quillaia', '',
+    'en: Lecithin family', 'nl: lecithinefamilie', '',
+    'en: E330, Citric acid', 'xx: E330', 'vegetarian:en: yes', 'nl: E330, E330, Citroenzuur, C6H8O7',
+  ].join('\n');
+  assert.deepStrictEqual(F.enummers(txt), { e322: ['E322', 'Lecithinen'], e322i: ['E322(i)', 'Lecithin'], e101a: ['E101a', ''], e999: ['E999', 'Quillaia extract'], e330: ['E330', 'Citroenzuur'] }, 'herhaald nummer overslaan');
+});
+
+test('taxUrl: namen van keurmerken in het Nederlands', () => {
+  assert.strictEqual(F.taxUrl('labels', ['en:organic', 'en:fairtrade']), 'https://world.openfoodfacts.org/api/v2/taxonomy?tagtype=labels&tags=en:organic,en:fairtrade&fields=name&lc=nl');
+  assert.strictEqual(F.taxUrl('evil', ['x']), '');
+});
