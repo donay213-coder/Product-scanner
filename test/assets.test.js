@@ -85,3 +85,12 @@ test('toegankelijkheid: rood leesbaar in donker en knoppen met een raakvlak van 
   assert.ok(/#allergens \.linkbtn,\.srcinfo summary\{min-height:44px\}/.test(a11y), 'allergieknop en "Over deze prijzen" (specifiekere regels)');
   assert.ok(/\.qty button::after\{[^}]*inset:-5px/.test(a11y), 'plus en min op het lijstje: 34 + 2 × 5 = 44 pixels raakvlak');
 });
+
+test('publiceren: elk bestand dat de build naast index.html zet, gaat ook mee naar GitHub Pages', () => {
+  const fs = require('fs'), path = require('path');
+  const build = fs.readFileSync(path.join(__dirname, '../build-static.py'), 'utf8');
+  const wf = fs.readFileSync(path.join(__dirname, '../.github/workflows/app.yml'), 'utf8');
+  const copied = [...build.match(/for f in \(([^)]*)\):/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).concat('index.html', 'icons');
+  const added = (wf.match(/git add ([^\n]+)/) || ['', ''])[1].split(/\s+/);
+  for (const f of copied) assert.ok(added.includes(f), `${f} wordt gebouwd maar niet gepubliceerd`);
+});

@@ -33,7 +33,7 @@ jobs:
       - name: Publiceren (alleen als de app veranderd is)
         run: |
           cp -r dist/* .
-          git add index.html sw.js manifest.webmanifest icon.svg icons
+          git add index.html sw.js manifest.webmanifest icon.svg icons enummers.json
           if git diff --cached --quiet; then echo "App ongewijzigd, niets te publiceren"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
