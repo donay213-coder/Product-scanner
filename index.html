@@ -381,7 +381,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
       <li>Je voorkeuren en allergieën worden nooit verstuurd: het filteren gebeurt op je telefoon.</li>
       <li>Wat de telefoon wel verlaat:
         <ul>
-          <li>bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts en Open Products Facts (van dezelfde organisatie);</li>
+          <li>bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts, Open Products Facts en Open Pet Food Facts (van dezelfde organisatie). Kennen die, de webshopcatalogus en bol hem ook niet, dan gaat alleen de barcode, één voor één, naar Open Library (boeken; de omslag komt van covers.openlibrary.org), MusicBrainz (muziek en films) en als laatste UPCitemdb (een Amerikaanse barcodedatabank, gratis tot 100 opvragingen per dag);</li>
           <li>bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt. Wat je tijdens het typen ziet, wordt op je telefoon gezocht;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
           <li>bij "Prijzen van een maand geleden": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;</li>
@@ -400,7 +400,8 @@ button.ghost{border:0;background:none;color:var(--ink)}
     <h3>Bronnen en licenties</h3>
     <ul>
       <li><a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>: productgegevens onder de Open Database License (ODbL), losse gegevens onder de Database Contents License, productfoto's onder Creative Commons Naamsvermelding-GelijkDelen (CC BY-SA).</li>
-      <li><a href="https://world.openbeautyfacts.org" target="_blank" rel="noopener">Open Beauty Facts</a> en <a href="https://world.openproductsfacts.org" target="_blank" rel="noopener">Open Products Facts</a>: productgegevens van verzorging en andere producten, onder dezelfde licenties als Open Food Facts.</li>
+      <li><a href="https://world.openbeautyfacts.org" target="_blank" rel="noopener">Open Beauty Facts</a>, <a href="https://world.openproductsfacts.org" target="_blank" rel="noopener">Open Products Facts</a> en <a href="https://world.openpetfoodfacts.org" target="_blank" rel="noopener">Open Pet Food Facts</a>: productgegevens van verzorging, dierenvoer en andere producten, onder dezelfde licenties als Open Food Facts.</li>
+      <li><a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a> (boeken), <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> (muziek en films) en <a href="https://www.upcitemdb.com" target="_blank" rel="noopener">UPCitemdb</a>: productnamen bij barcodes die de andere bronnen niet kennen.</li>
       <li><a href="https://prices.openfoodfacts.org" target="_blank" rel="noopener">Open Prices</a> van Open Food Facts: door gebruikers ingestuurde prijzen onder de Open Database License (ODbL).</li>
       <li><a href="https://www.checkjebon.nl" target="_blank" rel="noopener">Checkjebon</a>: online supermarktprijzen onder de MIT-licentie.</li>
       <li>ZXing (barcodelezer): Apache-licentie 2.0.</li>
@@ -417,7 +418,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-f0da4f4";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-893b25b";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1628,6 +1629,62 @@ const API = { offers, nameFor, search, linkSpot };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Catalog = API;
 
 })();</script>
+<script>(function(){
+// Extra barcodebronnen, alleen voor producten die Open Food Facts (en familie), de webshopcatalogus en bol niet kennen.
+// Volgorde: boek (ISBN) → Open Library; anders → MusicBrainz (cd, dvd, vinyl). Daarna altijd als laatste UPCitemdb.
+// Ze geven alleen naam, merk/maker en soms een omslag; geen prijzen.
+
+const isIsbn = (code) => /^97[89]\d{10}$/.test(String(code || ''));
+const noZeros = (s) => String(s || '').replace(/^0+/, '');
+const clean = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+
+function fromOpenLibrary(j, code) {
+  const b = j && j['ISBN:' + code];
+  if (!b || !clean(b.title)) return null;
+  const who = (b.authors && b.authors[0] && b.authors[0].name) || (b.publishers && b.publishers[0] && b.publishers[0].name) || '';
+  const img = b.cover && (b.cover.medium || b.cover.small);
+  return {
+    name: clean(b.title), brand: clean(who), qty: b.number_of_pages > 0 ? `${b.number_of_pages} pagina's` : '',
+    img: /^https:\/\/covers\.openlibrary\.org\//.test(img || '') ? img : '', // alleen omslagen van Open Library zelf
+  };
+}
+
+function fromMusicBrainz(j, code) {
+  const r = j && Array.isArray(j.releases) ? j.releases.find((x) => x && noZeros(x.barcode) === noZeros(code) && clean(x.title)) : null;
+  if (!r) return null;
+  const artist = (r['artist-credit'] || []).map((a, i, all) => clean(a.name) + (i < all.length - 1 ? (a.joinphrase || ', ') : '')).join('').trim();
+  const fm = (r.media || []).map((m) => clean(m.format)).filter(Boolean);
+  const qty = fm.length ? (fm.length > 1 && fm.every((f) => f === fm[0]) ? `${fm.length}× ${fm[0]}` : [...new Set(fm)].join(' + ')) : '';
+  return { name: artist ? `${artist} – ${clean(r.title)}` : clean(r.title), brand: artist, qty, img: '' };
+}
+
+function fromUpc(j) {
+  const it = j && j.code === 'OK' && Array.isArray(j.items) ? j.items.find((x) => x && clean(x.title)) : null;
+  if (!it) return null;
+  return { name: clean(it.title), brand: clean(it.brand), qty: '', img: '' }; // geen plaatjes: die staan op willekeurige websites
+}
+
+function sourcesFor(code) {
+  const c = String(code || '');
+  if (!/^\d{8,14}$/.test(c)) return [];
+  const e = encodeURIComponent(c);
+  const ol = { name: 'Open Library', url: `https://openlibrary.org/api/books?bibkeys=ISBN:${e}&format=json&jscmd=data`, parse: fromOpenLibrary };
+  const mb = { name: 'MusicBrainz', url: `https://musicbrainz.org/ws/2/release/?query=barcode:${e}&fmt=json&limit=5`, parse: fromMusicBrainz };
+  const upc = { name: 'UPCitemdb', url: `https://api.upcitemdb.com/prod/trial/lookup?upc=${e}`, parse: fromUpc };
+  return isIsbn(c) ? [ol, upc] : [mb, upc];
+}
+
+// Voor het testrapport: één bekend product per bron.
+const DIAG = [
+  { name: 'Open Library', code: '9780140328721' },
+  { name: 'MusicBrainz', code: '0602537479870' },
+  { name: 'UPCitemdb', code: '4002293401102' },
+];
+
+const API = { isIsbn, sourcesFor, fromOpenLibrary, fromMusicBrainz, fromUpc, DIAG };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Barcodes = API;
+
+})();</script>
 <script>
 {
 const SHOPS=[
@@ -1795,7 +1852,22 @@ async function catLinks(cat,idxs){
   await Promise.all(need.map(n=>withTimeout(getJSON(CAT_BASE+"links/"+n+".json"),15000).then(a=>{if(Array.isArray(a))linkCache.set(k(n),a)}).catch(()=>{})));
   return idxs.map(i=>{const [n,p]=Catalog.linkSpot(cat,i),a=linkCache.get(k(n));return a&&typeof a[p]==="string"?a[p]:""});
 }
-const NONFOOD_DBS=[["Open Beauty Facts","world.openbeautyfacts.org"],["Open Products Facts","world.openproductsfacts.org"]];
+const NONFOOD_DBS=[["Open Beauty Facts","world.openbeautyfacts.org"],["Open Products Facts","world.openproductsfacts.org"],["Open Pet Food Facts","world.openpetfoodfacts.org"]];
+// Boeken, muziek en de rest: pas als niemand anders de barcode kent, één bron tegelijk (privacy, en UPCitemdb heeft 100 per dag).
+async function lookupExtra(code){
+  const tried=[];
+  for(const s of Barcodes.sourcesFor(code)){
+    try{
+      const r=await withTimeout(fetch(s.url),6000);
+      if(r.status===429){tried.push(s.name+": limiet bereikt");continue}
+      if(!r.ok){tried.push(s.name+": fout "+r.status);continue}
+      const p=s.parse(await r.json(),code);
+      if(p)return {extra:{...p,src:s.name},tried};
+      tried.push(s.name+": niet gevonden");
+    }catch(e){tried.push(s.name+": "+(e.message==="timeout"?"geen antwoord":"niet bereikbaar"))}
+  }
+  return {extra:null,tried};
+}
 async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} = productgegevens die we al hebben, dan geen Open Food Facts-opvraging // zonder server: alles in de browser
   // Elke bron een eigen tijdslimiet: een hangende server mag de scan niet laten vastlopen.
   const bolP=BOL_BASE&&code?bolGet("ean/"+encodeURIComponent(code),6000).then(b=>({b}),e=>({e})):null;
@@ -1808,8 +1880,16 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     const alt=await Promise.allSettled(NONFOOD_DBS.map(([,h])=>withTimeout(getJSON(`https://${h}/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url`),8000)));
     alt.forEach((v,i)=>{if(!o&&v.status==="fulfilled"&&v.value&&v.value.status===1){o=v.value.product;nonfood=NONFOOD_DBS[i][0]}});
   }
+  let extra=null;
+  if(code&&!known&&!o&&typeof Barcodes!=="undefined"){ // kent de webshopcatalogus of bol hem, dan gaat de barcode niet verder naar buiten
+    let elsewhere=false;
+    try{const cat=await loadCatalog();if(cat&&Catalog.nameFor(cat,code))elsewhere=true}catch(e){}
+    if(!elsewhere&&bolP){const {b}=await bolP;if(b&&b.found&&b.name)elsewhere=true}
+    if(!elsewhere)extra=(await lookupExtra(code)).extra;
+  }
   let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
-  const prices=[],seen=new Set(),sources={standalone:true,openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
+  if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src};
+  const prices=[],seen=new Set(),sources={standalone:true,...(extra?{product:{bron:extra.src}}:{}),openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
   if(pr.status==="fulfilled"&&pr.value)for(const it of pr.value.items||[]){
     if(it.price==null)continue;const L=it.location||{};const shop=L.osm_name||"Onbekende winkel",place=[L.osm_address_city,L.osm_address_country].filter(Boolean).join(", ");
     if(seen.has(shop+place))continue;seen.add(shop+place);
@@ -1904,6 +1984,7 @@ async function renderHouse(d,same){
 $("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
 function sourceNote(s){
     const t=[],c=s.checkjebon;
+  if(s.product)t.push("Productnaam uit "+s.product.bron);
   if(c)t.push(c.producten?`Supermarktprijzen uit Checkjebon (${c.gevonden} winkels gekoppeld, bijgewerkt ${c.bijgewerkt}${c.status==="verouderd"?", verouderd":""})`:`Supermarktprijzen niet beschikbaar (${c.status}${c.fout?": "+c.fout:""})`);
   if(s.webshops)t.push(s.webshops.status==="ok"?`Webshops (bijgewerkt ${s.webshops.bijgewerkt}; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)`:"Webshops niet bereikbaar");
   if(s.bol)t.push(s.bol.status==="niet bereikbaar"?"bol niet bereikbaar":"bol (live opgevraagd; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)");
@@ -2165,6 +2246,19 @@ async function runDiag(){
       const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"ongeveer "+Diag.fmtBytes(s.size)} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
       add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString("nl-NL")} · testkoppeling: melk bij ${m.length} winkels${dl}`});
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
+    if(typeof Barcodes!=="undefined"){
+      const res=await Promise.all(Barcodes.DIAG.map(async d=>{
+        const s=Barcodes.sourcesFor(d.code).find(x=>x.name===d.name);
+        try{
+          const r=await withTimeout(fetch(s.url),10000);
+          if(r.status===429)return {n:d.name,why:"limiet bereikt (100 per dag)"};
+          if(!r.ok)return {n:d.name,why:"fout "+r.status};
+          return s.parse(await r.json(),d.code)?{n:d.name}:{n:d.name,why:"testproduct niet gevonden"};
+        }catch(e){return {n:d.name,why:e.message==="timeout"?"geen antwoord binnen 10 seconden":"niet bereikbaar"}}
+      }));
+      const bad=res.filter(x=>x.why);
+      add("Boeken, muziek en meer",!bad.length?{level:"ok",detail:"Open Library, MusicBrainz en UPCitemdb bereikbaar"}:{level:bad.length===res.length?"fail":"warn",detail:res.map(x=>`${x.n}: ${x.why||"werkt"}`).join(" · ")});
+    }
     if(BOL_BASE){
       try{const j=await withTimeout(getJSON(BOL_BASE+"status"),10000);
         add("bol",j&&j.ok?(j.partnerlink?{level:"ok",detail:"verbonden, partnerlinks aan"}:{level:"warn",detail:"verbonden, maar geen partnerlink ingesteld (BOL_SITE_ID of BOL_LINK), dus geen vergoeding"}):{level:"fail",detail:(j&&j.error)||"onbekende fout"})}
