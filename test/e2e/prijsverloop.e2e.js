@@ -31,9 +31,20 @@ const mkT = (withBase) => setup({
   ok(/Laagste prijs bij de laatste meting/.test(s) && /€ 0,95/.test(s) && /\+7%/.test(s), 'samenvatting: laagste prijs nu € 0,95, +7% sinds dec 2025: ' + s.slice(0, 160));
   ok(s.indexOf('Jumbo') < s.indexOf('Albert Heijn'), 'per winkel van laag naar hoog (Jumbo 0,95 vóór AH 1,05)');
   ok(/laagst € 0,89/.test(s) && /hoogst € 0,99/.test(s), 'per winkel laagst en hoogst');
+  ok(/sinds 2 dec\.? 2025 steeds € 1,05|steeds € 1,05/.test(s) === false && /Albert Heijn/.test(s), 'AH veranderde wel (0,99 → 1,05)');
+  ok(/<path d="M[^"]*H[^"]*V/.test(h), 'traplijn: een prijs blijft gelijk tot de volgende meting');
+  ok((h.match(/<circle[^>]*fill="var\(--ink\)"/g) || []).length === 1, 'alleen het laatste punt zichtbaar (de rest onzichtbaar aantikbaar)');
   ok(calls.filter((u) => String(u).includes('/prijsverloop/s/')).length === new Set(['jumbo|j1', 'ah|a1'].map(H.shardOf)).size, 'alleen de bestanden van deze producten');
   click('pvOut', { pi: '0' });
   ok(/2 dec\.? 2025: € 0,89/.test(mk('pvTip').textContent.replace(/ /g, ' ')), 'tik op een punt: datum en prijs: ' + mk('pvTip').textContent);
+  // Gelijk gebleven prijs: kort, zonder rood.
+  const t3 = mkT(true);
+  await t3.scan('5449000000996'); await t3.wait(300);
+  SH[H.shardOf('jumbo|j1')]['jumbo|j1'] = [95, 95, 95];
+  t3.mk('pvBox').open = true; t3.fire('pvBox', 'toggle', {}); await t3.wait(300);
+  const h3 = t3.mk('pvOut').innerHTML, s3 = t3.strip(h3).replace(/\u00a0/g, ' ');
+  t3.ok(/steeds € 0,95/.test(s3), 'gelijk gebleven: "steeds € 0,95"');
+  t3.ok(/class="diff same">0%/.test(h3), '0% grijs, niet rood');
   const t2 = mkT(false);
   await t2.scan('5449000000996'); await t2.wait(300);
   t2.ok(t2.mk('pvBox').hidden === true, 'zonder prijsverloop-bron: geen blok');
