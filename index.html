@@ -76,7 +76,7 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .warnx{color:var(--red);font-weight:700}.osec{padding:10px 0 4px;border-top:1px solid var(--line);margin-top:10px}.osec h3{font-size:17px;margin:2px 0 6px}
 .olist{margin:4px 0;padding-left:20px}.olist li{margin:8px 0}.olist a{color:inherit}
 a.btn{text-decoration:none}a.btn.pri{background:var(--ink);color:var(--bg)}
-.tip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft,#f3f1ea);line-height:1.45}.tip .lnk{margin-left:4px}
+.tip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#f3f1ea,#2a2926);line-height:1.45}.tip .lnk{margin-left:4px}
 .oth{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.oth summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}.oth summary::-webkit-details-marker{display:none}.oth summary::after{content:"▾";font-size:18px;color:var(--mut,#777);transition:transform .15s}.oth[open] summary::after{transform:rotate(180deg)}.og{padding:8px 0;border-bottom:1px solid var(--line)}.og:last-child{border:0}.ogh{display:flex;justify-content:space-between;align-items:center;gap:8px}.ogo{font-size:14px;margin-top:2px}.lnk{background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
 .oldr{padding:8px 0;border-bottom:1px solid var(--line)}.oldr:last-child{border:0}.oldr .pp{font-weight:700;margin-top:2px}
 .hpanel{margin:6px 0 2px;padding:6px 10px;border-left:3px solid var(--line)}
@@ -144,7 +144,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .backbar #newScan{font-weight:700;padding:0 8px;gap:4px}
 /* product */
 .prodcard{padding:2px 2px 0}
-.prod{grid-template-columns:64px minmax(0,1fr)}.prod img,.prod .ph{width:64px;height:64px;border-radius:12px}
+.prod{grid-template-columns:64px minmax(0,1fr)}.prod img,.prod .ph{width:64px;height:64px;border-radius:12px}.prod .pimg{width:64px;height:64px}
 .prod h3{font-size:21px;font-weight:800}
 .grades{margin-top:8px;gap:6px 12px}
 .alg{margin-top:8px;font-size:14px}
@@ -196,6 +196,12 @@ button.ghost{border:0;background:none;color:var(--ink)}
 #oldBtn,#altBtn{text-align:left}
 .ph,.prod .ph{background:light-dark(#fff,#2a2a2a)}
 [hidden]{display:none!important}
+.shb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:800;line-height:1;white-space:nowrap;vertical-align:2px;margin-right:6px}
+.pimg{position:relative;display:block;width:88px;height:88px}.pimg .shb{position:absolute;left:4px;bottom:4px;margin:0;height:22px;font-size:12px}
+.th{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#fff;border:1px solid var(--line);flex:none}.th.big{width:48px;height:48px}
+.th img{width:100%;height:100%;object-fit:contain;border-radius:7px}.th.no{background:transparent;border-style:dashed}.noimg{width:14px;height:14px;border:2px solid var(--line);border-radius:4px}.th .shb{position:absolute;right:-6px;bottom:-6px;margin:0;min-width:0;height:16px;padding:0 3px;font-size:10px}
+.og.wt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start}.sr.wt{grid-template-columns:40px minmax(0,1fr) auto}
+.lth{width:36px;height:36px;object-fit:contain;border-radius:6px;background:#fff;float:left;margin:0 8px 0 0}
 </style>
 </head>
 <body>
@@ -419,7 +425,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-b360354";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-20e5829";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -904,6 +910,21 @@ const DEAL_SITES = [
   ['Folders.nl', 'https://www.folders.nl/'],
 ];
 
+// Eigen winkellabels (geen officiële logo's): korte naam in ongeveer de kleur van de winkel, met leesbare tekstkleur.
+const BADGES = {
+  ah: ['AH', '#00a0e2', '#002b55'], jumbo: ['J', '#fdd700', '#111111'], plus: ['PL', '#2e8540', '#ffffff'], dirk: ['D', '#e30613', '#ffffff'],
+  hoogvliet: ['HV'], dekamarkt: ['DK'], poiesz: ['PZ'], vomar: ['V'], coop: ['C', '#f37021', '#1a0d00'], spar: ['SP', '#d71920', '#ffffff'],
+  aldi: ['AL', '#001e78', '#ffffff'], lidl: ['L', '#0050aa', '#fff000'], janlinders: ['JL'], picnic: ['PC', '#e1171e', '#ffffff'], bol: ['bol', '#0000a4', '#ffffff'],
+};
+const NEUTRAL = ['#5f5e5a', '#ffffff'];
+const slug = (x) => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+function badge(nameOrKey) {
+  const k = slug(nameOrKey), key = BADGES[k] ? k : k === 'bolcom' ? 'bol' : Object.keys(CHAINS).find((c) => slug(CHAINS[c].name) === k);
+  const b = key && BADGES[key];
+  if (b) return { abbr: b[0], bg: b[1] || NEUTRAL[0], fg: b[2] || NEUTRAL[1], known: true };
+  const t = String(nameOrKey || '').replace(/[^A-Za-z0-9]/g, '');
+  return { abbr: t ? t.slice(0, 3).toUpperCase() : '?', bg: NEUTRAL[0], fg: NEUTRAL[1], known: false };
+}
 function chainInfo(key) {
   const k = String(key).toLowerCase().replace(/[^a-z]/g, '');
   return { key: k, ...(CHAINS[k] || { name: String(key).charAt(0).toUpperCase() + String(key).slice(1) }) };
@@ -930,7 +951,7 @@ const HOUSE = {
 };
 // Ketens waar eigen producten geen merknaam in de naam hebben ("Hagelslag melk" bij Lidl).
 const HOUSE_GENERIC = ['lidl', 'aldi'];
-const API = { CHAINS, chainInfo, links, HOUSE, HOUSE_GENERIC, OTHER_SHOPS };
+const API = { CHAINS, chainInfo, badge, links, HOUSE, HOUSE_GENERIC, OTHER_SHOPS };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Shops = API;
 
 })();</script>
@@ -1319,7 +1340,29 @@ function rankForPrefs(items, prefs) {
   return out.map((x, i) => [x, i]).sort(([a, i], [b, j]) => ORDER[a.verdict] - ORDER[b.verdict] || i - j).map(([x]) => x);
 }
 
-const API = { buildIndex, searchLocal, offUrls, parseOff, rankForPrefs };
+// Foto bij een product uit de supermarktdata (die zelf geen foto's heeft): uit Open Food Facts-resultaten,
+// alleen als merk/naam, variant (zero, light …) en grootte overeenkomen. Liever geen foto dan een verkeerde.
+function pickImage(hits, item) {
+  const name = String((item && item.name) || '');
+  if (!name) return '';
+  const size = M.parseSize(name) || (item.size ? M.parseSize(item.size) : null);
+  const toks = [...M.tokens(M.stripSize(name))].filter((t) => !M.NOISE.has(t) && !/^\d+$/.test(t));
+  if (!toks.length) return '';
+  const vars = (ts) => ts.map(M.variantOf).filter(Boolean).sort().join(',');
+  const iv = vars(toks);
+  let best = '', bs = 0;
+  for (const h of hits || []) {
+    if (!h || !h.img) continue;
+    const ht = [...M.tokens(M.stripSize(`${h.brand || ''} ${h.name || ''}`))];
+    if (vars(ht) !== iv) continue;
+    const hs = new Set(ht), cov = toks.filter((t) => hs.has(t)).length / toks.length;
+    if (cov < 0.8) continue;
+    if (size) { const hz = M.parseSize(h.qty || ''); if (!hz || M.sizeCompare(size, hz) !== 'same') continue; }
+    if (cov > bs) { bs = cov; best = h.img; }
+  }
+  return best;
+}
+const API = { buildIndex, searchLocal, offUrls, parseOff, rankForPrefs, pickImage };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Search = API;
 
 })();</script>
@@ -1895,8 +1938,8 @@ function mergeWeb(w,b){
   const out=w.map(g=>({...g}));
   for(const x of b){
     const g=x.ean&&out.find(o=>o.ean===x.ean);
-    if(g){g.shops+=1;if(x.price<g.minPrice){g.minPrice=x.price;g.cheapest="bol"}}
-    else out.push({name:x.name,ean:x.ean,minPrice:x.price,shops:1,cheapest:"bol"});
+    if(g){g.shops+=1;if(!g.img&&x.img)g.img=x.img;if(x.price<g.minPrice){g.minPrice=x.price;g.cheapest="bol"}}
+    else out.push({name:x.name,ean:x.ean,minPrice:x.price,shops:1,cheapest:"bol",img:x.img||""});
   }
   return out;
 }
@@ -2034,19 +2077,58 @@ const chipHTML=a=>(a||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blan
 /* ---------- Andere groottes, verpakkingen en smaken (apart, ingeklapt) ---------- */
 // Andere smaken alleen als er geen andere grootte of verpakking van hetzelfde product is.
 // Varianten (zero, cherry …) staan er één keer per variant bij; de andere groottes daarvan niet (zie Match.groupOthers).
+/* ---------- Productfoto's en winkellabels ---------- */
+// Eigen winkellabels (korte naam in de kleur van de winkel). Foto's: Open Food Facts en bol; de supermarktdata heeft geen foto's,
+// daarom zoekt de app ze pas als je een blok openklapt (één zoekopdracht per product) en alleen bij precies hetzelfde product.
+const HAS_BADGE=typeof Shops!=="undefined"&&!!Shops.badge,HAS_PIC=typeof Search!=="undefined"&&!!Search.pickImage;
+function shopChip(shop,extra){if(!HAS_BADGE||!shop)return "";const b=Shops.badge(shop);return `<span class="shb" style="background:${b.bg};color:${b.fg}" aria-hidden="true">${esc(b.abbr)}${extra?" "+esc(extra):""}</span>`}
+const chipFor=x=>HAS_BADGE&&x&&x.shop&&(Shops.badge(x.shop).known||x.source==="Webshop"||x.source==="bol");
+const picTag=img=>{const u=img&&safeUrl(img);return u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async">`:""};
+const thumb=(img,shop,big)=>{const pic=picTag(img);return `<span class="th${big?" big":""}${pic?"":" no"}">${pic||`<span class="noimg" aria-hidden="true"></span>`}${shopChip(shop)}</span>`};
+const photoCache=new Map(); // naam met grootte → foto ("" = gezocht, niet gevonden)
+const photoOf=q=>photoCache.get(q)||"";
+function searchPhoto(hits,q){const c=photoCache.get(q);if(c||!hits||!HAS_PIC)return c||"";const i=Search.pickImage(hits,{name:q});if(i)photoCache.set(q,i);return i}
+const secsOf=d=>d.openSecs||(d.openSecs=new Set()); // opengeklapte blokken blijven open als de app ze opnieuw tekent
+function prodQ(d){const p=d.product||{};if(!p.name)return d.query&&typeof Match!=="undefined"?Match.stripSize(d.query).trim():"";return [p.brand&&!p.name.toLowerCase().includes(p.brand.toLowerCase())?p.brand:"",p.name].filter(Boolean).join(" ")}
+const photoBusy=new Set();
+async function loadPhotos(which){
+  if(!current||!HAS_PIC)return;
+  const d=current.data,o=d.others;
+  const items=which==="house"?(d.houseItems||[]).map(x=>x.q):o?[...o.size,...o.variant].map(g=>g.q):[];
+  const todo=items.filter(q=>q&&!photoCache.has(q));if(!todo.length)return;
+  const q=which==="house"?(d.altCat?d.altCat.replace(/'s$/,""):((d.product||{}).name||prodQ(d))):prodQ(d);
+  const key=which+"|"+q;if(!q||photoBusy.has(key))return;photoBusy.add(key);
+  try{
+    const r=await offNameSearch(q);if(r.error)return;
+    for(const x of todo)photoCache.set(x,Search.pickImage(r.items,{name:x}));
+    if(current&&current.data===d){if(which==="house")$("house").innerHTML=houseHTML(d);else $("others").innerHTML=othersOf(d)}
+  }finally{photoBusy.delete(key)}
+}
+const onOpen=which=>e=>{const t=e&&e.target;if(!t||!t.dataset||!t.dataset.sec||!current)return;if(!t.open){secsOf(current.data).delete(t.dataset.sec);return}secsOf(current.data).add(t.dataset.sec);loadPhotos(which)};
+// Naam gezocht (geen barcode): zoek er een foto bij, één keer per product.
+async function findProductPhoto(d){
+  if(!HAS_PIC||d.photoTried)return;d.photoTried=true;
+  const q=prodQ(d);if(q.length<2)return;
+  const r=await offNameSearch(q);if(r.error)return;
+  const img=Search.pickImage(r.items,{name:d.query});
+  if(img){d.photo=img;if(current&&current.data===d)renderProd()}
+}
 const shownVariants=o=>!o?[]:o.variant;
 const nOthers=o=>o?o.size.length+shownVariants(o).length:0;
 const perUnit=l=>l==="l"?"liter":l==="kg"?"kilo":"stuk";
 function othersHTML(o,noSame,tip){
   if(!nOthers(o))return "";
-  const grp=g=>`<div class="og"><div class="ogh"><b>${esc(g.label)}</b><button class="lnk" data-oq="${esc(g.q)}">Bekijk</button></div><div class="sub">${esc(g.name)}</div><div class="ogo">${g.offers.map(x=>`<span>${esc(Shops.chainInfo(x.chain).name)} ${eur(x.price)}${x.unit?` (${eur(x.unit.v)}/${esc(x.unit.label)})`:""}</span>`).join(" · ")}</div></div>`;
-  const sec=(t,gs,open)=>gs.length?`<details class="oth"${open?" open":""}><summary>${t} (${gs.length})</summary>${gs.map(grp).join("")}</details>`:"";
+  const secs=current?secsOf(current.data):new Set();
+  const grp=g=>`<div class="og wt">${thumb(photoOf(g.q),g.offers[0]&&g.offers[0].chain)}<div><div class="ogh"><b>${esc(g.label)}</b><button class="lnk" data-oq="${esc(g.q)}">Bekijk</button></div><div class="sub">${esc(g.name)}</div><div class="ogo">${g.offers.map(x=>`<span>${esc(Shops.chainInfo(x.chain).name)} ${eur(x.price)}${x.unit?` (${eur(x.unit.v)}/${esc(x.unit.label)})`:""}</span>`).join(" · ")}</div></div></div>`;
+  const sec=(k,t,gs,open)=>gs.length?`<details class="oth" data-sec="${k}"${open||secs.has(k)?" open":""}><summary>${t} (${gs.length})</summary>${gs.map(grp).join("")}</details>`:"";
   const openSize=noSame&&o.size.length>0;
   return (tip?`<p class="tip"><b>Tip:</b> ${esc(tip.label)} bij ${esc(Shops.chainInfo(tip.chain).name)} is per ${perUnit(tip.unit.label)} ${tip.pct}% goedkoper: ${eur(tip.price)} (${eur(tip.unit.v)}/${esc(tip.unit.label)}). <button class="lnk" data-oq="${esc(tip.q)}">Bekijk</button></p>`:"")
     +(openSize?`<p class="mut">Geen exact zelfde product gevonden. Kies hieronder een grootte.</p>`:"")
-    +sec("Andere groottes en verpakkingen",o.size,openSize)+sec("Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
+    +sec("size","Andere groottes en verpakkingen",o.size,openSize)+sec("variant","Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
 }
 $("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
+$("others").addEventListener("toggle",onOpen("others"),true);
+function othersOf(d){const same=(d.prices||[]).filter(x=>x.source==="Checkjebon");return othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(same,d.others):null)}
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
 // Nederlandse naam van de soort ("Hazelnootpasta's"), één keer per categorie opgevraagd.
 const catNameCache=new Map();
@@ -2077,10 +2159,15 @@ async function renderHouse(d,same){
     d.altCat=cat;
     if(!h.length)return;
     h=[...h].sort((a,b)=>a.price-b.price); // tonen van laag naar hoog
-    $("house").innerHTML=`<details class="oth"><summary>${cat?`Goedkopere ${esc(lcFirst(cat))}`:"Goedkoper huismerk"} (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og"><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same||x.kind==="categorie"?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}</div></div>`).join("")}</details>`;
+    d.houseItems=h;$("house").innerHTML=houseHTML(d);
   }catch(e){}
 }
 $("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
+$("house").addEventListener("toggle",onOpen("house"),true);
+function houseHTML(d){
+  const h=d.houseItems||[],cat=d.altCat;if(!h.length)return "";
+  return `<details class="oth" data-sec="house"${secsOf(d).has("house")?" open":""}><summary>${cat?`Goedkopere ${esc(lcFirst(cat))}`:"Goedkoper huismerk"} (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og wt">${thumb(photoOf(x.q),x.chain)}<div><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same||x.kind==="categorie"?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}</div></div></div>`).join("")}</details>`;
+}
 function sourceNote(s){
     const t=[],c=s.checkjebon;
   if(s.product)t.push("Productnaam uit "+s.product.bron);
@@ -2102,9 +2189,16 @@ function gradesHTML(p){
   return out.join("");
 }
 const PLUSSVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="pointer-events:none"><path d="M12 5v14M5 12h14"/></svg>';
-function render(){
+// Productkaart: foto (of leeg vakje) met daarop de goedkoopste winkel en prijs.
+function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
-  $("prod").innerHTML=`${p.img?`<img src="${esc(safeUrl(p.img))}" alt="">`:`<div class="ph"></div>`}<div><h3>${esc(title)}</h3><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}</div>`;
+  const best=collectPrices().filter(x=>x.cur==="EUR")[0],pic=picTag(p.img||d.photo);
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><h3>${esc(title)}</h3><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}</div>`;
+}
+function render(){
+  const d=current.data,p=d.product||{};
+  renderProd();
+  if(!p.img&&!current.code&&d.query)findProductPhoto(d);
   $("nameInput").value=d.query&&d.query!==current.code?d.query:"";
   $("grades").innerHTML=p.nonfood?"":gradesHTML(d.product);
   const list=collectPrices(),eurs=list.filter(x=>x.cur==="EUR"),best=eurs[0];
@@ -2116,7 +2210,7 @@ function render(){
     const dd=best&&x.cur==="EUR"?x.price-best.price:null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
     const sub=[x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
-    return `<li><div><strong>${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":""}">${dd===0?"laagste":"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`}).join("")
+    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":""}">${dd===0?"laagste":"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`}).join("")
     :nOthers(d.others)?`<li><div class="mut">Geen prijs voor precies dit product. Hieronder staan andere groottes en varianten.</div></li>`
     :`<li><div class="mut">Nog geen prijzen gevonden. Probeer hierboven de productnaam te typen, zoek via de links hieronder, of voeg zelf een prijs toe.</div></li>`;
   $("pricesNote").textContent=sourceNote(d.sources||{});
@@ -2298,7 +2392,7 @@ async function findAlternatives(){
     const catTxt=mine.data.altCat?` · ${esc(lcFirst(mine.data.altCat))}`:"";
     out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}${catTxt}, ${priced.length?"goedkoopste eerst":"gezondst eerst"}:</p>`
       +(nb?`<p class="okx" style="margin:6px 0 0">★ ${nb} ${nb===1?"keuze is":"keuzes zijn"} gezonder én goedkoper per ${perUnit(ref.unit.label)}</p>`:"")
-      +shown.map(it=>`<div class="alt">${it.img?`<img src="${esc(safeUrl(it.img))}" alt="" loading="lazy">`:`<div class="ph"></div>`}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${it.both?`<div class="sub okx">★ ook goedkoper (${eur(it.unit.v)}/${esc(it.unit.label)})</div>`:""}${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
+      +shown.map(it=>`<div class="alt">${thumb(it.img,it.shop,true)}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${it.both?`<div class="sub okx">★ ook goedkoper (${eur(it.unit.v)}/${esc(it.unit.label)})</div>`:""}${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
       +`<p class="mut">Uit dezelfde productcategorie bij Open Food Facts. Controleer altijd de verpakking: Open Food Facts wordt door vrijwilligers ingevuld.${skip}</p>`;
   }finally{altBusy=false;$("altBtn").disabled=false}
 }
@@ -2402,22 +2496,23 @@ function clearSearch(){sSeq++;clearTimeout(sT);$("searchOut").innerHTML=""}
 const pickHint=`<p class="mut" style="margin:8px 0 0">Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.</p>`;
 // Zoekresultaten: eerst de best passende kiezen, dan tonen van laag naar hoog (zonder prijs achteraan).
 const byMinPrice=a=>[...a].sort((x,y)=>(x.minPrice??Infinity)-(y.minPrice??Infinity));
-function localHTML(res,err){
+function localHTML(res,err,hits){
   res=byMinPrice(res||[]);
   if(err)return `<p class="mut">Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.</p>`;
   if(!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
-  return `<h3>In de supermarkt</h3>`+res.map(g=>`<button class="sr" data-sq="${esc(g.q)}"><span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join("");
+  return `<h3>In de supermarkt</h3>`+res.map(g=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join("");
 }
 async function localSearch(q,max){try{return {res:Search.searchLocal(await searchIndex(),q,{max})}}catch(e){return {res:[],err:true}}}
 async function webSearch(q,max){try{const cat=await loadCatalog();return cat?Catalog.search(cat,q,max):[]}catch(e){return []}}
-const webHTML=w=>w.length?`<h3>In webshops</h3>`+byMinPrice(w).map(g=>`<button class="sr" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}><span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
+const webHTML=w=>w.length?`<h3>In webshops</h3>`+byMinPrice(w).map(g=>`<button class="sr wt" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}>${thumb(g.img||"",g.cheapest)}<span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
 async function liveSearch(){
   const q=$("eanInput").value.trim(),my=++sSeq;
   if(!SEARCH||q.length<2||/^\d+$/.test(q)){$("searchOut").innerHTML="";return}
   const [{res,err},w]=await Promise.all([localSearch(q,8),webSearch(q,6)]);
   if(my!==sSeq)return;
   const top=w.length?res.slice(0,5):res;
-  $("searchOut").innerHTML=`<div class="sres">${top.length||!w.length?localHTML(top,err):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`;
+  const seen=offCache.get(q.toLowerCase());
+  $("searchOut").innerHTML=`<div class="sres">${top.length||!w.length?localHTML(top,err,seen&&seen.items):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`;
 }
 // Open Food Facts op naam: eerst de nieuwe zoekdienst, bij een fout of niets gevonden de oude. Alleen geslaagde zoekopdrachten worden bewaard.
 // Werkt de nieuwe dienst niet en de oude wel, dan slaat de app de nieuwe de rest van de sessie over (scheelt een verloren verzoek per zoekopdracht).
@@ -2440,19 +2535,19 @@ async function offNameSearch(q){
   if(got.items.length&&got.src!=="search.openfoodfacts.org")salOff=true;
   got.why=why;offCache.set(key,got);return got;
 }
-const offRow=x=>`<button class="sr" data-code="${esc(x.code)}"><span><strong>${esc(x.name)}</strong><span class="sub">${esc([x.brand,x.qty].filter(Boolean).join(" · "))}${x.verdict==="ja"?" · ✓ past bij je voorkeuren":x.verdict==="nee"?` · ⚠ ${esc(x.issues.filter(i=>i.kind==="nee").map(i=>i.text).join(", "))}`:x.verdict==="onbekend"?" · ? niet zeker of het past":""}</span></span><span class="r">${x.grade?gradeBadge(x.grade):`<span class="sub">geen Nutri-Score</span>`}</span></button>`;
+const offRow=x=>`<button class="sr wt" data-code="${esc(x.code)}">${thumb(x.img,"")}<span><strong>${esc(x.name)}</strong><span class="sub">${esc([x.brand,x.qty].filter(Boolean).join(" · "))}${x.verdict==="ja"?" · ✓ past bij je voorkeuren":x.verdict==="nee"?` · ⚠ ${esc(x.issues.filter(i=>i.kind==="nee").map(i=>i.text).join(", "))}`:x.verdict==="onbekend"?" · ? niet zeker of het past":""}</span></span><span class="r">${x.grade?gradeBadge(x.grade):`<span class="sub">geen Nutri-Score</span>`}</span></button>`;
 async function fullSearch(q){
   const my=++sSeq;clearTimeout(sT);
   const bolP=bolSearch(q);
   const [{res,err},w]=await Promise.all([localSearch(q,6),webSearch(q,6)]);
   if(my!==sSeq)return;
-  const headOf=b=>`<div class="sres">${res.length||err?localHTML(res,err):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
+  const headOf=(b,hits)=>`<div class="sres">${res.length||err?localHTML(res,err,hits):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
   $("searchOut").innerHTML=head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp;
   const [r,b]=await Promise.all([offNameSearch(q),bolP]);
   if(my!==sSeq)return;
-  head=headOf(b);
+  head=headOf(b,r.error?null:r.items);
   let body;
   if(r.error)body=`<p class="mut">${r.rate?"Open Food Facts staat 10 zoekopdrachten per minuut toe. Probeer het over een minuut opnieuw.":"Zoeken bij Open Food Facts lukt nu niet. Probeer het later opnieuw."}</p>`;
   else if(!r.items.length)body=`<p class="mut">Niets gevonden bij Open Food Facts.</p>`;
@@ -2583,9 +2678,9 @@ function addToList(row){
   const ex=arr.find(x=>(current.code&&x.ean===current.code)||(!x.ean&&x.name.toLowerCase()===name.toLowerCase()));
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
   const q=!current.code&&d.query?d.query:"",mq=current.code&&p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null;
-  const al=alOf(p);
-  if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;delete ex.chg;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(HAS_MATCH)ex.ph=Match.recordPrice(ex.ph,Date.now(),ex.price)}
-  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
+  const al=alOf(p),img=p.img||d.photo||"";
+  if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;if(price!=null)ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;delete ex.chg;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(HAS_MATCH)ex.ph=Match.recordPrice(ex.ph,Date.now(),ex.price)}
+  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
   listShop=shop;store.set("listShop",listShop);saveLists();renderLists();
   toast(`Op het lijstje van ${shop}`);
 }
@@ -2668,7 +2763,7 @@ function renderLists(){
   const chipShops=[...new Set([...Object.keys(lists).filter(n=>(lists[n]||[]).length),listShop])];
   $("shopChips").innerHTML=chipShops.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${n===listShop}">${esc(n)}${cnt(n)?`<span class="n">${cnt(n)}</span>`:""}</button>`).join("")+`<button type="button" class="addshop" data-act="shops" aria-expanded="${!$("shopPanel").hidden}">+ winkel</button>`;
   const arr=lists[listShop]||[];
-  $("listItems").innerHTML=arr.length?arr.map(x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm"><strong>${esc(x.name)}</strong></div><div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`).join("")
+  $("listItems").innerHTML=arr.length?arr.map(x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div><div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`).join("")
     :`<p class="mut" style="margin:6px 0">Nog niets op het lijstje van ${esc(listShop)}. Voeg hierboven iets toe, of kies bij een scan "Op lijstje".</p>`;
   const todo=arr.filter(x=>!x.done),unknown=todo.filter(x=>x.price==null).length;
   $("listTotal").innerHTML=arr.length?`<span>Nog te kopen</span><span>${eur(lineSum(arr))}</span>`:"";
