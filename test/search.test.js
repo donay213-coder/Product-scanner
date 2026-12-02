@@ -149,3 +149,37 @@ test('pickHit: passend product ook zonder foto (de zoekdienst geeft geen foto, w
   assert.strictEqual(S.pickHit(hits.slice(2), { name: 'Jumbo Biologisch Volle Koffiemelk 188 ml' }), null, 'zonder barcode en zonder foto: niets');
   assert.strictEqual(S.pickImage(hits, { name: 'Jumbo Biologisch Volle Koffiemelk 188 ml' }), '', 'pickImage blijft alleen foto-adressen geven');
 });
+
+// Slimmer zoeken: enkelvoud/meervoud, synoniemen en tikfouten (met melding).
+const SM = [
+  { key: 'ah', items: [['Cherry tomaten', 1.99, '250 g'], ['Chiquita Bananen', 2.49, '1 kg'], ['Conference peren', 2.29, '1 kg'], ['Perzik op sap', 1.59, '410 g'],
+    ['Page Toiletpapier', 4.99, '8 rollen'], ['Rexona Deodorant spray', 3.99, '150 ml'], ['AH Patat', 2.19, '1 kg'], ['Lay\'s Chips paprika', 1.99, '200 g']] },
+  { key: 'jumbo', items: [['Calvé Pindakaas', 3.09, '650 g'], ['Jumbo Pindakaas naturel', 1.99, '600 g'], ['Calvé Pindakaas met stukjes', 3.19, '650 g'],
+    ['Jumbo Pindakaas extra crunchy', 2.09, '600 g'], ['Pindakaas 100% pinda', 2.49, '350 g'], ['Edet wc-papier', 5.49, '9 rollen'], ['Verse friet', 2.49, '1 kg']] },
+].map((c) => ({ key: c.key, items: c.items.map(([n, p, s]) => M.prepareItem({ n, p, s, l: c.key + n })) }));
+const sidx = S.buildIndex(SM, (k) => k);
+const names = (q) => S.searchLocal(sidx, q, { max: 20 }).map((g) => g.name);
+
+test('zoeken: enkelvoud en meervoud (tomaat/tomaten, banaan/bananen, peer/peren), zonder "perzik" bij "peer"', () => {
+  assert.deepStrictEqual(names('tomaat'), ['Cherry tomaten']);
+  assert.deepStrictEqual(names('banaan'), ['Chiquita Bananen']);
+  assert.deepStrictEqual(names('peer'), ['Conference peren']);
+  assert.deepStrictEqual(names('peren'), ['Conference peren']);
+});
+
+test('zoeken: synoniemen (wc papier = toiletpapier, deo = deodorant, friet = patat)', () => {
+  assert.deepStrictEqual(names('wc papier').sort(), ['Edet wc-papier', 'Page Toiletpapier']);
+  assert.deepStrictEqual(names('toiletpapier').sort(), ['Edet wc-papier', 'Page Toiletpapier']);
+  assert.deepStrictEqual(names('deo'), ['Rexona Deodorant spray']);
+  assert.deepStrictEqual(names('friet').sort(), ['AH Patat', 'Verse friet']);
+});
+
+test('correct: tikfout naar een veelgebruikt woord uit de supermarktdata, met melding; onbekende woorden blijven', () => {
+  assert.deepStrictEqual(S.correct(sidx, 'pindakas'), { text: 'pindakaas', fixes: [{ from: 'pindakas', to: 'pindakaas' }] });
+  assert.deepStrictEqual(S.correct(sidx, 'calve pindakas 600 g'), { text: 'calve pindakaas 600 g', fixes: [{ from: 'pindakas', to: 'pindakaas' }] });
+  assert.deepStrictEqual(S.correct(sidx, 'pindakaas'), { text: 'pindakaas', fixes: [] });
+  assert.deepStrictEqual(S.correct(sidx, 'airfryer'), { text: 'airfryer', fixes: [] }, 'geen supermarktwoord in de buurt');
+  assert.deepStrictEqual(S.correct(sidx, 'tomaat'), { text: 'tomaat', fixes: [] }, 'meervoud is geen tikfout');
+  assert.deepStrictEqual(S.correct(sidx, 'wc papier'), { text: 'wc papier', fixes: [] }, 'synoniem is geen tikfout');
+  assert.deepStrictEqual(S.correct(null, 'x'), { text: 'x', fixes: [] });
+});
