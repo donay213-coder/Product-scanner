@@ -28,10 +28,10 @@ async function runImport({ env = process.env, fetchBuf = defaultFetch, outDir, n
     try {
       const r = F.parseFeed(toText(await fetchBuf(sec.url)), { name: sec.name });
       const by = {};
-      for (const x of r) by[x.shop] = (by[x.shop] || 0) + 1;
+      for (const x of r) { const b = by[x.shop] || (by[x.shop] = [0, 0]); b[0]++; if (x.inStock) b[1]++; }
       recs.push(...r);
       ok++;
-      log(`${k}: ${Object.entries(by).map(([s, n]) => `${s} ${n} producten`).join(', ') || 'leeg bestand'}`);
+      log(`${k}: ${Object.entries(by).map(([s, [n, a]]) => `${s} ${n} producten, ${a} leverbaar`).join(', ') || 'leeg bestand'}`);
     } catch (e) { log(`${k}: mislukt (${safe(e)})`); }
   }
   const { catalog, links } = F.buildCatalog(recs, now ? { now } : {});
