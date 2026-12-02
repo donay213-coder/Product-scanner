@@ -211,7 +211,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 .del::after,.lnk::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 #allergens .linkbtn,.srcinfo summary{min-height:44px}
 .qty button{position:relative}.qty button::after{content:"";position:absolute;inset:-5px}
-.pvsum{font-weight:700;margin:10px 0 4px}.pvchart{display:block;width:100%;height:auto;margin:6px 0;touch-action:manipulation}.pvl li{grid-template-columns:minmax(0,1fr) auto}
+.pvsum{font-weight:700;margin:10px 0 4px}.pvchart{display:block;width:100%;height:auto;margin:6px 0;touch-action:manipulation}.pvl li{grid-template-columns:minmax(0,1fr) auto}.pvl .sub{white-space:normal}.diff.same{color:var(--mut)}
 </style>
 </head>
 <body>
@@ -455,7 +455,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-8f74c7d";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-7808b76";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -3214,10 +3214,12 @@ function pvChart(ser){
   const W=320,Hh=150,L=44,R=10,T=12,B=24,t=ser.map(p=>Date.parse(p.date)),t0=Math.min(...t),t1=Math.max(...t),ps=ser.map(p=>p.price);
   let lo=Math.min(...ps),hi=Math.max(...ps);if(hi-lo<0.01){lo-=0.1;hi+=0.1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
   const X=v=>L+(t1>t0?(v-t0)/(t1-t0):0.5)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
-  const d=ser.map((p,i)=>(i?"L":"M")+X(t[i]).toFixed(1)+" "+Y(p.price).toFixed(1)).join(" ");
+  // Traplijn: een prijs blijft gelijk tot de volgende meting (geen schuine lijn alsof hij geleidelijk veranderde).
+  const d=ser.map((p,i)=>i?"H"+X(t[i]).toFixed(1)+" V"+Y(p.price).toFixed(1):"M"+X(t[0]).toFixed(1)+" "+Y(p.price).toFixed(1)).join(" ");
   const mn=Math.min(...ps),mx=Math.max(...ps),mon=s=>{try{return new Date(s).toLocaleDateString("nl-NL",{month:"short",year:"numeric"})}catch(e){return s}};
   const grid=[mn,mx].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(eur(v))}</text>`).join("");
-  const pts=ser.map((p,i)=>`<circle data-pi="${i}" cx="${X(t[i]).toFixed(1)}" cy="${Y(p.price).toFixed(1)}" r="4" fill="var(--card)" stroke="var(--ink)" stroke-width="2"><title>${esc(fmtD(p.date))}: ${esc(eur(p.price))}</title></circle>`).join("");
+  // Alleen het laatste punt zichtbaar; de andere zijn onzichtbare, ruime tikvlakken.
+  const last=ser.length-1,pts=ser.map((p,i)=>`<circle data-pi="${i}" cx="${X(t[i]).toFixed(1)}" cy="${Y(p.price).toFixed(1)}" r="${i===last?5:10}" fill="${i===last?"var(--ink)":"transparent"}"${i===last?' stroke="var(--card)" stroke-width="2"':""}><title>${esc(fmtD(p.date))}: ${esc(eur(p.price))}</title></circle>`).join("");
   return `<svg class="pvchart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Laagste prijs per meetmoment van ${esc(fmtD(ser[0].date))} tot ${esc(fmtD(ser[ser.length-1].date))}: van ${esc(eur(ser[0].price))} naar ${esc(eur(ser[ser.length-1].price))}, laagst ${esc(eur(mn))}, hoogst ${esc(eur(mx))}">${grid}<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${pts}<text x="${L}" y="${Hh-6}" font-size="11" fill="var(--mut)">${esc(mon(ser[0].date))}</text><text x="${W-R}" y="${Hh-6}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(mon(ser[ser.length-1].date))}</text></svg>`;
 }
 const pct=n=>(n>0?"+":"")+n+"%";
@@ -3228,7 +3230,7 @@ function drawPV(d){
   const y=History.yearSummary(pv.low),per=pv.per.map(p=>({...p,s:History.yearSummary(p.series)})).sort((a,b)=>a.s.last.price-b.s.last.price);
   out.innerHTML=`<p class="pvsum">Laagste prijs bij de laatste meting (${esc(fmtD(y.last.date))}): ${eur(y.last.price)} · ${esc(fmtD(y.first.date))}: ${eur(y.first.price)} (${pct(y.pct)})</p>`
     +pvChart(pv.low)+`<p class="mut" id="pvTip" aria-live="polite">Tik op een punt voor de prijs op die datum.</p>`
-    +`<ul class="list pvl">${per.map(p=>`<li><div><strong>${shopChip(p.x.shop)}${esc(p.x.shop)}</strong><div class="sub">${esc(fmtD(p.s.first.date))}: ${eur(p.s.first.price)} · laagst ${eur(p.s.min)} · hoogst ${eur(p.s.max)}</div></div><div><div class="p">${eur(p.s.last.price)}</div><div class="diff${p.s.pct<0?" best":""}">${pct(p.s.pct)}</div></div></li>`).join("")}</ul>`
+    +`<ul class="list pvl">${per.map(p=>`<li><div><strong>${shopChip(p.x.shop)}${esc(p.x.shop)}</strong><div class="sub">${p.s.min===p.s.max?`sinds ${esc(fmtD(p.s.first.date))} steeds ${eur(p.s.last.price)}`:`${esc(fmtD(p.s.first.date))}: ${eur(p.s.first.price)} · laagst ${eur(p.s.min)} · hoogst ${eur(p.s.max)}`}</div></div><div><div class="p">${eur(p.s.last.price)}</div><div class="diff${p.s.pct<0?" best":p.s.pct===0?" same":""}">${pct(p.s.pct)}</div></div></li>`).join("")}</ul>`
     +`<p class="mut">Elke twee weken gemeten: online prijzen uit Checkjebon. Bijgewerkt ${esc(fmtD(pv.meta.updated))}.</p>`;
 }
 $("pvBox").addEventListener("toggle",()=>{if(!current)return;current.data.pvOpen=$("pvBox").open;if($("pvBox").open)loadPV(current.data)});
