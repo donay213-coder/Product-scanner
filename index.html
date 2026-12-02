@@ -445,7 +445,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-5ac1c4c";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-206a0a2";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -460,6 +460,9 @@ const SINGLE = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(${UNIT})\\b`, 'gi');
 const COUNT = /(\d+)\s*-?\s*(?:stuks|stuk|st|zakjes|zakje|rollen|rol|pack)\b/gi;
 const COUNTMULTI = /(\d+)\s*[x×]\s*(\d+)\s*-?\s*(?:stuks|stuk|st|zakjes|zakje|rollen|rol|cups|capsules|koffiecups|pads|tabletten)\b/gi; // 12 x 10 koffiecups
 const PACKN = /(\d+)\s*-?\s*pack\b/i; // 6-pack
+// Dezelfde patronen zonder 'g': één keer gemaakt (per product opnieuw maken kost bij 100.000 producten merkbaar tijd).
+const MULTI2_1 = new RegExp(MULTI2.source, 'i'), MULTI_1 = new RegExp(MULTI.source, 'i'), SINGLE_1 = new RegExp(SINGLE.source, 'i');
+const COUNTMULTI_1 = new RegExp(COUNTMULTI.source, 'i'), COUNT_1 = new RegExp(COUNT.source, 'i');
 
 const num = (s) => parseFloat(String(s).replace(',', '.'));
 
@@ -477,21 +480,23 @@ function parseSize(s) {
   s = String(s || '').toLowerCase();
   if (!s) return null;
   if (/per\s*stuk/.test(s)) return { unit: 'st', amount: 1 };
-  let m = new RegExp(MULTI2.source, 'i').exec(s);
+  let m = MULTI2_1.exec(s);
   if (m) { const b = toBase(num(m[3]), m[4]); return { unit: b.unit, amount: b.amount * Number(m[1]) * Number(m[2]) }; }
-  m = new RegExp(MULTI.source, 'i').exec(s);
+  m = MULTI_1.exec(s);
   if (m) { const b = toBase(num(m[2]), m[3]); return { unit: b.unit, amount: b.amount * Number(m[1]) }; }
-  m = new RegExp(SINGLE.source, 'i').exec(s);
+  m = SINGLE_1.exec(s);
   if (m) return toBase(num(m[1]), m[2]);
-  m = new RegExp(COUNTMULTI.source, 'i').exec(s);
+  m = COUNTMULTI_1.exec(s);
   if (m) return { unit: 'st', amount: Number(m[1]) * Number(m[2]) };
-  m = new RegExp(COUNT.source, 'i').exec(s);
+  m = COUNT_1.exec(s);
   if (m) return { unit: 'st', amount: Number(m[1]) };
   return null;
 }
 
 function norm(s) {
-  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  s = String(s || '').toLowerCase();
+  if (/[^\x00-\x7f]/.test(s)) s = s.normalize('NFD').replace(/[̀-ͯ]/g, ''); // accenten weg (alleen als er iets anders dan ASCII in staat)
+  return s
     .replace(/['’`´]s\b/g, 's') // Lay's = Lays, pinda's = pindas
     .replace(/&/g, ' en ').replace(/[^a-z0-9%,. ]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -499,9 +504,9 @@ function norm(s) {
 // Aantal in een multipack ("6 x 330 ml" → 6, "3x8x250 ml" → 24); 0 als het er niet staat.
 function multiCount(s) {
   s = String(s || '');
-  let m = new RegExp(MULTI2.source, 'i').exec(s);
+  let m = MULTI2_1.exec(s);
   if (m) return Number(m[1]) * Number(m[2]);
-  m = new RegExp(MULTI.source, 'i').exec(s) || new RegExp(COUNTMULTI.source, 'i').exec(s);
+  m = MULTI_1.exec(s) || COUNTMULTI_1.exec(s);
   return m && Number(m[1]) > 1 ? Number(m[1]) : 0;
 }
 const packN = (s) => { const m = PACKN.exec(String(s || '')); return m && Number(m[1]) > 1 ? Number(m[1]) : 0; };
@@ -547,7 +552,7 @@ function prepareItem(p) {
     else if (!multiCount(p.s) && !multiCount(p.n) && size.unit !== 'st' && size.amount <= 750) size = { unit: size.unit, amount: size.amount * pack };
   }
   // "Coca Cola reg12x0.33" met grootte "0.33 L": een tray van 12, de grootte is per blikje. Alleen als het getal na de x gelijk is aan de grootte.
-  const m = /(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i.exec(String(p.n)), withUnit = new RegExp(MULTI.source, 'i');
+  const m = /(\d+)\s*[x×]\s*(\d+(?:[.,]\d+)?)/i.exec(String(p.n)), withUnit = MULTI_1;
   if (m && size && !withUnit.test(String(p.n)) && !withUnit.test(String(p.s || ''))) {
     const sNum = (String(p.s || '').replace(',', '.').match(/\d+(?:\.\d+)?/) || [])[0];
     if (sNum && Math.abs(num(m[2]) - Number(sNum)) < 1e-9 && Number(m[1]) > 1) { pack = Number(m[1]); size = { unit: size.unit, amount: size.amount * pack }; }
@@ -762,7 +767,7 @@ function fmtSize(z) {
 function sizeLabel(it) {
   if (it.pack && it.size) return `${it.pack} × ${fmtSize({ unit: it.size.unit, amount: it.size.amount / it.pack })}`;
   for (const src of [it.s, it.n]) {
-    const m = new RegExp(MULTI.source, 'i').exec(String(src || ''));
+    const m = MULTI_1.exec(String(src || ''));
     if (m) return `${m[1]} × ${fmtSize(toBase(num(m[2]), m[3]))}`;
   }
   return it.size ? fmtSize(it.size) : 'grootte onbekend';
@@ -2324,6 +2329,16 @@ function loadCjb(strict){
   if(!cjbP)cjbP=fetchCjb().finally(()=>{cjbP=null});
   return cjbP.catch(e=>{if(cjb&&!strict)return cjb;throw e});
 }
+// Klaarzetten: staan de supermarktprijzen al op dit apparaat (minder dan 12 uur oud), verwerk ze dan alvast als de telefoon even niets doet.
+// Geen download: zonder bewaarde versie wacht de app tot je scant of zoekt. Zo hoeft de eerste scan niet te wachten.
+async function warmCjb(){
+  try{
+    if(cjb||cjbP||typeof caches==="undefined")return;
+    const c=await caches.open("cjb"),hit=await c.match("/cjb-data");
+    if(hit&&Date.now()-store.get("cjbTs",0)<CJB_TTL)await loadCjb(),await searchIndex();
+  }catch(e){}
+}
+setTimeout(()=>{try{(window.requestIdleCallback||((f)=>setTimeout(f,0)))(()=>warmCjb(),{timeout:4000})}catch(e){}},1500);
 /* ---------- bol live via de eigen bol-server (de geheime sleutel staat daar, niet in de app) ---------- */
 const BOL_BASE=window.BOL_BASE||"";
 async function bolGet(path,ms){const r=await withTimeout(fetch(BOL_BASE+path),ms);if(r.status===404){try{return await r.json()}catch(e){return null}}if(!r.ok)throw new Error(r.status);return r.json()}
@@ -2855,7 +2870,7 @@ async function runDiag(){
     try{
       const ch=await withTimeout(loadCjb(),60000),n=ch.reduce((a,c)=>a+c.items.length,0);
       const m=Match.findMatches(ch,Match.buildQuery({q:"halfvolle melk 1 l"})),s=store.get("cjbStat",null);
-      const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"ongeveer "+Diag.fmtBytes(s.size)} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
+      const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"uitgepakt "+Diag.fmtBytes(s.size)+" (over het netwerk gecomprimeerd, ongeveer een kwart)"} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
       add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString("nl-NL")} · testkoppeling: melk bij ${m.length} winkels${dl}`});
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
     if(typeof Barcodes!=="undefined"){
