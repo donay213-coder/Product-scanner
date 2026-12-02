@@ -425,7 +425,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-20e5829";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-896ec28";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1340,29 +1340,35 @@ function rankForPrefs(items, prefs) {
   return out.map((x, i) => [x, i]).sort(([a, i], [b, j]) => ORDER[a.verdict] - ORDER[b.verdict] || i - j).map(([x]) => x);
 }
 
-// Foto bij een product uit de supermarktdata (die zelf geen foto's heeft): uit Open Food Facts-resultaten,
-// alleen als merk/naam, variant (zero, light …) en grootte overeenkomen. Liever geen foto dan een verkeerde.
-function pickImage(hits, item) {
+// Het Open Food Facts-resultaat dat precies hetzelfde product is als een product uit de supermarktdata (die zelf geen foto's heeft):
+// merk/naam, variant (zero, light, bio …) en grootte moeten kloppen. Liever niets dan het verkeerde product.
+// De nieuwe zoekdienst geeft geen foto terug, wel de barcode: een resultaat met alleen een barcode telt ook (foto ophalen via de productpagina).
+function pickHit(hits, item) {
   const name = String((item && item.name) || '');
-  if (!name) return '';
+  if (!name) return null;
   const size = M.parseSize(name) || (item.size ? M.parseSize(item.size) : null);
   const toks = [...M.tokens(M.stripSize(name))].filter((t) => !M.NOISE.has(t) && !/^\d+$/.test(t));
-  if (!toks.length) return '';
+  if (!toks.length) return null;
   const vars = (ts) => ts.map(M.variantOf).filter(Boolean).sort().join(',');
   const iv = vars(toks);
-  let best = '', bs = 0;
+  let best = null, bs = 0;
   for (const h of hits || []) {
-    if (!h || !h.img) continue;
+    if (!h || !(h.img || h.code)) continue;
     const ht = [...M.tokens(M.stripSize(`${h.brand || ''} ${h.name || ''}`))];
     if (vars(ht) !== iv) continue;
     const hs = new Set(ht), cov = toks.filter((t) => hs.has(t)).length / toks.length;
     if (cov < 0.8) continue;
     if (size) { const hz = M.parseSize(h.qty || ''); if (!hz || M.sizeCompare(size, hz) !== 'same') continue; }
-    if (cov > bs) { bs = cov; best = h.img; }
+    if (cov > bs || (cov === bs && best && !best.img && h.img)) { bs = cov; best = h; }
   }
   return best;
 }
-const API = { buildIndex, searchLocal, offUrls, parseOff, rankForPrefs, pickImage };
+// Alleen een foto-adres dat al in de resultaten staat.
+function pickImage(hits, item) {
+  const h = pickHit((hits || []).filter((x) => x && x.img), item);
+  return h ? h.img : '';
+}
+const API = { buildIndex, searchLocal, offUrls, parseOff, rankForPrefs, pickHit, pickImage };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Search = API;
 
 })();</script>
@@ -2090,27 +2096,39 @@ const photoOf=q=>photoCache.get(q)||"";
 function searchPhoto(hits,q){const c=photoCache.get(q);if(c||!hits||!HAS_PIC)return c||"";const i=Search.pickImage(hits,{name:q});if(i)photoCache.set(q,i);return i}
 const secsOf=d=>d.openSecs||(d.openSecs=new Set()); // opengeklapte blokken blijven open als de app ze opnieuw tekent
 function prodQ(d){const p=d.product||{};if(!p.name)return d.query&&typeof Match!=="undefined"?Match.stripSize(d.query).trim():"";return [p.brand&&!p.name.toLowerCase().includes(p.brand.toLowerCase())?p.brand:"",p.name].filter(Boolean).join(" ")}
+// Zonder variantwoorden (halfvolle, zero …): dan komen de andere varianten ook in de zoekresultaten.
+function coreQ(d){const q=prodQ(d);if(typeof Match==="undefined"||!Match.variantOf)return q;const w=q.split(/\s+/).filter(x=>{const t=[...Match.tokens(x)][0];return !t||!Match.variantOf(t)});return w.join(" ")||q}
+// De zoekdienst van Open Food Facts geeft geen foto mee, wel de barcode: de foto komt dan van de productpagina (één keer per barcode).
+const imgByCode=new Map();
+async function codeImage(code){
+  if(!code)return "";if(imgByCode.has(code))return imgByCode.get(code);
+  try{
+    const j=await withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=image_front_small_url,image_front_url`),8000);
+    const p=j&&j.status===1&&j.product,img=(p&&(p.image_front_small_url||p.image_front_url))||"";imgByCode.set(code,img);return img;
+  }catch(e){if(e&&e.message==="404"){imgByCode.set(code,"");return ""}return null} // null: later opnieuw proberen
+}
+async function hitImage(hits,q){if(!HAS_PIC)return "";const h=Search.pickHit(hits,{name:q});if(!h)return "";return h.img||codeImage(h.code)}
 const photoBusy=new Set();
-async function loadPhotos(which){
+async function loadPhotos(sec){
   if(!current||!HAS_PIC)return;
   const d=current.data,o=d.others;
-  const items=which==="house"?(d.houseItems||[]).map(x=>x.q):o?[...o.size,...o.variant].map(g=>g.q):[];
+  const items=sec==="house"?(d.houseItems||[]).map(x=>x.q):o&&o[sec]?o[sec].map(g=>g.q):[];
   const todo=items.filter(q=>q&&!photoCache.has(q));if(!todo.length)return;
-  const q=which==="house"?(d.altCat?d.altCat.replace(/'s$/,""):((d.product||{}).name||prodQ(d))):prodQ(d);
-  const key=which+"|"+q;if(!q||photoBusy.has(key))return;photoBusy.add(key);
+  const q=sec==="house"?(d.altCat?d.altCat.replace(/'s$/,""):((d.product||{}).name||coreQ(d))):sec==="variant"?coreQ(d):prodQ(d);
+  const key=sec+"|"+q;if(!q||photoBusy.has(key))return;photoBusy.add(key);
   try{
     const r=await offNameSearch(q);if(r.error)return;
-    for(const x of todo)photoCache.set(x,Search.pickImage(r.items,{name:x}));
-    if(current&&current.data===d){if(which==="house")$("house").innerHTML=houseHTML(d);else $("others").innerHTML=othersOf(d)}
+    await Promise.all(todo.map(async x=>{const i=await hitImage(r.items,x);if(i!=null)photoCache.set(x,i)}));
+    if(current&&current.data===d){if(sec==="house")$("house").innerHTML=houseHTML(d);else $("others").innerHTML=othersOf(d)}
   }finally{photoBusy.delete(key)}
 }
-const onOpen=which=>e=>{const t=e&&e.target;if(!t||!t.dataset||!t.dataset.sec||!current)return;if(!t.open){secsOf(current.data).delete(t.dataset.sec);return}secsOf(current.data).add(t.dataset.sec);loadPhotos(which)};
+const onOpen=e=>{const t=e&&e.target;if(!t||!t.dataset||!t.dataset.sec||!current)return;if(!t.open){secsOf(current.data).delete(t.dataset.sec);return}secsOf(current.data).add(t.dataset.sec);loadPhotos(t.dataset.sec)};
 // Naam gezocht (geen barcode): zoek er een foto bij, één keer per product.
 async function findProductPhoto(d){
   if(!HAS_PIC||d.photoTried)return;d.photoTried=true;
   const q=prodQ(d);if(q.length<2)return;
   const r=await offNameSearch(q);if(r.error)return;
-  const img=Search.pickImage(r.items,{name:d.query});
+  const img=await hitImage(r.items,d.query);
   if(img){d.photo=img;if(current&&current.data===d)renderProd()}
 }
 const shownVariants=o=>!o?[]:o.variant;
@@ -2127,7 +2145,7 @@ function othersHTML(o,noSame,tip){
     +sec("size","Andere groottes en verpakkingen",o.size,openSize)+sec("variant","Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
 }
 $("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
-$("others").addEventListener("toggle",onOpen("others"),true);
+$("others").addEventListener("toggle",onOpen,true);
 function othersOf(d){const same=(d.prices||[]).filter(x=>x.source==="Checkjebon");return othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(same,d.others):null)}
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
 // Nederlandse naam van de soort ("Hazelnootpasta's"), één keer per categorie opgevraagd.
@@ -2163,7 +2181,7 @@ async function renderHouse(d,same){
   }catch(e){}
 }
 $("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
-$("house").addEventListener("toggle",onOpen("house"),true);
+$("house").addEventListener("toggle",onOpen,true);
 function houseHTML(d){
   const h=d.houseItems||[],cat=d.altCat;if(!h.length)return "";
   return `<details class="oth" data-sec="house"${secsOf(d).has("house")?" open":""}><summary>${cat?`Goedkopere ${esc(lcFirst(cat))}`:"Goedkoper huismerk"} (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og wt">${thumb(photoOf(x.q),x.chain)}<div><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same||x.kind==="categorie"?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}</div></div></div>`).join("")}</details>`;
@@ -2390,10 +2408,13 @@ async function findAlternatives(){
     // Tonen van laag naar hoog; producten zonder prijs daarna (gezondst eerst).
     const priced=pickd.filter(x=>x.price!=null).sort((a,b)=>a.price-b.price),shown=priced.concat(pickd.filter(x=>x.price==null));
     const catTxt=mine.data.altCat?` · ${esc(lcFirst(mine.data.altCat))}`:"";
-    out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}${catTxt}, ${priced.length?"goedkoopste eerst":"gezondst eerst"}:</p>`
+    const draw=()=>{out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}${catTxt}, ${priced.length?"goedkoopste eerst":"gezondst eerst"}:</p>`
       +(nb?`<p class="okx" style="margin:6px 0 0">★ ${nb} ${nb===1?"keuze is":"keuzes zijn"} gezonder én goedkoper per ${perUnit(ref.unit.label)}</p>`:"")
       +shown.map(it=>`<div class="alt">${thumb(it.img,it.shop,true)}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${it.both?`<div class="sub okx">★ ook goedkoper (${eur(it.unit.v)}/${esc(it.unit.label)})</div>`:""}${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
-      +`<p class="mut">Uit dezelfde productcategorie bij Open Food Facts. Controleer altijd de verpakking: Open Food Facts wordt door vrijwilligers ingevuld.${skip}</p>`;
+      +`<p class="mut">Uit dezelfde productcategorie bij Open Food Facts. Controleer altijd de verpakking: Open Food Facts wordt door vrijwilligers ingevuld.${skip}</p>`};
+    draw();
+    // De zoekdienst geeft geen foto's mee: via de barcode ophalen en daarna opnieuw tekenen.
+    Promise.all(shown.filter(it=>!it.img&&it.code).map(async it=>{const i=await codeImage(it.code);if(i){it.img=i;return true}return false})).then(g=>{if(g.some(Boolean)&&current===mine)draw()});
   }finally{altBusy=false;$("altBtn").disabled=false}
 }
 $("altBtn").addEventListener("click",findAlternatives);
@@ -2551,8 +2572,17 @@ async function fullSearch(q){
   let body;
   if(r.error)body=`<p class="mut">${r.rate?"Open Food Facts staat 10 zoekopdrachten per minuut toe. Probeer het over een minuut opnieuw.":"Zoeken bij Open Food Facts lukt nu niet. Probeer het later opnieuw."}</p>`;
   else if(!r.items.length)body=`<p class="mut">Niets gevonden bij Open Food Facts.</p>`;
-  else body=Search.rankForPrefs(r.items,prefsOn()?prefs:null).slice(0,10).map(offRow).join("")+`<p class="mut" style="margin:6px 0 0">Uit Open Food Facts, door vrijwilligers ingevuld. Tik op een product voor prijzen, Nutri-Score en allergenen.</p>`;
-  $("searchOut").innerHTML=head+body+cmp;
+  let shown=[];
+  if(!r.error&&r.items.length){shown=Search.rankForPrefs(r.items,prefsOn()?prefs:null).slice(0,10);body=()=>shown.map(offRow).join("")+`<p class="mut" style="margin:6px 0 0">Uit Open Food Facts, door vrijwilligers ingevuld. Tik op een product voor prijzen, Nutri-Score en allergenen.</p>`;}
+  const draw=()=>{$("searchOut").innerHTML=headOf(b,r.error?null:r.items)+(typeof body==="function"?body():body)+cmp};
+  draw();
+  // Foto's die de zoekdienst niet meegeeft: via de barcode ophalen en dan opnieuw tekenen.
+  if(r.error||!HAS_PIC)return;
+  const got=await Promise.all([
+    ...res.filter(g=>!photoCache.get(g.q)).map(async g=>{const i=await hitImage(r.items,g.q);if(i){photoCache.set(g.q,i);return true}return false}),
+    ...shown.filter(x=>!x.img&&x.code).map(async x=>{const i=await codeImage(x.code);if(i){x.img=i;return true}return false}),
+  ]);
+  if(got.some(Boolean)&&my===sSeq)draw();
 }
 
 /* ---------- Prijzen van een maand geleden (alleen op verzoek) ---------- */
