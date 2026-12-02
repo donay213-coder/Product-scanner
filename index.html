@@ -408,6 +408,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
+          <li>in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
@@ -440,7 +441,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-99c6422";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-2337bea";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1877,7 +1878,41 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
     ];
   }
 
-  const API = { relevant, rows, group, links };
+  // Producten uit open databases (zonder winkelprijs): alleen passende, geen dubbele, hooguit 8 per bron en 16 samen.
+  function products(sources, q) {
+    const out = [], seen = new Set();
+    for (const src of sources || []) {
+      let n = 0;
+      for (const p of (src && src.items) || []) {
+        if (n >= 8 || out.length >= 16) break;
+        if (!p || !p.code || !p.name || seen.has(p.code)) continue;
+        if (q && !relevant([p.brand, p.name].filter(Boolean).join(' '), q)) continue;
+        seen.add(p.code); n++;
+        out.push({ code: String(p.code), name: p.name, brand: p.brand || '', qty: p.qty || '', img: p.img || '', db: src.db });
+      }
+    }
+    return out;
+  }
+  // Open Prices (door gebruikers ingestuurd): de nieuwste prijs in euro.
+  function openPrice(j) {
+    const it = ((j && j.items) || []).find((x) => x && x.price != null && Number(x.price) > 0 && (x.currency || 'EUR') === 'EUR');
+    if (!it) return null;
+    const L = it.location || {};
+    return { price: Number(it.price), shop: L.osm_name || '', place: L.osm_address_city || '', date: it.date || '' };
+  }
+  // Open Library-zoekresultaten: alleen boeken met ISBN (dan kan de app ze openen zoals een gescande barcode).
+  function fromOpenLibrary(j) {
+    const out = [];
+    for (const d of (j && j.docs) || []) {
+      const isbns = (d.isbn || []).map(String).filter((x) => /^(97[89]\d{10}|\d{9}[\dX])$/.test(x));
+      const code = isbns.find((x) => x.length === 13) || isbns[0];
+      if (!code || !d.title) continue;
+      out.push({ code, name: String(d.title), brand: (d.author_name && d.author_name[0]) || '', qty: 'boek', img: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '' });
+    }
+    return out;
+  }
+
+  const API = { relevant, rows, group, links, products, openPrice, fromOpenLibrary };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.World = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -2704,12 +2739,53 @@ async function worldSearch(raw){
   const web=mergeWeb(w,bols).map(g=>{const bh=bols.find(x=>x.ean&&x.ean===g.ean);return bh&&g.shops===1&&g.cheapest==="bol"?{...g,url:bh.url,img:g.img||bh.img}:g});
   zLast={q:name||q,code,rows:World.rows({local:loc.res,web,ebay:e.items}),e,locErr:!!loc.err};
   drawWorld();
+  if(name)loadWorldProducts(name,my);
   // Foto's bij supermarktresultaten (die hebben er zelf geen): één zoekopdracht bij Open Food Facts, dan via de barcode.
   const sup=zLast.rows.filter(r=>r.src==="super"&&!photoCache.get(r.q));
   if(!sup.length||!HAS_PIC||!name)return;
   const r=await offNameSearch(name);if(r.error||my!==zSeq)return;
   const got=await Promise.all(sup.map(async x=>{const i=await hitImage(r.items,x.q);if(i){photoCache.set(x.q,i);return true}return false}));
   if(got.some(Boolean)&&my===zSeq)drawWorld();
+}
+// Producten uit open databases (miljoenen artikelen, zonder winkelprijs). Tikken opent de prijsvergelijking zoals na een scan.
+const PROD_DBS=[["Open Beauty Facts","world.openbeautyfacts.org"],["Open Products Facts","world.openproductsfacts.org"]];
+const opCache=new Map();
+async function openPriceFor(code){
+  if(opCache.has(code))return opCache.get(code);
+  try{const j=await withTimeout(getJSON(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${encodeURIComponent(code)}&size=20&order_by=-date`),8000);const v=World.openPrice(j);opCache.set(code,v);return v}catch(e){return null}
+}
+async function loadWorldProducts(name,my){
+  const e=encodeURIComponent(name);
+  const off=offNameSearch(name).then(r=>({db:"Open Food Facts",items:r&&!r.error?r.items:[]}));
+  const nf=PROD_DBS.map(([db,h])=>withTimeout(getJSON(`https://${h}/cgi/search.pl?search_terms=${e}&search_simple=1&action=process&json=1&page_size=8&fields=code,product_name,product_name_nl,brands,quantity,image_front_small_url`),8000)
+    .then(j=>({db,items:Search.parseOff(j)||[]})).catch(()=>({db,items:[]})));
+  const ol=withTimeout(getJSON(`https://openlibrary.org/search.json?q=${e}&limit=6&fields=title,author_name,isbn,cover_i`),8000)
+    .then(j=>({db:"Open Library",items:World.fromOpenLibrary(j)})).catch(()=>({db:"Open Library",items:[]}));
+  const srcs=await Promise.all([off,...nf,ol]);
+  if(my!==zSeq||!zLast)return;
+  const list=World.products(srcs,zLast.code||zLast.q);
+  zLast.products=list;drawWorld();
+  // Foto (Open Food Facts geeft die niet in zoekresultaten) en gebruikersprijs voor de eerste 8.
+  const got=await Promise.all(list.slice(0,8).map(async p=>{
+    let ch=false;
+    if(!p.img&&p.db==="Open Food Facts"){const i=await codeImage(p.code);if(i){p.img=i;ch=true}}
+    if(p.db!=="Open Library"){const op=await openPriceFor(p.code);if(op){p.op=op;ch=true}}
+    return ch;
+  }));
+  if(got.some(Boolean)&&my===zSeq)drawWorld();
+}
+const fmtD=d=>{try{return new Date(d).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
+function prodRow(p){
+  const sub=[p.brand,p.qty,p.db,p.op?`gebruikersprijs${p.op.shop?" bij "+p.op.shop:""}${p.op.place?" ("+p.op.place+")":""}${p.op.date?", "+fmtD(p.op.date):""}`:""].filter(Boolean).join(" · ");
+  return `<button class="sr wt" data-code="${esc(p.code)}">${thumb(p.img,"")}<span><strong>${esc(p.name)}</strong><span class="sub">${esc(sub)}</span></span><span class="r">${p.op?eur(p.op.price):"bekijk ›"}</span></button>`;
+}
+function prodSection(z){
+  if(zFilter!=="alles")return "";
+  if(!z.products)return `<p class="mut">Ook zoeken in productdatabases…</p>`;
+  if(!z.products.length)return "";
+  const priced=z.products.filter(p=>p.op).sort((a,b)=>a.op.price-b.op.price),rest=z.products.filter(p=>!p.op);
+  return `<h3 class="zh"><span>Alle producten</span><span>${z.products.length} gevonden</span></h3>`+priced.concat(rest).map(prodRow).join("")
+    +`<p class="mut" style="margin:6px 0 0">Uit open productdatabases. Prijzen hier zijn door gebruikers ingestuurd (Open Prices). Tik op een product om de prijzen in winkels te vergelijken.</p>`;
 }
 function worldRow(r){
   const where=r.src==="super"?(r.shops>1?`${r.shops} supermarkten, goedkoopst ${r.shop}`:`${r.shop}, online prijs`):r.src==="web"?(r.shops>1?`${r.shops} winkels, goedkoopst ${r.shop}`:r.shop):(r.market&&r.market!=="NL"?"eBay."+r.market.toLowerCase():"eBay");
@@ -2722,21 +2798,21 @@ function worldRow(r){
   return u?`<a class="sr wt" href="${esc(u)}" target="_blank" rel="sponsored noopener">${inner}</a>`:`<div class="sr wt">${inner}</div>`;
 }
 function worldNote(z){
-  const e=z.e,t=["Gezocht in: supermarkten, webshops"+(BOL_BASE?", bol":"")+(e.items&&!e.off&&!e.err?`, eBay (${(e.markets||[]).map(m=>LAND[m]||m).join(", ")})`:"")+"."];
+  const e=z.e,t=["Gezocht in: supermarkten, webshops"+(BOL_BASE?", bol":"")+(e.items&&!e.off&&!e.err?`, eBay (${(e.markets||[]).map(m=>LAND[m]||m).join(", ")})`:"")+" en de productdatabases Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library."];
   if(!BOL_BASE)t.push("bol en eBay doen mee zodra je eigen server is ingesteld.");
   else if(e.off)t.push("eBay doet mee zodra de eBay-sleutels op je eigen server staan.");
   else if(e.err)t.push("eBay gaf nu geen antwoord.");
   else if(e.errors&&e.errors.length)t.push(`eBay ${e.errors.map(m=>LAND[m]||m).join(", ")} gaf nu geen antwoord.`);
   if(z.locErr)t.push("Supermarktprijzen waren niet bereikbaar.");
-  t.push("Supermarktprijzen zijn online prijzen; bol en eBay zijn net opgevraagd. Verzendkosten staan erbij als de winkel ze meegeeft. Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.");
+  t.push("Supermarktprijzen zijn online prijzen"+(BOL_BASE?"; bol en eBay zijn net opgevraagd":"")+". Verzendkosten staan erbij als de winkel ze meegeeft. Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.");
   return t.join(" ");
 }
 function drawWorld(){
   const z=zLast;if(!z)return;
   const g=World.group(z.rows,z.code||z.q),n=g.nieuw.length+g.tweedehands.length+g.buitenland.length;
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
-  $("zoekOut").innerHTML=(n?"":`<p class="mut">Geen prijzen gevonden voor ‘${esc(z.q)}’. Probeer andere woorden, of kijk via de links hieronder.</p>`)
-    +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
+  $("zoekOut").innerHTML=(n?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
+    +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")+prodSection(z)
     +`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`;
   $("zoekNote").textContent=worldNote(z);
 }
