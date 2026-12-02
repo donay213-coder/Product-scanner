@@ -1,5 +1,5 @@
 'use strict';
-// Dagelijkse import: leest de geheime links FEED_1 … FEED_30 (GitHub-geheimen), haalt de productbestanden op,
+// Dagelijkse import: leest de geheime links FEED_1 … FEED_60 (GitHub-geheimen), haalt de productbestanden op,
 // en schrijft catalog.json + links/<n>.json naar de map die je opgeeft.
 // Belangrijk: de links bevatten sleutels. Ze komen nooit in het logboek of in de uitvoer.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');

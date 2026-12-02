@@ -109,6 +109,7 @@ a.btn{text-decoration:none}a.btn.pri{background:var(--ink);color:var(--bg)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .del{border:0;background:none;color:var(--mut);min-height:32px;padding:0 4px;font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips details.more{flex-basis:100%}.chips details.more summary{font-size:14px;color:var(--mut)}
 .chips a{font-size:14px;min-height:40px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;background:var(--card)}
 .add{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px}
 @media(max-width:480px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add button{grid-column:1/-1}}
@@ -414,7 +415,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>productfoto's van Open Food Facts.</li>
         </ul>
         Deze diensten zien, zoals elke website, je IP-adres. De app wordt gehost op GitHub Pages; ook GitHub ziet je IP-adres als je de app opent.</li>
-      <li>Links naar winkels, folders en webshops openen pas als je erop tikt. Bij sommige winkels (zoals Gamma en Hema) zoekt de knop via DuckDuckGo binnen de site van die winkel.</li>
+      <li>Links naar winkels, folders en webshops openen pas als je erop tikt. Bij veel winkels (zoals Gamma, Hema en IKEA) zoekt de knop via DuckDuckGo binnen de site van die winkel.</li>
     </ul>
     <h3>Geen medisch advies</h3>
     <p>Nutri-Score, allergenen, vegetarisch/vegan en halal-keurmerken komen uit Open Food Facts, ingevuld door vrijwilligers, en kunnen onvolledig of verouderd zijn. Dit is geen medisch advies: controleer altijd de verpakking.</p>
@@ -440,7 +441,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-99c6422";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-a1b2c40";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -904,20 +905,64 @@ const WEBSHOPS = [
 // Andere winkels (bouwmarkten, warenhuizen, drogisten). Hun prijzen zitten niet in een open bron; de knop opent de
 // winkel zelf. Waar het zoekadres van de winkel niet gecontroleerd is, zoekt DuckDuckGo alleen binnen die winkelsite.
 const siteSearch = (domain) => (q) => `https://duckduckgo.com/?q=${e('site:' + domain + ' ' + q)}`;
+// Derde kolom: soort winkel. Winkels die bij het product passen komen vooraan.
 const OTHER = [
-  ['Gamma', siteSearch('gamma.nl')],
-  ['Karwei', siteSearch('karwei.nl')],
-  ['Praxis', siteSearch('praxis.nl')],
-  ['Hornbach', (q) => `https://www.hornbach.nl/s/${e(q)}`],
-  ['Hubo', siteSearch('hubo.nl')],
-  ['Hema', siteSearch('hema.nl')],
-  ['Blokker', siteSearch('blokker.nl')],
-  ['Xenos', siteSearch('xenos.nl')],
-  ['Action', (q) => `https://www.action.com/nl-nl/search/?q=${e(q)}`],
-  ['Kruidvat', (q) => `https://www.kruidvat.nl/search?q=${e(q)}`],
-  ['Etos', (q) => `https://www.etos.nl/search/?q=${e(q)}`],
+  ['Gamma', siteSearch('gamma.nl'), 'bouw'],
+  ['Karwei', siteSearch('karwei.nl'), 'bouw'],
+  ['Praxis', siteSearch('praxis.nl'), 'bouw'],
+  ['Hornbach', (q) => `https://www.hornbach.nl/s/${e(q)}`, 'bouw'],
+  ['Hubo', siteSearch('hubo.nl'), 'bouw'],
+  ['Bauhaus', siteSearch('bauhaus.nl'), 'bouw'],
+  ['Toolstation', siteSearch('toolstation.nl'), 'bouw'],
+  ['Intratuin', siteSearch('intratuin.nl'), 'bouw'],
+  ['Hema', siteSearch('hema.nl'), 'warenhuis'],
+  ['Blokker', siteSearch('blokker.nl'), 'warenhuis'],
+  ['Xenos', siteSearch('xenos.nl'), 'warenhuis'],
+  ['Action', (q) => `https://www.action.com/nl-nl/search/?q=${e(q)}`, 'warenhuis'],
+  ['Big Bazar', siteSearch('bigbazar.nl'), 'warenhuis'],
+  ['Zeeman', siteSearch('zeeman.com'), 'mode'],
+  ['Wibra', siteSearch('wibra.nl'), 'warenhuis'],
+  ['Kruidvat', (q) => `https://www.kruidvat.nl/search?q=${e(q)}`, 'drogist'],
+  ['Etos', (q) => `https://www.etos.nl/search/?q=${e(q)}`, 'drogist'],
+  ['Trekpleister', siteSearch('trekpleister.nl'), 'drogist'],
+  ['DA', siteSearch('da.nl'), 'drogist'],
+  ['Holland & Barrett', siteSearch('hollandandbarrett.nl'), 'drogist'],
+  ['Drogisterij.net', siteSearch('drogisterij.net'), 'drogist'],
+  ['MediaMarkt', siteSearch('mediamarkt.nl'), 'elektronica'],
+  ['Expert', siteSearch('expert.nl'), 'elektronica'],
+  ['Alternate', siteSearch('alternate.nl'), 'elektronica'],
+  ['Megekko', siteSearch('megekko.nl'), 'elektronica'],
+  ['Azerty', siteSearch('azerty.nl'), 'elektronica'],
+  ['IKEA', siteSearch('ikea.com/nl'), 'wonen'],
+  ['Leen Bakker', siteSearch('leenbakker.nl'), 'wonen'],
+  ['Kwantum', siteSearch('kwantum.nl'), 'wonen'],
+  ['Jysk', siteSearch('jysk.nl'), 'wonen'],
+  ['Fonq', siteSearch('fonq.nl'), 'wonen'],
+  ['Wehkamp', siteSearch('wehkamp.nl'), 'wonen'],
+  ['Decathlon', siteSearch('decathlon.nl'), 'sport'],
+  ['Intersport', siteSearch('intersport.nl'), 'sport'],
+  ['Intertoys', siteSearch('intertoys.nl'), 'speelgoed'],
+  ['Zalando', siteSearch('zalando.nl'), 'mode'],
+  ['Zooplus', siteSearch('zooplus.nl'), 'dier'],
+  ['Pets Place', siteSearch('petsplace.nl'), 'dier'],
+  ['Bruna', siteSearch('bruna.nl'), 'boeken'],
 ];
 const OTHER_SHOPS = OTHER.map(([n]) => n);
+// Woorden in de productnaam → soort winkel (grof; alleen voor de volgorde van de knoppen).
+// Korte woorden moeten los staan ("pan" niet in "pannenkoek"); langere stukken tellen ook in samenstellingen ("accuboormachine").
+const kw = (list) => new RegExp(list.split(' ').map((w) => (w.length <= 4 ? `\\b${w}\\b` : w)).join('|'), 'i');
+const KINDS = [
+  ['elektronica', kw('tv televisie laptop telefoon iphone samsung smartphone koptelefoon oordop tablet ipad monitor printer camera speaker ssd usb kabel oplader lader playstation ps5 xbox nintendo console wasmachine wasdroger koelkast vriezer vaatwasser stofzuiger magnetron airfryer koffiezet koffiemachine waterkoker föhn scheerapparaat batterij')],
+  ['bouw', kw('boormachine boor zaag schroef schroeven spijker verf cement beton tegel hout plank gereedschap lijm kit ladder kraan stopcontact schakelaar tuinslang tuinset potgrond zand grind schuur hek grasmaaier accu')],
+  ['wonen', kw('bank bankstel stoel tafel kast bed matras kussen dekbed gordijn vloerkleed lamp servies pan koekenpan bestek glazen handdoek opberg spiegel kaars')],
+  ['sport', kw('fiets voetbal hardloop sport fitness yoga tent slaapzak ski zwem tennis racket halter')],
+  ['speelgoed', kw('lego duplo speelgoed pop puzzel bordspel spel playmobil barbie knuffel')],
+  ['mode', kw('schoen sneaker jas broek shirt jurk trui sokken tas horloge pyjama ondergoed')],
+  ['dier', kw('hond honden kat katten kitten puppy vogel konijn aquarium kattenbak dierenvoer brokken')],
+  ['drogist', kw('shampoo conditioner tandpasta tandenborstel deodorant deo crème creme vitamine luier scheermes make-up makeup mascara parfum zonnebrand douchegel zeep')],
+  ['boeken', kw('boek roman tijdschrift strip')],
+];
+function kindsOf(text) { const t = String(text || ''); return new Set(KINDS.filter(([, re]) => re.test(t)).map(([k]) => k)); }
 
 const DEAL_SITES = [
   ['Beste aanbiedingen (Supermarktscanner)', 'https://supermarktscanner.nl/beste-supermarkt-aanbiedingen'],
@@ -949,7 +994,10 @@ function links(text) {
   return {
     shops: Object.values(CHAINS).filter((c) => c.search).map((c) => ({ name: c.name, url: c.search(text) })),
     webshops: WEBSHOPS.map(([name, f]) => ({ name, url: f(text) })),
-    others: OTHER.map(([name, f]) => ({ name, url: f(text) })),
+    others: (() => {
+      const k = kindsOf(text), list = OTHER.map(([name, f, cat], i) => ({ name, url: f(text), cat, fit: k.has(cat), i }));
+      return list.sort((a, b) => (b.fit - a.fit) || (a.i - b.i)).map(({ name, url, cat, fit }) => ({ name, url, cat, fit }));
+    })(),
     promos: [
       ...Object.values(CHAINS).filter((c) => c.promo).map((c) => ({ name: `${c.name} aanbiedingen`, url: c.promo })),
       ...DEAL_SITES.map(([name, url]) => ({ name, url })),
@@ -966,7 +1014,7 @@ const HOUSE = {
 };
 // Ketens waar eigen producten geen merknaam in de naam hebben ("Hagelslag melk" bij Lidl).
 const HOUSE_GENERIC = ['lidl', 'aldi'];
-const API = { CHAINS, chainInfo, badge, links, HOUSE, HOUSE_GENERIC, OTHER_SHOPS };
+const API = { CHAINS, chainInfo, badge, links, kindsOf, HOUSE, HOUSE_GENERIC, OTHER_SHOPS };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Shops = API;
 
 })();</script>
@@ -1874,6 +1922,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
       { name: '2dehands', url: `https://www.2dehands.be/q/${plus}/` },
       { name: 'eBay', url: `https://www.ebay.nl/sch/i.html?_nkw=${e}` },
       { name: 'Google Shopping', url: `https://www.google.com/search?tbm=shop&q=${e}` },
+      { name: 'bol', url: `https://www.bol.com/nl/nl/s/?searchtext=${e}` },
+      { name: 'Coolblue', url: `https://www.coolblue.nl/zoeken?query=${e}` },
+      { name: 'Tweakers Pricewatch', url: `https://tweakers.net/pricewatch/zoeken/?keyword=${e}` },
+      { name: 'Beslist.nl', url: `https://www.beslist.nl/products/r/${e}/` },
+      { name: 'Kieskeurig', url: `https://www.kieskeurig.nl/zoeken?q=${e}` },
+      { name: 'Vinted', url: `https://www.vinted.nl/catalog?search_text=${e}` },
     ];
   }
 
@@ -2323,7 +2377,9 @@ function render(){
   $("promos").innerHTML=L?chipHTML(L.promos):"";
   $("chips").innerHTML=L?chipHTML(L.shops):SHOPS.map(s=>`<a href="${s[1]}${q}" target="_blank" rel="noopener">${esc(s[0])} ↗</a>`).join("");
   $("webshops").innerHTML=L?chipHTML(L.webshops):"";
-  $("otherTop").innerHTML=$("otherShops").innerHTML=L&&L.others?chipHTML(L.others):"";
+  $("otherShops").innerHTML=L&&L.others?chipHTML(L.others):"";
+  {const o=(L&&L.others)||[],n=Math.max(10,o.filter(x=>x.fit).length),rest=o.slice(n);
+   $("otherTop").innerHTML=chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
   $("otherCard").hidden=!(L&&L.others&&(p.nonfood||!list.length));$("promoCard").hidden=!!p.nonfood;
   renderAllergens();renderPrefBadge();renderAlt();renderOldWrap();
 }
@@ -2737,7 +2793,8 @@ function drawWorld(){
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
   $("zoekOut").innerHTML=(n?"":`<p class="mut">Geen prijzen gevonden voor ‘${esc(z.q)}’. Probeer andere woorden, of kijk via de links hieronder.</p>`)
     +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
-    +`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`;
+    +`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`
+    +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
   $("zoekNote").textContent=worldNote(z);
 }
 $("zoekForm").addEventListener("submit",e=>{e.preventDefault();worldSearch($("zoekInput").value)});

@@ -10,6 +10,12 @@ const KNOWN = {
   'mediamarkt.nl': 'MediaMarkt', 'intratuin.nl': 'Intratuin', 'expert.nl': 'Expert', 'wehkamp.nl': 'Wehkamp',
   'leenbakker.nl': 'Leen Bakker', 'kwantum.nl': 'Kwantum', 'ikea.com': 'IKEA', 'lidl.nl': 'Lidl', 'ah.nl': 'Albert Heijn',
   'jumbo.com': 'Jumbo', 'trekpleister.nl': 'Trekpleister', 'drogisterij.net': 'Drogisterij.net',
+  'toolstation.nl': 'Toolstation', 'bigbazar.nl': 'Big Bazar', 'zeeman.com': 'Zeeman', 'wibra.nl': 'Wibra',
+  'da.nl': 'DA', 'hollandandbarrett.nl': 'Holland & Barrett', 'alternate.nl': 'Alternate', 'megekko.nl': 'Megekko',
+  'azerty.nl': 'Azerty', 'jysk.nl': 'Jysk', 'fonq.nl': 'Fonq', 'decathlon.nl': 'Decathlon', 'intersport.nl': 'Intersport',
+  'intertoys.nl': 'Intertoys', 'zalando.nl': 'Zalando', 'zooplus.nl': 'Zooplus', 'petsplace.nl': 'Pets Place',
+  'bruna.nl': 'Bruna', 'amazon.nl': 'Amazon.nl', 'otto.nl': 'Otto', 'lampenlicht.nl': 'Lampenlicht',
+  'beterbed.nl': 'Beter Bed', 'bever.nl': 'Bever', 'bcc.nl': 'BCC', 'plein.nl': 'Plein.nl', 'vtwonen.nl': 'vtwonen',
 };
 const FIELDS = {
   name: ['product_name', 'title', 'name', 'productname', 'product_title'],
