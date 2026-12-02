@@ -10,6 +10,12 @@ const KNOWN = {
   'mediamarkt.nl': 'MediaMarkt', 'intratuin.nl': 'Intratuin', 'expert.nl': 'Expert', 'wehkamp.nl': 'Wehkamp',
   'leenbakker.nl': 'Leen Bakker', 'kwantum.nl': 'Kwantum', 'ikea.com': 'IKEA', 'lidl.nl': 'Lidl', 'ah.nl': 'Albert Heijn',
   'jumbo.com': 'Jumbo', 'trekpleister.nl': 'Trekpleister', 'drogisterij.net': 'Drogisterij.net',
+  'toolstation.nl': 'Toolstation', 'bigbazar.nl': 'Big Bazar', 'zeeman.com': 'Zeeman', 'wibra.nl': 'Wibra',
+  'da.nl': 'DA', 'hollandandbarrett.nl': 'Holland & Barrett', 'alternate.nl': 'Alternate', 'megekko.nl': 'Megekko',
+  'azerty.nl': 'Azerty', 'jysk.nl': 'Jysk', 'fonq.nl': 'Fonq', 'decathlon.nl': 'Decathlon', 'intersport.nl': 'Intersport',
+  'intertoys.nl': 'Intertoys', 'zalando.nl': 'Zalando', 'zooplus.nl': 'Zooplus', 'petsplace.nl': 'Pets Place',
+  'bruna.nl': 'Bruna', 'amazon.nl': 'Amazon.nl', 'otto.nl': 'Otto', 'lampenlicht.nl': 'Lampenlicht',
+  'beterbed.nl': 'Beter Bed', 'bever.nl': 'Bever', 'bcc.nl': 'BCC', 'plein.nl': 'Plein.nl', 'vtwonen.nl': 'vtwonen',
 };
 const FIELDS = {
   name: ['product_name', 'title', 'name', 'productname', 'product_title'],
@@ -18,7 +24,10 @@ const FIELDS = {
   ean: ['ean', 'gtin', 'ean13', 'product_gtin', 'gtin13', 'upc', 'barcode', 'ean_code'],
   url: ['aw_deep_link', 'deeplink', 'deep_link', 'affiliate_link', 'trackinglink', 'tracking_link', 'url', 'link', 'producturl', 'product_url'],
   shop: ['merchant_name', 'advertiser_name', 'advertiser', 'shop', 'programname', 'program_name', 'store'],
-  stock: ['in_stock', 'instock', 'availability', 'stock', 'stock_quantity', 'voorraad'],
+  // Alle velden die iets over leverbaarheid zeggen. Zegt er één "niet leverbaar", dan doet het product niet mee.
+  stock: ['in_stock', 'instock', 'availability', 'stock', 'stock_quantity', 'stock_amount', 'stock_status', 'stockstatus', 'voorraad',
+    'is_for_sale', 'available', 'beschikbaar', 'leverbaar', 'availability_status'],
+  delivery: ['delivery_time', 'deliverytime', 'delivery_description', 'deliverydescription', 'levertijd', 'shipping_time', 'delivery'],
   brand: ['brand_name', 'brand', 'merk', 'manufacturer'],
   currency: ['currency', 'price_currency', 'search_price_currency', 'valuta'],
 };
@@ -34,10 +43,19 @@ function parsePrice(v) {
 }
 const cleanEan = (v) => { const d = String(v || '').replace(/\D/g, ''); return [8, 12, 13, 14].includes(d.length) && !/^0+$/.test(d) ? d : ''; };
 const clean = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+// Leverbaar? Leeg = onbekend = ja (de meeste feeds bevatten alleen wat te koop is).
+const OUT = /(out[\s_-]?of[\s_-]?stock|outofstock|sold[\s_-]?out|not[\s_-]?available|unavailable|discontinued|niet[\s_-]?(meer[\s_-]?)?(op[\s_-]?voorraad|leverbaar|beschikbaar|verkrijgbaar)|uitverkocht|tijdelijk[\s_-]?uitverkocht|uit[\s_-]?assortiment|uitlopend[\s_-]?en[\s_-]?uitverkocht)/i;
 function stockOf(v) {
   if (v == null || v === '') return true;
   const s = String(v).trim().toLowerCase();
-  if (/^(0|false|no|nee|n|out of stock|out_of_stock|niet op voorraad|uitverkocht|discontinued)$/.test(s)) return false;
+  if (/^(false|no|nee|n|f)$/.test(s)) return false;
+  if (/^-?\d+([.,]\d+)?$/.test(s)) return Number(s.replace(',', '.')) > 0;
+  return !OUT.test(s);
+}
+// Alle voorraad- en levertijdvelden samen: één "niet leverbaar" is genoeg om het product over te slaan.
+function availableOf(o) {
+  for (const k of FIELDS.stock) if (o[k] != null && String(o[k]).trim() !== '' && !stockOf(o[k])) return false;
+  for (const k of FIELDS.delivery) if (o[k] != null && OUT.test(String(o[k]))) return false;
   return true;
 }
 function hostName(u) { try { return new URL(u).hostname.replace(/^www\./, '').toLowerCase(); } catch (e) { return ''; } }
@@ -135,7 +153,7 @@ function parseFeed(text, { name = '' } = {}) {
     const host = targetHost(url), feedShop = pick(o, FIELDS.shop);
     if (foreign(feedShop, host, pick(o, FIELDS.currency))) continue;
     const shop = shopClean(name) || shopClean(feedShop) || shopFromHost(host);
-    out.push({ shop, name: nm, price, ean: cleanEan(pick(o, FIELDS.ean)), url, inStock: stockOf(pick(o, FIELDS.stock)) });
+    out.push({ shop, name: nm, price, ean: cleanEan(pick(o, FIELDS.ean)), url, inStock: availableOf(o) });
   }
   return out;
 }
@@ -178,4 +196,4 @@ function buildCatalog(recs, { now = new Date().toISOString(), shard = 2000, max 
   return { catalog: { v: 1, updated: now, shard, shops, items }, links };
 }
 
-module.exports = { parsePrice, parseFeed, parseSecret, buildCatalog, shopFromHost, targetHost };
+module.exports = { parsePrice, stockOf, availableOf, parseFeed, parseSecret, buildCatalog, shopFromHost, targetHost };

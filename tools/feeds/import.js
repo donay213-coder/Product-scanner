@@ -1,5 +1,5 @@
 'use strict';
-// Dagelijkse import: leest de geheime links FEED_1 … FEED_30 (GitHub-geheimen), haalt de productbestanden op,
+// Dagelijkse import: leest de geheime links FEED_1 … FEED_60 (GitHub-geheimen), haalt de productbestanden op,
 // en schrijft catalog.json + links/<n>.json naar de map die je opgeeft.
 // Belangrijk: de links bevatten sleutels. Ze komen nooit in het logboek of in de uitvoer.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
@@ -28,14 +28,15 @@ async function runImport({ env = process.env, fetchBuf = defaultFetch, outDir, n
     try {
       const r = F.parseFeed(toText(await fetchBuf(sec.url)), { name: sec.name });
       const by = {};
-      for (const x of r) by[x.shop] = (by[x.shop] || 0) + 1;
+      for (const x of r) { const b = by[x.shop] || (by[x.shop] = [0, 0]); b[0]++; if (x.inStock) b[1]++; }
       recs.push(...r);
       ok++;
-      log(`${k}: ${Object.entries(by).map(([s, n]) => `${s} ${n} producten`).join(', ') || 'leeg bestand'}`);
+      log(`${k}: ${Object.entries(by).map(([s, [n, a]]) => `${s || '(winkel onbekend)'} ${n} producten, ${a} leverbaar`).join(', ') || 'leeg bestand'}`);
+      if (by['']) log(`${k}: bij ${by[''][0]} producten is de winkel onbekend; zet de naam ervoor, zoals  Praxis|https://…`);
     } catch (e) { log(`${k}: mislukt (${safe(e)})`); }
   }
   const { catalog, links } = F.buildCatalog(recs, now ? { now } : {});
-  if (catalog.items.length < new Set(recs.filter((r) => r.inStock && r.price > 0).map((r) => r.shop + '|' + (r.ean || r.name.toLowerCase()))).size) log('Let op: te veel producten, per winkel is een deel weggelaten (producten met barcode gaan voor).');
+  if (catalog.items.length < new Set(recs.filter((r) => r.inStock && r.price > 0 && r.shop).map((r) => r.shop + '|' + (r.ean || r.name.toLowerCase()))).size) log('Let op: te veel producten, per winkel is een deel weggelaten (producten met barcode gaan voor).');
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(outDir, 'links'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'catalog.json'), JSON.stringify(catalog));

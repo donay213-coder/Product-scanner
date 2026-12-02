@@ -1,6 +1,6 @@
 # Webshopcatalogus: elke ochtend de productbestanden van partnerprogramma's ophalen
 # en als catalog.json op de tak 'catalogus' zetten. De app leest die tak.
-# Links staan in de geheimen FEED_1 … FEED_30 (Settings → Secrets and variables → Actions).
+# Links staan in de geheimen FEED_1 … FEED_60 (Settings → Secrets and variables → Actions).
 # Inhoud van een geheim: alleen de link, of  Naam|link  (bijvoorbeeld  Praxis|https://…).
 name: Webshopcatalogus
 
@@ -60,6 +60,36 @@ jobs:
           FEED_28: ${{ secrets.FEED_28 }}
           FEED_29: ${{ secrets.FEED_29 }}
           FEED_30: ${{ secrets.FEED_30 }}
+          FEED_31: ${{ secrets.FEED_31 }}
+          FEED_32: ${{ secrets.FEED_32 }}
+          FEED_33: ${{ secrets.FEED_33 }}
+          FEED_34: ${{ secrets.FEED_34 }}
+          FEED_35: ${{ secrets.FEED_35 }}
+          FEED_36: ${{ secrets.FEED_36 }}
+          FEED_37: ${{ secrets.FEED_37 }}
+          FEED_38: ${{ secrets.FEED_38 }}
+          FEED_39: ${{ secrets.FEED_39 }}
+          FEED_40: ${{ secrets.FEED_40 }}
+          FEED_41: ${{ secrets.FEED_41 }}
+          FEED_42: ${{ secrets.FEED_42 }}
+          FEED_43: ${{ secrets.FEED_43 }}
+          FEED_44: ${{ secrets.FEED_44 }}
+          FEED_45: ${{ secrets.FEED_45 }}
+          FEED_46: ${{ secrets.FEED_46 }}
+          FEED_47: ${{ secrets.FEED_47 }}
+          FEED_48: ${{ secrets.FEED_48 }}
+          FEED_49: ${{ secrets.FEED_49 }}
+          FEED_50: ${{ secrets.FEED_50 }}
+          FEED_51: ${{ secrets.FEED_51 }}
+          FEED_52: ${{ secrets.FEED_52 }}
+          FEED_53: ${{ secrets.FEED_53 }}
+          FEED_54: ${{ secrets.FEED_54 }}
+          FEED_55: ${{ secrets.FEED_55 }}
+          FEED_56: ${{ secrets.FEED_56 }}
+          FEED_57: ${{ secrets.FEED_57 }}
+          FEED_58: ${{ secrets.FEED_58 }}
+          FEED_59: ${{ secrets.FEED_59 }}
+          FEED_60: ${{ secrets.FEED_60 }}
       - name: Catalogus op de tak 'catalogus' zetten
         env:
           GH_TOKEN: ${{ github.token }}
