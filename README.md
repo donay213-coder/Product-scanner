@@ -1,7 +1,170 @@
 # Prijsscanner
 
-Scan een barcode en zie waar het goedkoper is. Alles draait in de browser.
-Bronnen: Open Food Facts, Open Prices, Checkjebon, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops via partnerprogramma's en (na aansluiten) bol live via `worker/bol-worker.mjs`.
+Scan een barcode met je telefooncamera en zie bij welke winkel het product het goedkoopst is.
+De app is een PWA: je kunt hem op je beginscherm zetten. Online: https://donay213-coder.github.io/Product-scanner/
+
+Bronnen: Open Food Facts, Open Prices, Checkjebon, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops
+via partnerprogramma's en (na aansluiten) bol en eBay live via `worker/bol-worker.mjs`.
 Links naar webshops kunnen partnerlinks zijn: koop je via zo'n link iets, dan krijgt de app een vergoeding van de winkel. Je betaalt niets extra.
 
 Privacy: geen account en geen tracking; lijstjes, voorkeuren en allergieën blijven op je telefoon. Zie "Over deze app en privacy" onderaan in de app.
+
+## Werken aan de app (lees dit eerst)
+
+Deze repository bevat alles: de broncode én de gepubliceerde app.
+
+- **Broncode:** `public/index.html` (de app), `lib/*.js` (bouwstenen), `test/` (tests), `build-static.py` (bouwt `dist/`),
+  `tools/feeds/` (webshopcatalogus), `worker/` (eigen server bij Cloudflare).
+- **Gepubliceerd:** `index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg` en `icons/` in de hoofdmap. **Niet met de hand aanpassen:**
+  GitHub maakt ze opnieuw.
+- **Zo gaat een wijziging online:** pas de broncode aan, draai `npm run test:all`, en push naar `main`. De workflow
+  *Testen en publiceren* (`.github/workflows/app.yml`) draait alle tests, en alleen als alles slaagt bouwt en publiceert hij de app.
+  Bij een fout blijft de vorige versie online.
+- **Eén sessie tegelijk.** Werk altijd vanaf de nieuwste `main` (`git pull`) en push kleine stappen, zodat niemand elkaars werk overschrijft.
+- Het adres van de eigen server zet je als variabele `BOL_BASE` bij Settings → Secrets and variables → Actions → Variables.
+
+## Starten
+
+```bash
+node server.js        # Node 18 of nieuwer, geen npm install nodig
+# open http://localhost:3000
+npm test              # unit tests (koppeling, voorkeuren, back-up, iconen, privacytekst)
+npm run test:e2e      # bouwt dist/ en test de hele app met nagemaakte bronnen
+```
+
+De camera werkt alleen via **https** (of localhost). Voor gebruik op je telefoon zet je de server dus online:
+
+- **Render / Railway / Fly.io:** koppel deze map (er zit een `Dockerfile` bij). Je krijgt automatisch https.
+- **Eigen PC of Raspberry Pi:** draai `node server.js` en geef er https aan met bijvoorbeeld een Cloudflare Tunnel.
+
+## Waar komen de prijzen vandaan?
+
+| Bron | Wat | Opmerking |
+|---|---|---|
+| Open Food Facts | productnaam, merk, inhoud, foto, Nutri-Score, categorie, vegetarisch/vegan en allergenen | gratis, op barcode; ook zoeken per categorie voor gezondere alternatieven. Gegevens onder de ODbL-licentie: bron vermelden |
+| Open Prices | prijzen die gebruikers hebben ingestuurd, incl. "aanbieding"-vlag | dun voor NL-producten |
+| Checkjebon (MIT) | online prijzen van o.a. AH, Jumbo, Plus, Dirk, Hoogvliet, Vomar, Coop, SPAR, Jan Linders | geen barcodes: de app koppelt op merk + naam + inhoud |
+| UPCitemdb | naam en webshopaanbiedingen voor niet-voedingsproducten | gratis proefversie, beperkt aantal per dag |
+| Webshops (partnerprogramma's) | actuele prijzen van o.a. Coolblue, Praxis, Hema, Blokker, bol: van weegschaal en koelkast tot boormachine en cement | dagelijks bestand `catalog.json` op de tak `catalogus`, gemaakt door de taak Webshopcatalogus uit de productbestanden van Awin, TradeTracker, Daisycon en dergelijke. Links kunnen partnerlinks zijn (vergoeding bij een aankoop) |
+| Eigen invoer | prijzen die je zelf toevoegt | blijft op je telefoon |
+
+Aanbiedingen en webshops worden als links getoond (weekacties per keten, Supermarktscanner, Folders.nl,
+Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat er geen open bron is voor live actieprijzen.
+
+## Wat de app kan
+
+- Drie tabbladen onderin: Scannen, Lijstjes en Meer (voorkeuren, automatisch verversen, test, back-up, privacy). Na een scan klapt de camera in en staat het antwoord bovenaan: waar het goedkoopst is, met één knop naar je lijstje. Daaronder alle winkels, "Bespaar meer" (huismerk, grotere verpakking, andere groottes en smaken, vorige maand, gezonder) en "In de aanbieding?".
+
+- Barcode scannen (camera, foto of typen) of zoeken op naam; prijzen per winkel, goedkoopste bovenaan
+- Bovenaan alleen precies hetzelfde product (zelfde grootte, verpakking en smaak). Andere groottes en verpakkingen (los blikje, fles, multipack) en andere smaken of varianten (Zero, light, houdbaar, met stukjes, bio, lactosevrij) staan apart en ingeklapt, met prijs per liter of kilo en een knop "Bekijk". Zoek je op naam zonder grootte, dan staat alles per grootte. Lijstjes, mandje, prijsalarm, verversen, bestellen en de prijzen van vorige maand gebruiken alleen hetzelfde product.
+- Nutri-Score, NOVA, Eco-Score; allergenen ("bevat", "kan sporen bevatten") en vegetarisch/vegan bij elk product
+- Mijn voorkeuren (vegetarisch, vegan, 14 allergenen) met waarschuwingen bij producten en in de lijstjes
+- Gezondere keuzes: producten uit dezelfde categorie met een betere Nutri-Score, met prijs
+- Boodschappenlijstjes per winkel, mandje vergelijken (waar is je hele lijstje het goedkoopst)
+- Slimste verdeling over twee winkels ("Dirk en Lidl samen € 26,50"), met een knop om je lijstjes zo te verdelen en een knop om dat terug te zetten
+- Goedkoper huismerk: bij een A-merk per winkel het eigen merk van hetzelfde soort product en dezelfde smaak (AH, Jumbo, PLUS, SPAR, 1 de Beste, G'woon, Lidl), met besparing per liter of kilo
+- Tip "beste koop": een andere grootte of verpakking die per liter of kilo minstens 10% goedkoper is
+- Lijstje delen als tekst met een link; wie de link opent, kan het lijstje in zijn eigen app zetten (het lijstje zit in de link zelf, er is geen server)
+- Melding "Er is een nieuwe versie" als een open tabblad na een tijdje terugkomt
+- Prijzen verversen (knop en automatisch), prijsgeschiedenis en prijsalarm met richtprijs
+- Prijsverloop per product op aanvraag, en "Prijzen van een maand geleden" uit de bewaarde dagelijkse versies van Checkjebon op GitHub (eenmalig ~2 MB)
+- Alle lijstjes bestellen: Albert Heijn in één keer in het winkelmandje (ah.nl/mijnlijst/add-multiple), Jumbo per product via de productpagina, andere ketens via zoeklinks; afrekenen in de webshop van de winkel
+- Back-up maken en terugzetten; testknop "Werkt alles?"; pagina "Over deze app en privacy"
+- Ook producten die geen eten zijn: kent Open Food Facts een barcode niet, dan zoekt de app in Open Beauty Facts (verzorging) en Open Products Facts (gereedschap, huishouden). Knoppen naar Gamma, Karwei, Praxis, Hornbach, Hubo, Hema, Blokker, Xenos, Action, Kruidvat en Etos; die winkels zijn ook kiesbaar voor lijstjes en eigen prijzen. Zodra een winkel via een partnerprogramma is aangesloten, staan zijn actuele prijzen gewoon tussen de andere winkels (op barcode, en anders op naam), en verschijnen zijn producten bij het zoeken onder "In webshops".
+- Geen account, geen tracking, geen externe lettertypes; alles wat je invoert blijft op het apparaat
+
+## Beperkingen
+
+- Huismerken (AH, Jumbo, Dirk-eigen merk) bestaan maar bij één keten en worden niet aan andere ketens gekoppeld.
+- Groottes en varianten worden uit de productnamen van de supermarkten gehaald. Een onbekende schrijfwijze kan een variant missen; staat iets twijfelachtigs bovenaan, controleer dan de naam onder "Gevonden als".
+- Een product op je lijstje zonder bekende grootte (bijvoorbeeld ooit gezocht op alleen "pindakaas") wordt niet meer ververst: de oude prijs blijft staan. Zoek het opnieuw op met grootte.
+- De dataset wordt elke 6 uur ververst; zie `/api/health`.
+- Webshopprijzen zijn er pas als een winkel je aanvraag in een partnerprogramma heeft goedgekeurd; tot die tijd zijn er alleen de knoppen naar de winkels. bol werkt niet met een productbestand maar met een API met geheime sleutel; daarvoor is later nog een kleine tussenserver nodig.
+- Weekaanbiedingen (Bonus, acties) zitten er niet in: daar is geen open, gratis bron voor. Alleen betaalde scrapers of de onofficiële apps van AH en Jumbo hebben ze, en die zijn niet vanaf een statische site te gebruiken.
+- Huismerken worden herkend aan de merknaam vooraan (AH, Jumbo, 1 de Beste enzovoort). Bij Lidl staat het merk niet in de naam; daar telt een product als eigen merk als alle woorden ook in huismerken van andere winkels voorkomen. Huismerk, beste koop, verdelen en delen werken alleen in de statische versie (GitHub Pages).
+- Gezondere alternatieven en voorkeuren (vegetarisch, vegan, allergenen) komen uit Open Food Facts, ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" bij een duidelijke melding; ontbreken ingrediënten, dan is het "onbekend" en wordt zo'n alternatief overgeslagen. Dit is geen medisch advies; controleer altijd de verpakking. Alleen in de statische versie.
+- Open Food Facts staat 10 zoekopdrachten en 15 productopvragen per minuut per IP toe; bij rechtstreekse aanvragen vanaf de telefoon geldt dat per gebruiker. Zoekresultaten worden per sessie bewaard.
+- Prijzen in de lijstjes worden ververst met de knop "Prijzen verversen" en, als de instelling aan staat, automatisch bij het openen van het lijstje (als ze ouder zijn dan 12 uur). Dit werkt in de statische versie (`dist/`, GitHub Pages). Mislukt een bron, dan blijven de oude prijzen staan. Handmatig toegevoegde producten worden niet ververst.
+- Verversen haalt de laatste beschikbare data op. Supermarktprijzen (Checkjebon) worden ongeveer dagelijks bijgewerkt, ingestuurde prijzen (Open Prices) kunnen ouder zijn.
+
+## Webshopprijzen aansluiten
+
+1. Meld je aan als publisher bij een netwerk (Awin, TradeTracker, Daisycon) en vraag per winkel toegang aan.
+2. Kopieer daarna de link naar het productbestand (productfeed) van die winkel: CSV of XML, gzip mag, zip niet.
+3. Zet die link in GitHub bij Settings → Secrets and variables → Actions als geheim `FEED_1`, `FEED_2`, … (tot `FEED_30`). Inhoud: alleen de link, of `Naam|link` als de winkelnaam er niet uit af te leiden is.
+4. Start de taak met de hand (Actions → Webshopcatalogus → Run workflow) of wacht tot de volgende ochtend.
+
+Welke winkels uit de app een productbestand aanbieden (gecontroleerd november 2026):
+
+| Winkel | Netwerk | Stand |
+|---|---|---|
+| Coolblue, Praxis | Awin | open voor aanmelding |
+| Hema, Xenos | TradeTracker | open voor aanmelding |
+| Karwei | TradeTracker | programma gesloten |
+| bol | eigen partnerprogramma | live via de eigen bol-server (zie hieronder) |
+| Gamma | (vroeger Daisycon) | geen open programma gevonden |
+| Hornbach, Hubo, Blokker, Action, Kruidvat, Etos | – | geen programma gevonden |
+| Supermarkten | Checkjebon | zit er al in |
+
+Namen uit de bestanden ("HEMA NL", "XENOS", "Praxis NL") worden de namen uit de app. Belgische winkels (Coolblue BE, links naar .be) en andere valuta worden overgeslagen.
+
+De taak (`.github/workflows/catalogus.yml`, code in `tools/feeds/`) bewaart per winkel en barcode de goedkoopste prijs van producten die op voorraad zijn,
+maximaal 400.000 producten (eerlijk verdeeld per winkel, producten met barcode eerst). Links met sleutels komen niet in het logboek.
+De app wordt gebouwd met `CATALOG_BASE=https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/ python3 build-static.py`;
+zonder `CATALOG_BASE` doet de app geen webshopverzoeken.
+
+## Eigen server (Cloudflare Worker): bol, eBay, MusicBrainz en UPCitemdb
+
+`worker/bol-worker.mjs` is een kleine gratis server bij Cloudflare voor diensten die de app niet rechtstreeks kan of mag vragen:
+
+- **bol** (Marketing Catalog API): de geheime sleutel mag niet in de app. `/ean/<barcode>` bij scannen (tegelijk met de andere bronnen,
+  maximaal 6 seconden), `/zoek?q=…` pas na de Zoek-knop, `/status` voor het testrapport. Zonder bol-sleutels geeft hij stil niets terug.
+- **eBay** (Browse API): `/ebay?q=…` voor het tabblad Zoeken. Zoekt op eBay Nederland, Duitsland en België (instelbaar met
+  `EBAY_MARKETS`, alleen euro-landen), alleen Kopen-direct, en geeft prijs, verzendkosten (als eBay die meegeeft), nieuw of gebruikt
+  en het land terug. Zonder eBay-sleutels geeft hij `{ items: [], disabled: true }`. Resultaten 10 minuten bewaard.
+- **MusicBrainz** (muziek): wil een User-Agent met contactadres, dat kan een browser niet meegeven. `/mb/<barcode>`.
+  De app vraagt MusicBrainz eerst rechtstreeks en gaat bij "te druk" (503) naar de server.
+- **UPCitemdb** (overige barcodes): staat alleen verzoeken van zijn eigen website toe. `/upc/<barcode>`, alleen via de server.
+  Gratis 100 per dag; gevonden namen bewaart de server 30 dagen, niet gevonden 7 dagen.
+
+De server bedient alleen de app (`ALLOWED_ORIGINS`, standaard `https://donay213-coder.github.io`), bewaart bol-antwoorden zo lang
+als bol aangeeft (`cache-control`; zonder aanwijzing 10 minuten) en zet nooit sleutels in een antwoord.
+
+Instellen:
+
+1. Maak bij Cloudflare (gratis account) een Worker en plak de inhoud van `worker/bol-worker.mjs` erin. Dit werkt al zonder bol.
+2. Voor bol: meld je aan bij het bol-partnerprogramma en maak bij Account → Open API een Client ID en Client secret.
+   Zet bij Settings → Variables and Secrets `BOL_CLIENT_ID` en `BOL_CLIENT_SECRET` (als Secret) en `BOL_SITE_ID` (je site-ID, voor de vergoeding).
+   Of zet in `BOL_LINK` één partnerlink die je in je bol-account voor een product hebt gemaakt; die wordt dan het patroon.
+3. Voor eBay: maak een gratis account op developer.ebay.com, maak bij *Application Keys* een **Production**-keyset en zet
+   `EBAY_CLIENT_ID` (App ID) en `EBAY_CLIENT_SECRET` (Cert ID) als Secret. Voor een vergoeding: meld je aan bij eBay Partner Network
+   en zet je campagne-ID in `EBAY_CAMPAIGN_ID`; de resultaten krijgen dan partnerlinks.
+4. Bouw de app met het adres van de Worker: `BOL_BASE=https://<naam>.<account>.workers.dev/ python3 build-static.py`.
+   Zonder `BOL_BASE` doet de app geen verzoeken naar de server (dan geen bol en geen UPCitemdb; MusicBrainz alleen rechtstreeks).
+
+## Tabblad Zoeken: alle bronnen tegelijk
+
+Zoek op naam of barcode in supermarkten (Checkjebon), webshopfeeds, bol en eBay tegelijk. Resultaten staan in drie groepen —
+**nieuw in Nederland**, **tweedehands** en **buitenland** (eBay in andere euro-landen) — elk van laag naar hoog, met bron, staat,
+land en verzendkosten als die bekend zijn. Alleen titels die echt bij de zoekwoorden passen; accessoires ("hoes voor …") vallen weg.
+Bij een barcode zoekt de app eerst de naam (webshopcatalogus, bol, Open Food Facts) en zoekt dan op naam én barcode.
+
+Marktplaats, Amazon, 2dehands en Google Shopping hebben geen open koppeling om prijzen op te halen (Marktplaats verbiedt het in zijn
+voorwaarden; Amazon geeft pas toegang na voldoende verkopen via partnerlinks). Die krijgen een knop naar hun eigen zoekpagina.
+
+## Alternatieven per soort
+
+Bij een voedingsmiddel haalt de app de Nederlandse naam van de soort op (categorie bij Open Food Facts, bijvoorbeeld "Hazelnootpasta's").
+"Bespaar meer" toont dan goedkopere producten van dezelfde soort, ook als ze anders heten (Nutella → hazelnootpasta van AH of Lidl):
+ander merk, dezelfde kenmerken (zero, light, bio, lactosevrij, halfvol …), liefst dezelfde smaak, per winkel de goedkoopste per kilo of liter.
+Bij "Gezondere keuzes" krijgen producten die gezonder én goedkoper per kilo/liter zijn een ★ en staan ze bovenaan.
+
+## Meer producten op barcode
+
+Kent Open Food Facts een barcode niet, dan vraagt de app Open Beauty Facts, Open Products Facts en Open Pet Food Facts.
+Kennen ook de webshopcatalogus en bol hem niet, dan één voor één: Open Library (boeken, codes 978/979), anders MusicBrainz,
+en als laatste UPCitemdb (via de eigen server). Deze bronnen geven alleen een naam, geen prijs; de bron staat bij de prijzen.
+
+## Instellingen (optioneel)
+
+`PORT`, `CACHE_DIR`, `CHECKJEBON_URL`, `CHECKJEBON_FILE` (lokaal bestand in plaats van download).

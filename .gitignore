@@ -12,3 +12,9 @@
 
 pkg/
 src/
+
+# broncode-werkmappen
+dist/
+cache/
+node_modules/
+.DS_Store

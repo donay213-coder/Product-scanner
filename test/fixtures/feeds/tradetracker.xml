@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<products>
+ <product ID="1">
+  <name>Bosch accuboormachine GSR 18V-21</name>
+  <price currency="EUR">129.00</price>
+  <URL>https://tc.tradetracker.net/?c=1&amp;m=2&amp;a=3&amp;u=https%3A%2F%2Fwww.praxis.nl%2Fgereedschap%2Fbosch-gsr</URL>
+  <images><image>https://img/p1.jpg</image></images>
+  <categories><category path="Gereedschap">Gereedschap</category></categories>
+  <properties>
+   <property name="EAN"><value>3165140123456</value></property>
+   <property name="brand"><value>Bosch</value></property>
+   <property name="stock"><value>12</value></property>
+  </properties>
+ </product>
+ <product ID="2">
+  <name><![CDATA[Cement 25 kg & mortel]]></name>
+  <price currency="EUR">6.49</price>
+  <URL>https://tc.tradetracker.net/?c=1&amp;m=2&amp;a=3&amp;u=https%3A%2F%2Fwww.praxis.nl%2Fbouwmaterialen%2Fcement</URL>
+  <properties><property name="EAN"><value>8712345678906</value></property></properties>
+ </product>
+</products>

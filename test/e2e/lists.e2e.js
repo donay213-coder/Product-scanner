@@ -1,0 +1,65 @@
+const fs=require('fs'),vm=require('vm');
+const html=fs.readFileSync(process.env.HTML||require('path').join(__dirname,'../../dist/index.html'),'utf8');
+const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+const fake=fs.readFileSync(require('path').join(__dirname,'../fixtures/fake.json'),'utf8');
+const handlers={},els={};
+const mk=(id)=>els[id]||(els[id]=new Proxy({id,innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},style:{},
+  addEventListener(t,f){(handlers[id]=handlers[id]||{})[t]=f},setAttribute(){},scrollIntoView(){},focus(){},appendChild(){},closest(){return null}},
+  {get:(t,k)=>k in t?t[k]:undefined,set:(t,k,v)=>{t[k]=v;return true}}));
+const ls={};
+const ctx={console,setTimeout,clearTimeout,Intl,Date,URL,URLSearchParams,JSON,Math,Promise,Map,Set,Number,String,Array,Object,RegExp,Error,parseFloat,
+ document:{addEventListener(){},getElementById:mk,createElement:()=>mk('x'+Math.random()),head:{appendChild(){}},querySelector:()=>null},
+ navigator:{},location:{protocol:'https:'},
+ localStorage:{getItem:k=>ls[k]??null,setItem:(k,v)=>{ls[k]=String(v)}},
+ fetch:async(u)=>{const j=(o)=>({ok:true,status:200,json:async()=>o,text:async()=>JSON.stringify(o),clone(){return this}});
+   if(u.includes('world.openfoodfacts'))return j({status:1,product:{product_name:'Pindakaas',brands:'Calvé',quantity:'650 g'}});
+   if(u.includes('prices.openfoodfacts'))return j({items:[]});
+   if(u.includes('cdn.jsdelivr.net'))return j(JSON.parse(fake));
+   return {ok:false,status:404,json:async()=>({})}}};
+ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
+for(const s of scripts)vm.runInContext(s,ctx);
+const strip=s=>s.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const wait=()=>new Promise(r=>setTimeout(r,250));
+const click=(id,dataset)=>handlers[id].click({target:{dataset}});
+const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
+(async()=>{
+  mk('eanInput').value='8712100000000';handlers.eanForm.submit({preventDefault(){}});await wait();
+  // rijen: [0]=Jumbo 3,09 [1]=Albert Heijn 3,19
+  click('prices',{add:'1'});                       // AH-prijs op AH-lijstje
+  click('prices',{add:'1'});                       // zelfde product: aantal 2
+  click('best',{add:'0'});                         // goedkoopste (Jumbo)
+  handlers.tabList.click();
+  mk('listShop').value='Albert Heijn';handlers.listShop.change({target:{value:'Albert Heijn'}});
+  let t=strip(els.listItems.innerHTML);
+  ok(/Calvé Pindakaas/.test(t)&&/€ 3,19 per stuk/.test(t),'AH-lijstje bevat product met prijs');
+  ok(/goedkoper bij Jumbo/.test(t)&&/€ 0,10/.test(t),'hint: goedkoper bij Jumbo');
+  ok(/6,38/.test(strip(els.listTotal.innerHTML)),'totaal = 2 x 3,19 = 6,38');
+  const id=els.listItems.innerHTML.match(/data-act="done" data-id="([^"]+)"/)[1];
+  click('listItems',{act:'dec',id});
+  ok(/3,19/.test(strip(els.listTotal.innerHTML))&&!/6,38/.test(strip(els.listTotal.innerHTML)),'aantal verlagen -> totaal 3,19');
+  // handmatig toevoegen zonder prijs
+  mk('liName').value='bruine bonen';mk('liPrice').value='';handlers.listAdd.submit({preventDefault(){}});
+  ok(/bruine bonen/.test(strip(els.listItems.innerHTML))&&/prijs onbekend/.test(strip(els.listItems.innerHTML)),'handmatig item zonder prijs');
+  ok(/1 product heeft geen prijs/.test(els.listNote.textContent),'notitie over ontbrekende prijs');
+  mk('liName').value='kaas';mk('liPrice').value='4,5';handlers.listAdd.submit({preventDefault(){}});
+  ok(/€ 4,50 per stuk/.test(strip(els.listItems.innerHTML)),'prijs met komma');
+  click('listItems',{act:'done',id});
+  ok(/✓/.test(els.listItems.innerHTML),'afvinken');
+  ok(!/3,19/.test(strip(els.listTotal.innerHTML)),'afgevinkt telt niet meer mee');
+  handlers.listClearDone.click();
+  ok(!/Calvé/.test(strip(els.listItems.innerHTML)),'gekochte weggehaald');
+  // Jumbo apart
+  mk('listShop').value='Jumbo';handlers.listShop.change({target:{value:'Jumbo'}});
+  t=strip(els.listItems.innerHTML);
+  ok(/Calvé Pindakaas/.test(t)&&/3,09/.test(t)&&!/goedkoper bij/.test(t),'Jumbo-lijstje apart, geen hint bij goedkoopste');
+  ok(/\(\d\)/.test(els.listShop.innerHTML),'aantallen in winkelkeuze');
+  console.log('opgeslagen lijsten:',Object.keys(JSON.parse(ls.lists)).join(', '),'| badge:',els.listCount.textContent);
+  // leegmaken: twee tikken
+  handlers.listClearAll.click();
+  ok(els.listClearAll.textContent==='Zeker weten?','leegmaken vraagt bevestiging');
+  handlers.listClearAll.click();
+  ok(!/Calvé/.test(strip(els.listItems.innerHTML)),'lijstje leeg na tweede tik');
+  // delen zonder share/clipboard: geen crash
+  await handlers.listShare.click();
+  ok(true,'delen zonder share-API crasht niet');
+})();

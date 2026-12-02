@@ -1,0 +1,151 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const M = require('../lib/match');
+const S = require('../lib/search');
+
+const NAMES = { ah: 'Albert Heijn', jumbo: 'Jumbo', dirk: 'Dirk' };
+const chains = [
+  { key: 'ah', items: [{ n: 'Calvé Pindakaas', p: 3.19, s: '650 g' }, { n: 'AH Pindakaas naturel', p: 2.19, s: '600 g' }, { n: 'AH Halfvolle melk', p: 1.15, s: '1 l' }, { n: 'Calvé Pindakaas', p: 1.99, s: '350 g' }] },
+  { key: 'jumbo', items: [{ n: 'Calvé Pindakaas', p: 3.09, s: '650 g' }, { n: 'Jumbo Pindakaas met stukjes pinda', p: 2.29, s: '600 g' }, { n: 'Pindarotsjes melk', p: 1.89, s: '200 g' }] },
+  { key: 'dirk', items: [{ n: 'Calvé pindakaas', p: 2.99, s: '650 gram' }, { n: 'Halfvolle melk', p: 0.99, s: '1 liter' }] },
+].map((c) => ({ key: c.key, items: c.items.map(M.prepareItem) }));
+const idx = S.buildIndex(chains, (k) => NAMES[k] || k);
+
+test('zoeken: een deel van een woord is genoeg ("pinda" vindt pindakaas)', () => {
+  const r = S.searchLocal(idx, 'pinda');
+  assert.ok(r.length >= 3);
+  assert.ok(r.every((g) => /pinda/i.test(g.name)));
+});
+
+test('zoeken: hetzelfde product bij meerdere ketens wordt één resultaat met laagste prijs', () => {
+  const r = S.searchLocal(idx, 'calve pindakaas');
+  const g = r.find((x) => x.size === '650 g' || x.size === '650 gram');
+  assert.ok(g, 'groep 650 g');
+  assert.strictEqual(g.shops, 3, 'AH, Jumbo en Dirk (650 g en 650 gram is hetzelfde)');
+  assert.strictEqual(g.minPrice, 2.99);
+  assert.strictEqual(g.cheapest, 'Dirk');
+  assert.deepStrictEqual(g.offers.map((o) => o.shop), ['Dirk', 'Jumbo', 'Albert Heijn']);
+  assert.ok(r.some((x) => x.size === '350 g' && x.shops === 1), 'andere inhoud is een apart resultaat');
+  assert.strictEqual(r[0], g, 'meeste winkels en volledige naam eerst');
+});
+
+test('zoeken: alle woorden moeten voorkomen, hoofdletters en accenten maken niet uit', () => {
+  const r = S.searchLocal(idx, 'MELK halfvolle');
+  assert.deepStrictEqual(r.map((g) => g.name).sort(), ['AH Halfvolle melk', 'Halfvolle melk']);
+  assert.strictEqual(S.searchLocal(idx, 'calvé').length, 2);
+  assert.deepStrictEqual(S.searchLocal(idx, 'chocoladevla'), []);
+});
+
+test('zoeken: een woordbegin telt zwaarder dan een stukje middenin', () => {
+  const r = S.searchLocal(idx, 'melk');
+  assert.ok(r.findIndex((g) => g.name === 'Pindarotsjes melk') > -1);
+  const first = r[0].name;
+  assert.ok(/melk/i.test(first));
+});
+
+test('zoeken: inhoud in de zoekterm geeft voorrang aan die inhoud', () => {
+  const r = S.searchLocal(idx, 'calve pindakaas 350 g');
+  assert.strictEqual(r[0].size, '350 g');
+});
+
+test('zoeken: te kort, leeg of alleen stopwoorden geeft niets; maximum aantal', () => {
+  assert.deepStrictEqual(S.searchLocal(idx, 'p'), []);
+  assert.deepStrictEqual(S.searchLocal(idx, '   '), []);
+  assert.deepStrictEqual(S.searchLocal(idx, 'de het'), []);
+  assert.strictEqual(S.searchLocal(idx, 'a', { max: 2 }).length, 0);
+  assert.strictEqual(S.searchLocal(idx, 'pinda', { max: 2 }).length, 2);
+});
+
+test('zoeken: q is de tekst om prijzen te vergelijken (naam en inhoud)', () => {
+  const g = S.searchLocal(idx, 'naturel')[0];
+  assert.strictEqual(g.q, 'AH Pindakaas naturel 600 g');
+});
+
+test('Open Food Facts: eerst de nieuwe zoekdienst, dan de oude, met dezelfde velden', () => {
+  const u = S.offUrls('pinda kaas');
+  assert.strictEqual(u.length, 2);
+  assert.ok(u[0].url.startsWith('https://search.openfoodfacts.org/search?q=pinda%20kaas'));
+  assert.ok(u[1].url.startsWith('https://world.openfoodfacts.org/cgi/search.pl?search_terms=pinda%20kaas'));
+  assert.ok(u[1].url.includes('json=1'));
+  for (const x of u) for (const f of ['code', 'product_name', 'nutriscore_grade', 'allergens_tags', 'countries_tags', 'labels_tags', 'ingredients_tags']) assert.ok(x.url.includes(f), x.src + ' ' + f);
+});
+
+test('Open Food Facts: leest beide antwoordvormen en ruime veldvormen', () => {
+  const sal = { hits: [
+    { code: '1', product_name: 'Pindakaas', brands: ['Calvé', 'Unilever'], quantity: '650 g', nutriscore_grade: 'c', countries_tags: ['en:belgium'] },
+    { code: '2', product_name: { nl: 'Pindakaas naturel', main: 'Peanut butter' }, brands: 'AH', nutriscore_grade: 'b', countries_tags: ['en:netherlands'] },
+    { code: '3', product_name: '', brands: 'X' },
+    { code: '2', product_name: 'dubbel', countries_tags: ['en:netherlands'] },
+  ] };
+  const r = S.parseOff(sal);
+  assert.deepStrictEqual(r.map((x) => x.code), ['2', '1'], 'NL eerst, zonder naam en dubbelen eruit');
+  assert.strictEqual(r[0].name, 'Pindakaas naturel');
+  assert.strictEqual(r[1].brand, 'Calvé');
+  assert.strictEqual(r[0].nl, true);
+  const old = { count: 1, products: [{ code: '9', product_name: 'Vla', brands: 'Melkunie', nutriscore_grade: 'd' }] };
+  assert.deepStrictEqual(S.parseOff(old).map((x) => [x.code, x.name, x.grade]), [['9', 'Vla', 'd']]);
+  assert.strictEqual(S.parseOff({ error: 'x' }), null, 'onleesbaar');
+  assert.strictEqual(S.parseOff(null), null);
+});
+
+test('Open Food Facts: met voorkeuren eerst wat past, dan onbekend, dan wat niet past', () => {
+  const items = [
+    { code: 'a', name: 'A', diet: ['en:non-vegan'], alg: [], traces: [], ingDone: true },
+    { code: 'b', name: 'B', diet: [], alg: [], traces: [], ingDone: false },
+    { code: 'c', name: 'C', diet: ['en:vegan'], alg: [], traces: [], ingDone: true },
+  ];
+  assert.deepStrictEqual(S.rankForPrefs(items, { vegan: true, allergens: [] }).map((x) => [x.code, x.verdict]), [['c', 'ja'], ['b', 'onbekend'], ['a', 'nee']]);
+  assert.deepStrictEqual(S.rankForPrefs(items, {}).map((x) => [x.code, x.verdict]), [['a', null], ['b', null], ['c', null]], 'zonder voorkeuren: volgorde blijft');
+});
+
+test('zoeken: "melk" zet Halfvolle melk vóór Karnemelk (woordbegin wint van stukje middenin)', () => {
+  const ix = S.buildIndex([{ key: 'ah', items: [{ n: 'Karnemelk', p: 0.89, s: '1 l' }, { n: 'Halfvolle melk', p: 1.15, s: '1 l' }].map(M.prepareItem) }], () => 'AH');
+  assert.deepStrictEqual(S.searchLocal(ix, 'melk').map((g) => g.name), ['Halfvolle melk', 'Karnemelk']);
+});
+
+test('nieuwe zoekdienst: allergens/traces/labels/countries/states/ingredients_analysis worden gelezen als de oude _tags-velden', () => {
+  const r = S.parseOff({ hits: [{ code: '5', product_name: { main: 'Pindakaas', nl: 'Pindakaas' }, brands: ['calve'], nutriscore_grade: 'a',
+    allergens: ['en:peanuts'], traces: ['en:milk'], labels: ['en:halal'], states: ['en:ingredients-completed'], ingredients_analysis: ['en:vegan'], countries: ['en:netherlands'], ingredients_tags: ['en:peanut'] }] });
+  const p = r[0];
+  assert.deepStrictEqual(p.alg, ['en:peanuts'], 'allergenen');
+  assert.deepStrictEqual(p.traces, ['en:milk'], 'sporen');
+  assert.strictEqual(p.ingDone, true, 'ingrediënten compleet');
+  assert.ok(p.diet.includes('en:vegan'), 'vegan');
+  assert.strictEqual(p.nl, true, 'Nederland');
+  assert.strictEqual(p.halalLab, true, 'halal-keurmerk');
+  const f = new URL(S.offUrls('pindakaas')[0].url).searchParams.get('fields').split(',');
+  for (const x of ['allergens', 'traces', 'labels', 'countries', 'states', 'ingredients_analysis']) assert.ok(f.includes(x), 'zoekdienst vraagt ' + x);
+});
+
+test('pickImage: foto van precies hetzelfde product (merk, variant en grootte), anders niets', () => {
+  const h = (name, brand, qty, img) => ({ name, brand, qty, img });
+  const hits = [
+    h('Coca-Cola Original Taste', 'Coca-Cola', '33 cl', 'a33'), h('Coca-Cola Original Taste', 'Coca-Cola', '1,5 l', 'a15'),
+    h('Coca-Cola Zero Sugar', 'Coca-Cola', '330 ml', 'z33'), h('Coca-Cola Zero', 'Coca-Cola', '1,5 l', ''),
+    h('Hazelnootpasta', 'Jumbo', '350 g', 'jh'), h('Coca-Cola Original Taste', 'Coca-Cola', '6 x 33 cl', 'a6'),
+  ];
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola Original Taste 1,5 l' }), 'a15');
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola Original taste', size: 'Per 330 ml' }), 'a33', 'grootte los meegegeven');
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola Original Taste 6 x 330 ml' }), 'a6', 'multipack');
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola Zero 330 ml' }), 'z33', 'variant zero bij zero');
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola 330 ml' }), 'a33', 'zonder variantwoord geen zero-foto');
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola Zero 1,5 l' }), '', 'hit zonder foto telt niet');
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola Original Taste 25 cl' }), '', 'andere grootte: geen foto');
+  assert.strictEqual(S.pickImage(hits, { name: 'AH Hazelnootpasta 350 g' }), '', 'ander merk: geen foto');
+  assert.strictEqual(S.pickImage(hits, { name: 'Jumbo Hazelnootpasta 350 g' }), 'jh');
+  assert.strictEqual(S.pickImage(hits, { name: 'Coca-Cola Original Taste' }), 'a33', 'grootte onbekend: best passende');
+  assert.strictEqual(S.pickImage(null, { name: 'x' }), '');
+  assert.strictEqual(S.pickImage(hits, {}), '');
+});
+
+test('pickHit: passend product ook zonder foto (de zoekdienst geeft geen foto, wel de barcode)', () => {
+  const hits = [
+    { code: '8718452570980', name: 'Biologisch volle koffiemelk', brand: 'JUMBO', qty: '188 ml', img: '' },
+    { code: '8718452720347', name: 'Volle koffiemelk', brand: 'JUMBO', qty: '500 g, 471 ml', img: '' },
+    { code: '', name: 'Biologisch volle koffiemelk', brand: 'Jumbo', qty: '188 ml', img: '' },
+  ];
+  assert.strictEqual(S.pickHit(hits, { name: 'Jumbo Biologisch Volle Koffiemelk 188 ml' }).code, '8718452570980');
+  assert.strictEqual(S.pickHit(hits, { name: 'Jumbo Volle Koffiemelk 188 ml' }), null, 'zonder "biologisch": niet de bio-variant');
+  assert.strictEqual(S.pickHit(hits.slice(2), { name: 'Jumbo Biologisch Volle Koffiemelk 188 ml' }), null, 'zonder barcode en zonder foto: niets');
+  assert.strictEqual(S.pickImage(hits, { name: 'Jumbo Biologisch Volle Koffiemelk 188 ml' }), '', 'pickImage blijft alleen foto-adressen geven');
+});

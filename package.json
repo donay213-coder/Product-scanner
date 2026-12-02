@@ -1,0 +1,16 @@
+{
+  "name": "prijsscanner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scan een barcode en zie waar het goedkoper is",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "python3 build-static.py && node test/e2e/run.js",
+    "test:all": "npm test && npm run test:e2e"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

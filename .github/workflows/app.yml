@@ -1,0 +1,42 @@
+# Testen en publiceren: bij elke wijziging aan de broncode draait GitHub alle tests.
+# Alleen als alles slaagt, bouwt hij de app (index.html in de hoofdmap) en zet hem online.
+# Een fout gaat zo nooit live: bij een mislukte test blijft de vorige versie staan.
+# Adres van de eigen server (bol, eBay): Settings → Secrets and variables → Actions → Variables → BOL_BASE (optioneel).
+name: Testen en publiceren
+on:
+  push:
+    branches: [main]
+    paths: ['lib/**', 'public/**', 'test/**', 'tools/**', 'worker/**', 'build-static.py', 'package.json', '.github/workflows/app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: app-publiceren
+  cancel-in-progress: false
+jobs:
+  testen-en-publiceren:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit-tests
+        run: npm test
+      - name: App-tests (bouwt eerst dist/)
+        run: npm run test:e2e
+      - name: Bouwen voor GitHub Pages
+        env:
+          CATALOG_BASE: https://raw.githubusercontent.com/${{ github.repository }}/catalogus/
+          BOL_BASE: ${{ vars.BOL_BASE }}
+        run: python3 build-static.py
+      - name: Publiceren (alleen als de app veranderd is)
+        run: |
+          cp -r dist/* .
+          git add index.html sw.js manifest.webmanifest icon.svg icons
+          if git diff --cached --quiet; then echo "App ongewijzigd, niets te publiceren"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "App gebouwd en gepubliceerd na geslaagde tests (${GITHUB_SHA::7})"
+          git pull --rebase origin main
+          git push
