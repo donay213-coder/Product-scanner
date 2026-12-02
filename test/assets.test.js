@@ -73,3 +73,15 @@ test('privacy: elke dienst die de app zelf aanroept staat in de privacytekst', (
   assert.ok(auto.size >= 5, 'gevonden: ' + [...auto]);
   for (const h of auto) assert.ok(name[h] && about.includes(name[h]), `${h} wordt aangeroepen maar staat niet in de privacytekst`);
 });
+
+test('toegankelijkheid: rood leesbaar in donker en knoppen met een raakvlak van minstens 44 pixels', () => {
+  const html = fs.readFileSync(pub('index.html'), 'utf8');
+  assert.ok(/--red:light-dark\(#d7261e,#ff6b5e\)/.test(html), 'rood in donker: #ff6b5e (6:1 op de donkere kaart)');
+  const a11y = (html.match(/\/\* Toegankelijkheid[^*]*\*\/([^<]*)/) || [, ''])[1];
+  for (const sel of ['.chips a', '.schips button', '#zoekFilter button', '.oth summary', '#refreshBtn', '.addshop', '.hist button', '.linkbtn'])
+    assert.ok(new RegExp(sel.replace(/[.#]/g, '\\$&').replace(' ', '\\s') + '[^{]*\\{[^}]*min-height:44px').test(a11y) || new RegExp(sel.replace(/[.#]/g, '\\$&').replace(' ', '\\s') + '[,{]').test(a11y.split('min-height:44px')[0]), sel + ' minstens 44 pixels');
+  assert.ok(/\.chk\{[^}]*width:44px[^}]*min-height:44px/.test(a11y), 'afvinken 44 × 44');
+  assert.ok(/\.del::after,\.lnk::after\{[^}]*height:44px/.test(a11y), 'kleine tekstknoppen: groter raakvlak');
+  assert.ok(/#allergens \.linkbtn,\.srcinfo summary\{min-height:44px\}/.test(a11y), 'allergieknop en "Over deze prijzen" (specifiekere regels)');
+  assert.ok(/\.qty button::after\{[^}]*inset:-5px/.test(a11y), 'plus en min op het lijstje: 34 + 2 × 5 = 44 pixels raakvlak');
+});
