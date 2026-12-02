@@ -383,6 +383,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
         <ul>
           <li>bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts, Open Products Facts en Open Pet Food Facts (van dezelfde organisatie). Kennen die, de webshopcatalogus en bol hem ook niet, dan gaat alleen de barcode, één voor één, naar Open Library (boeken; de omslag komt van covers.openlibrary.org), MusicBrainz (muziek en films; rechtstreeks, en als die te druk is via onze eigen server bij Cloudflare) en als laatste, via onze eigen server, UPCitemdb (een Amerikaanse barcodedatabank, gratis tot 100 opvragingen per dag; gevonden namen bewaart de server 30 dagen);</li>
           <li>bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt. Wat je tijdens het typen ziet, wordt op je telefoon gezocht;</li>
+          <li>bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
           <li>bij "Prijzen van een maand geleden": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;</li>
           <li>de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;</li>
@@ -418,7 +419,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-f3602e3";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-496d4ae";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -821,7 +822,7 @@ function groupOthers(cands, q) {
   return { size: sortG(fin(g.size)), variant: sortG(fin(g.variant)) };
 }
 
-const API = { norm, tokens, parseSize, stripSize, buildQuery, prepareItem, score, findMatches, unitPrice, sizeCompare, compareBasket, minByShop, freshOk, applyFresh, refreshable, isStale, recentChange, ageText, recordPrice, priceStats, alarmHit, newAlarm, priceTrend, sparkPath, findMatchesRaw, findCandidates, findSame, pickSame, findSameRaw, groupOthers, sizeLabel, STORE_WORDS, NOISE, isVariant: (t) => VARIANT.has(vt(t)) };
+const API = { norm, tokens, parseSize, stripSize, buildQuery, prepareItem, score, findMatches, unitPrice, sizeCompare, compareBasket, minByShop, freshOk, applyFresh, refreshable, isStale, recentChange, ageText, recordPrice, priceStats, alarmHit, newAlarm, priceTrend, sparkPath, findMatchesRaw, findCandidates, findSame, pickSame, findSameRaw, groupOthers, sizeLabel, STORE_WORDS, NOISE, isVariant: (t) => VARIANT.has(vt(t)), variantOf: (t) => (VARIANT.has(vt(t)) ? vt(t) : '') };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Match = API;
 
 })();</script>
@@ -1035,6 +1036,16 @@ function salUrl(tag, grades, { halal = false } = {}) {
   return 'https://search.openfoodfacts.org/search?' + p.toString().replace(/\+/g, '%20');
 }
 
+// Nederlandse naam van een categorie ("en:hazelnut-spreads" → "Hazelnootpasta's") uit de taxonomie van Open Food Facts.
+function catNamesUrl(tags) {
+  const p = new URLSearchParams({ tagtype: 'categories', tags: (tags || []).join(','), fields: 'name', lc: 'nl' });
+  return 'https://world.openfoodfacts.org/api/v2/taxonomy?' + p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':');
+}
+function catNames(json, tags) {
+  if (!json || typeof json !== 'object') return [];
+  return (tags || []).map((tag) => ({ tag, nl: json[tag] && json[tag].name && typeof json[tag].name.nl === 'string' ? json[tag].name.nl.trim() : '' })).filter((x) => x.nl);
+}
+
 function normProduct(o) {
   if (!o) return null;
   const g = String(o.nutriscore_grade || '').toLowerCase();
@@ -1080,7 +1091,7 @@ function allergenSummary(p, prefs) {
   return { contains, traces, status, diet, halal: !!(p && p.halalLab) };
 }
 
-const API = { ALLERGENS, allergenName, allergenSummary, halalInfo, halalStatus, dietStatus, allergenStatus, checkPrefs, catCandidates, betterGrades, searchUrl, salUrl, SAL_FIELDS, normProduct, pickAlternatives, sortAlternatives };
+const API = { ALLERGENS, allergenName, allergenSummary, halalInfo, halalStatus, dietStatus, allergenStatus, checkPrefs, catCandidates, betterGrades, searchUrl, salUrl, SAL_FIELDS, catNamesUrl, catNames, normProduct, pickAlternatives, sortAlternatives };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Health = API;
 
 })();</script>
@@ -1457,6 +1468,37 @@ function findHouse(chains, q, same, prefixes, generic) {
     .sort((a, b) => a.unit.v - b.unit.v);
 }
 
+// Goedkoper van dezelfde soort, op categorie ("Hazelnootpasta's") in plaats van op naam: zo vind je ook bij
+// Nutella een goedkopere hazelnootpasta. Ander merk dan het gescande product, dezelfde smaak (zero, light, bio …),
+// dezelfde eenheid (kilo of liter), per winkel de goedkoopste per kilo/liter. Meer dan 85% goedkoper is een datafout.
+const KENMERK = new Set(['zero', 'light', 'lite', 'suikervrij', 'sugarfree', 'alcoholvrij', 'cafeinevrij', 'decaf', 'lactosevrij', 'glutenvrij',
+  'volle', 'halfvolle', 'magere', 'ongezouten', 'gezouten', 'bio', 'houdbare', 'barista']); // moeten gelijk zijn; smaken (choco, cherry …) liever gelijk
+function cheaperInCategory(chains, catName, q, same, { max = 5, min = 0.05, maxPct = 0.85 } = {}) {
+  const ref = cheapestUnit(same);
+  const cat = M.tokens(String(catName || ''));
+  if (!ref || !cat.length || !q) return [];
+  const brand = [...(q.brand || [])].filter((t) => !cat.includes(t)); // "Coca-Cola" bij cola's: alleen "coca" is het merk
+  const split = (toks) => { const v = [...toks].map(M.variantOf).filter(Boolean); return [v.filter((k) => KENMERK.has(k)).sort().join(' '), v.filter((k) => !KENMERK.has(k)).sort().join(' ')]; };
+  const [kq, fq] = split(q.tokens || []);
+  const best = new Map();
+  for (const c of chains || []) {
+    for (const it of c.items || []) {
+      if (!it || !it.tokens || !cat.every((t) => it.tokens.has(t))) continue;
+      if (brand.some((t) => it.tokens.has(t))) continue; // het merk zelf is geen alternatief
+      const [k, f] = split(it.tokens);
+      if (k !== kq) continue; // zero, light, bio, lactosevrij … moeten gelijk zijn
+      const unit = M.unitPrice(it.p, it.size);
+      if (!unit || unit.label !== ref.unit.label || !(unit.v > 0)) continue;
+      const pct = 1 - unit.v / ref.unit.v;
+      if (pct < min || pct > maxPct) continue;
+      const exact = f === fq, b = best.get(c.key);
+      if (!b || (exact && !b.exact) || (exact === b.exact && unit.v < b.unit.v)) best.set(c.key, { chain: c.key, name: it.n, price: it.p, size: it.size, unit, sizeLabel: M.sizeLabel(it), same: false,
+        q: M.parseSize(it.n) ? it.n : [it.n, it.s].filter(Boolean).join(' '), pct: Math.round(pct * 100), kind: 'categorie', exact });
+    }
+  }
+  return [...best.values()].sort((a, b) => a.unit.v - b.unit.v).slice(0, max).map(({ exact, ...r }) => r);
+}
+
 // ---- Verdeling over twee winkels ----
 // items: [{name, qty, pm:{winkel: prijs}}]. Geeft null als één winkel al (bijna) net zo goed is.
 function bestPair(items, { minSaving = 0.5 } = {}) {
@@ -1529,7 +1571,7 @@ function decodeList(s) {
   return items.length ? { shop, items } : null;
 }
 
-const API = { bestDeal, houseIndex, findHouse, bestPair, encodeList, decodeList };
+const API = { bestDeal, houseIndex, findHouse, cheaperInCategory, cheapestUnit, bestPair, encodeList, decodeList };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Deals = API;
 
 })();</script>
@@ -1984,13 +2026,35 @@ function othersHTML(o,noSame,tip){
 }
 $("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
+// Nederlandse naam van de soort ("Hazelnootpasta's"), één keer per categorie opgevraagd.
+const catNameCache=new Map();
+async function catNamesNl(tags){
+  const miss=tags.filter(t=>!catNameCache.has(t));
+  if(miss.length){
+    try{const j=await withTimeout(getJSON(Health.catNamesUrl(miss)),6000);const got=new Map(Health.catNames(j,miss).map(x=>[x.tag,x.nl]));miss.forEach(t=>catNameCache.set(t,got.get(t)||""))}
+    catch(e){} // niet bewaren: later opnieuw proberen
+  }
+  return tags.map(tag=>({tag,nl:catNameCache.get(tag)||""})).filter(x=>x.nl);
+}
+const lcFirst=s=>s?s[0].toLowerCase()+s.slice(1):s;
 async function renderHouse(d,same){
   try{
     const chains=await loadCjb();
     if(!current||current.data!==d)return; // intussen een ander product
-    const h=Deals.findHouse(chains,Match.buildQuery(d.qa||{}),same,Shops.HOUSE,Shops.HOUSE_GENERIC);
-    if(!h.length||current.data!==d)return;
-    $("house").innerHTML=`<details class="oth"><summary>Goedkoper huismerk (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og"><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}</div></div>`).join("")}</details>`;
+    const q=Match.buildQuery(d.qa||{});
+    let h=Deals.findHouse(chains,q,same,Shops.HOUSE,Shops.HOUSE_GENERIC),cat="";
+    // Goedkoper van dezelfde soort (categorie bij Open Food Facts), ook als de naam anders is: Nutella → hazelnootpasta
+    const tags=d.product&&!d.product.nonfood&&typeof Health!=="undefined"?Health.catCandidates(d.product.cats,3):[];
+    if(tags.length){
+      for(const c of await catNamesNl(tags)){
+        const r=Deals.cheaperInCategory(chains,c.nl,q,same);
+        if(r.length){cat=c.nl;const seen=new Set(h.map(x=>x.chain+"|"+x.name));h=h.concat(r.filter(x=>!seen.has(x.chain+"|"+x.name))).sort((a,b)=>a.unit.v-b.unit.v).slice(0,6);break}
+      }
+    }
+    if(!current||current.data!==d)return;
+    d.altCat=cat;
+    if(!h.length)return;
+    $("house").innerHTML=`<details class="oth"><summary>${cat?`Goedkopere ${esc(lcFirst(cat))}`:"Goedkoper huismerk"} (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og"><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same||x.kind==="categorie"?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}</div></div>`).join("")}</details>`;
   }catch(e){}
 }
 $("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
@@ -2200,11 +2264,16 @@ async function findAlternatives(){
     if(chains)for(const it of items){
       const q=Match.buildQuery({name:it.name,brand:it.brand,qty:it.qty});
       const m=q.tokens.size?Match.findSame(chains,q):[];
-      if(m.length){const b=m[0];it.price=b.price;it.shop=Shops.chainInfo(b.chain).name}
+      if(m.length){const b=m[0];it.price=b.price;it.shop=Shops.chainInfo(b.chain).name;it.unit=b.unit}
     }
-    const shown=Health.sortAlternatives(items).slice(0,5),fit=prefsOn();
-    out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}, gezondst eerst:</p>`
-      +shown.map(it=>`<div class="alt">${it.img?`<img src="${esc(safeUrl(it.img))}" alt="" loading="lazy">`:`<div class="ph"></div>`}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
+    // ★ gezonder én goedkoper per kilo/liter dan de goedkoopste prijs van dit product
+    const ref=Deals.cheapestUnit((mine.data.prices||[]).filter(x=>x.source==="Checkjebon"));
+    for(const it of items)it.both=!!(ref&&it.unit&&it.unit.label===ref.unit.label&&it.unit.v<ref.unit.v*0.95);
+    const sorted=Health.sortAlternatives(items),shown=sorted.filter(x=>x.both).concat(sorted.filter(x=>!x.both)).slice(0,5),fit=prefsOn(),nb=shown.filter(x=>x.both).length;
+    const catTxt=mine.data.altCat?` · ${esc(lcFirst(mine.data.altCat))}`:"";
+    out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}${catTxt}, gezondst eerst:</p>`
+      +(nb?`<p class="okx" style="margin:6px 0 0">★ ${nb} ${nb===1?"keuze is":"keuzes zijn"} gezonder én goedkoper per ${perUnit(ref.unit.label)}</p>`:"")
+      +shown.map(it=>`<div class="alt">${it.img?`<img src="${esc(safeUrl(it.img))}" alt="" loading="lazy">`:`<div class="ph"></div>`}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${it.both?`<div class="sub okx">★ ook goedkoper (${eur(it.unit.v)}/${esc(it.unit.label)})</div>`:""}${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
       +`<p class="mut">Uit dezelfde productcategorie bij Open Food Facts. Controleer altijd de verpakking: Open Food Facts wordt door vrijwilligers ingevuld.${skip}</p>`;
   }finally{altBusy=false;$("altBtn").disabled=false}
 }
