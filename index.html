@@ -419,7 +419,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-e68d861";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-b360354";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -807,14 +807,30 @@ const cap = (w) => (w === '100' ? '100%' : w.charAt(0).toUpperCase() + w.slice(1
 // q (optioneel): groepen met dezelfde eenheid als het gezochte product eerst (per liter bij drinken), dan andere eenheden, dan onbekend.
 function groupOthers(cands, q) {
   const g = { size: new Map(), variant: new Map() };
+  // Hoe ver de grootte van het product af ligt: 0 = zelfde grootte, 9 = onbekend of andere eenheid.
+  const dist = (c) => {
+    const z = parseSize(c.size) || parseSize(c.name);
+    if (!q || !q.size || !z || z.unit !== q.size.unit) return 9;
+    return sizeCompare(q.size, z) === 'same' ? 0 : Math.abs(Math.log(z.amount / q.size.amount));
+  };
   for (const c of cands || []) {
     if (c.cls !== 'size' && c.cls !== 'variant') continue;
-    const label = c.cls === 'size' ? c.sizeLabel : `${c.variant.length ? c.variant.map(cap).join(' ') : 'Andere variant'} · ${c.sizeLabel}`;
+    const key = c.cls === 'size' ? '' : c.variant.length ? c.variant.map(cap).join(' ') : 'Andere variant';
+    const label = c.cls === 'size' ? c.sizeLabel : `${key} · ${c.sizeLabel}`;
     let grp = g[c.cls].get(label);
-    if (!grp) g[c.cls].set(label, (grp = { label, byChain: new Map(), smaak: c.cls === 'variant' && (c.variant || []).some(isSmaak) }));
+    if (!grp) g[c.cls].set(label, (grp = { label, key, dist: 9, byChain: new Map(), smaak: c.cls === 'variant' && (c.variant || []).some(isSmaak) }));
+    grp.dist = Math.min(grp.dist, dist(c));
     const o = grp.byChain.get(c.chain);
     if (!o || c.price < o.price) grp.byChain.set(c.chain, c);
   }
+  // Varianten (Zero, Cherry …): één regel per variant, in dezelfde grootte als het product of anders de dichtstbijzijnde.
+  // De andere groottes van die variant hoeven er niet bij.
+  const one = new Map();
+  for (const grp of g.variant.values()) {
+    const p = Math.min(...[...grp.byChain.values()].map((c) => c.price)), b = one.get(grp.key);
+    if (!b || grp.dist < b.dist || (grp.dist === b.dist && p < b.p)) one.set(grp.key, { grp, dist: grp.dist, p });
+  }
+  g.variant = new Map([...one.values()].map((x) => [x.grp.label, x.grp]));
   const fin = (m) => [...m.values()].map((grp) => {
     const offers = [...grp.byChain.values()].sort((a, b) => a.price - b.price).map((o) => ({ chain: o.chain, price: o.price, unit: o.unit, name: o.name, size: o.size }));
     const b = offers[0];
@@ -2017,8 +2033,8 @@ function collectPrices(){
 const chipHTML=a=>(a||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("");
 /* ---------- Andere groottes, verpakkingen en smaken (apart, ingeklapt) ---------- */
 // Andere smaken alleen als er geen andere grootte of verpakking van hetzelfde product is.
-// Zijn er andere groottes, dan bij de varianten alleen andere smaken (geen zero, bio, met stukjes …).
-const shownVariants=o=>!o?[]:o.size.length?o.variant.filter(g=>g.smaak):o.variant;
+// Varianten (zero, cherry …) staan er één keer per variant bij; de andere groottes daarvan niet (zie Match.groupOthers).
+const shownVariants=o=>!o?[]:o.variant;
 const nOthers=o=>o?o.size.length+shownVariants(o).length:0;
 const perUnit=l=>l==="l"?"liter":l==="kg"?"kilo":"stuk";
 function othersHTML(o,noSame,tip){
@@ -2028,7 +2044,7 @@ function othersHTML(o,noSame,tip){
   const openSize=noSame&&o.size.length>0;
   return (tip?`<p class="tip"><b>Tip:</b> ${esc(tip.label)} bij ${esc(Shops.chainInfo(tip.chain).name)} is per ${perUnit(tip.unit.label)} ${tip.pct}% goedkoper: ${eur(tip.price)} (${eur(tip.unit.v)}/${esc(tip.unit.label)}). <button class="lnk" data-oq="${esc(tip.q)}">Bekijk</button></p>`:"")
     +(openSize?`<p class="mut">Geen exact zelfde product gevonden. Kies hieronder een grootte.</p>`:"")
-    +sec("Andere groottes en verpakkingen",o.size,openSize)+sec(o.size.length?"Andere smaken":"Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
+    +sec("Andere groottes en verpakkingen",o.size,openSize)+sec("Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
 }
 $("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
