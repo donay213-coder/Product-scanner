@@ -41,7 +41,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
   ok(/^✓ Open Food Facts zoeken op naam.*search\.openfoodfacts\.org.*2 resultaten/.test(line(a, 'zoeken op naam')), 'zoeken op naam werkt: ' + line(a, 'zoeken op naam'));
   ok(/^✓ Open Prices.*12 prijzen/.test(line(a, 'Open Prices')), 'Open Prices in orde');
   const sm = line(a, 'Supermarktprijzen');
-  ok(/^✓ Supermarktprijzen.*3 winkels/.test(sm) && /melk bij 3 winkels/.test(sm) && /download .*(B|kB|MB) in [\d,]+ s/.test(sm), 'supermarktdata met testkoppeling en downloadmeting: ' + sm);
+  ok(/^✓ Supermarktprijzen.*3 winkels/.test(sm) && /melk bij 3 winkels/.test(sm) && /download uitgepakt .*(B|kB|MB) \(over het netwerk gecomprimeerd, ongeveer een kwart\) in [\d,]+ s/.test(sm), 'supermarktdata met testkoppeling en downloadmeting: ' + sm);
   ok(/Alles werkt/.test(a.strip(a.els.diagSum.innerHTML)), 'samenvatting: alles werkt');
   ok(a.calls.filter((u) => salQ(u).includes('categories:')).length === 1 && !a.calls.some((u) => u.includes('/api/v2/search')) && a.calls.filter((u) => u.includes('/api/v2/product/')).length === 1, 'dubbel klikken: één zoekopdracht en één productopvraging; oude zoekfunctie niet nodig');
   ok(a.els.diagCopy.hidden === false, 'kopieerknop zichtbaar na de test');

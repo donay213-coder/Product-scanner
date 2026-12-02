@@ -582,6 +582,16 @@ function loadCjb(strict){
   if(!cjbP)cjbP=fetchCjb().finally(()=>{cjbP=null});
   return cjbP.catch(e=>{if(cjb&&!strict)return cjb;throw e});
 }
+// Klaarzetten: staan de supermarktprijzen al op dit apparaat (minder dan 12 uur oud), verwerk ze dan alvast als de telefoon even niets doet.
+// Geen download: zonder bewaarde versie wacht de app tot je scant of zoekt. Zo hoeft de eerste scan niet te wachten.
+async function warmCjb(){
+  try{
+    if(cjb||cjbP||typeof caches==="undefined")return;
+    const c=await caches.open("cjb"),hit=await c.match("/cjb-data");
+    if(hit&&Date.now()-store.get("cjbTs",0)<CJB_TTL)await loadCjb(),await searchIndex();
+  }catch(e){}
+}
+setTimeout(()=>{try{(window.requestIdleCallback||((f)=>setTimeout(f,0)))(()=>warmCjb(),{timeout:4000})}catch(e){}},1500);
 /* ---------- bol live via de eigen bol-server (de geheime sleutel staat daar, niet in de app) ---------- */
 const BOL_BASE=window.BOL_BASE||"";
 async function bolGet(path,ms){const r=await withTimeout(fetch(BOL_BASE+path),ms);if(r.status===404){try{return await r.json()}catch(e){return null}}if(!r.ok)throw new Error(r.status);return r.json()}
@@ -1113,7 +1123,7 @@ async function runDiag(){
     try{
       const ch=await withTimeout(loadCjb(),60000),n=ch.reduce((a,c)=>a+c.items.length,0);
       const m=Match.findMatches(ch,Match.buildQuery({q:"halfvolle melk 1 l"})),s=store.get("cjbStat",null);
-      const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"ongeveer "+Diag.fmtBytes(s.size)} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
+      const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"uitgepakt "+Diag.fmtBytes(s.size)+" (over het netwerk gecomprimeerd, ongeveer een kwart)"} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
       add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString("nl-NL")} · testkoppeling: melk bij ${m.length} winkels${dl}`});
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
     if(typeof Barcodes!=="undefined"){
