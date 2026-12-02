@@ -493,3 +493,77 @@ test('groupOthers: één regel per variant, in dezelfde grootte als het product 
   const q0 = Mx.buildQuery({ q: 'coca cola' }), g0 = Mx.groupOthers(Mx.findCandidates(chains, q0), q0);
   assert.strictEqual(g0.variant.filter((x) => /^Zero/.test(x.label)).length, 1, 'zonder grootte ook één regel per variant');
 });
+
+// Gevonden met een controle op het echte supermarktbestand (20 nov 2026): fouten bij zoeken op naam en bij multipacks.
+test('zoeken op naam: het merk (eerste woord) moet kloppen — Elnett is geen Wella, Conimex geen huismerk, Coca-Cola geen Bacardí-mix', () => {
+  const Mx = require('../lib/match');
+  const C = (key, rows) => ({ key, items: rows.map(([n, p, s]) => Mx.prepareItem({ n, p, s, l: n })) });
+  const chains = [
+    C('ah', [['Elnett Haarlak extra sterk', 11.99, '400 ml'], ['Conimex Boemboe nasi goreng', 1.99, '95 g'], ['Coca-Cola Original', 0.85, '250 ml'], ['Wella Haarlak normaal', 4.99, '400 ml']]),
+    C('dekamarkt', [['Wella Haarlak extra sterk', 4.89, '400 ml'], ['Elnett haarlak extra sterk', 10.99, '400 ml']]),
+    C('jumbo', [['Bacardí Mixed with Coca-Cola Alc. 5% Vol. 250 ml', 2.69, '250 ml'], ['Coca-Cola Original 250 ml', 0.89, '']]),
+    C('lidl', [['Boemboe nasi goreng', 0.99, '95 g']]),
+    C('plus', [['Conimex Boemboe nasi goreng', 1.95, 'Per 95 g'], ['Halfvolle melk', 0.99, '1 l']]),
+    C('dirk', [['AH Halfvolle melk', 1.15, '1 l']]),
+  ];
+  const same = (q) => Mx.findSame(chains, Mx.buildQuery({ q })).map((m) => m.chain + ': ' + m.name).sort();
+  assert.deepStrictEqual(same('Elnett Haarlak extra sterk 400 ml'), ['ah: Elnett Haarlak extra sterk', 'dekamarkt: Elnett haarlak extra sterk']);
+  assert.deepStrictEqual(same('Conimex Boemboe nasi goreng 95 g'), ['ah: Conimex Boemboe nasi goreng', 'plus: Conimex Boemboe nasi goreng']);
+  assert.deepStrictEqual(same('Coca-Cola Original 250 ml'), ['ah: Coca-Cola Original', 'jumbo: Coca-Cola Original 250 ml']);
+  assert.deepStrictEqual(same('halfvolle melk 1 l'), ['dirk: AH Halfvolle melk', 'plus: Halfvolle melk'], 'gewone woorden (melk) zijn geen merk');
+});
+
+test('multipacks: krat 24x30cl en 3x8x250 ml zijn het totaal, niet één flesje; een 8-pack is geen fles van 2 liter', () => {
+  const Mx = require('../lib/match');
+  const krat = Mx.prepareItem({ n: 'Alfa edel pils krat 24x30cl.', p: 19.49, s: '30CL', l: 'k' });
+  assert.deepStrictEqual([krat.size, krat.pack, Mx.sizeLabel(krat)], [{ unit: 'ml', amount: 7200 }, 24, '24 × 30 cl']);
+  assert.deepStrictEqual(Mx.parseSize('Coca-Cola Zero Sugar 3x8x250 ml'), { unit: 'ml', amount: 6000 });
+  const tray = Mx.prepareItem({ n: 'Coca-Cola Zero Caffeine Zero Sugar 3x8x250 ml', p: 19.47, s: '250 ml', l: 't' });
+  assert.deepStrictEqual([tray.size, tray.pack], [{ unit: 'ml', amount: 6000 }, 24]);
+  const six = Mx.prepareItem({ n: 'Coca-Cola Original Taste 6 x 330 ml', p: 4.99, s: '6 x 330 ml', l: 's' });
+  assert.strictEqual(six.pack, 6, 'pack ook uit de grootte');
+  const chains = [{ key: 'vomar', items: [krat] }, { key: 'lidl', items: [Mx.prepareItem({ n: 'Coca-Cola regular', p: 1.79, s: '2 L', l: 'f' })] },
+    { key: 'jumbo', items: [Mx.prepareItem({ n: 'Coca-Cola Original taste 8 x 0,25 l', p: 4.99, s: '8 x 250 ml', l: 'e' })] }];
+  assert.deepStrictEqual(Mx.findSame(chains, Mx.buildQuery({ q: 'Alfa Edel pils 30cl' })), [], 'één flesje is geen krat');
+  // Andersom niet: veel winkels noemen een multipack alleen bij het totaal (Hoogvliet "7up Regular (1,98 liter)"), dat moet blijven werken.
+  const hv = [{ key: 'hoogvliet', items: [Mx.prepareItem({ n: '7up Regular', p: 4.65, s: '1.98 liter', l: 'h' })] }];
+  assert.deepStrictEqual(Mx.findSame(hv, Mx.buildQuery({ q: '7up Regular blik 6-pack 6 x 0,33 l' })).map((m) => m.chain), ['hoogvliet'], '6-pack, bij de winkel als 1,98 liter');
+  assert.deepStrictEqual(Mx.findSame(chains, Mx.buildQuery({ q: 'Coca-Cola regular 2 l' })).map((m) => m.chain), ['lidl'], 'fles van 2 liter: niet het 8-pack');
+});
+
+test('premium is een variant, geen ruis: Ketjap manis premium is niet de gewone', () => {
+  const Mx = require('../lib/match');
+  const chains = [{ key: 'plus', items: [Mx.prepareItem({ n: 'Conimex Ketjap manis', p: 1.98, s: 'Per 250 ml', l: 'a' }), Mx.prepareItem({ n: 'Conimex Ketjap manis premium', p: 4.59, s: '250 ml', l: 'b' })] }];
+  assert.deepStrictEqual(Mx.findSame(chains, Mx.buildQuery({ q: 'Conimex Ketjap manis premium 250 ml' })).map((m) => m.price), [4.59]);
+  assert.deepStrictEqual(Mx.findSame(chains, Mx.buildQuery({ q: 'Conimex Ketjap manis 250 ml' })).map((m) => m.price), [1.98]);
+});
+
+test('multipacks in stuks en "6-pack": 12 x 10 cups is 120 stuks, een 6-pack van 330 ml is 6 blikjes', () => {
+  const Mx = require('../lib/match');
+  assert.deepStrictEqual(Mx.parseSize('Starbucks Blonde Espresso Roast 12 x 10 Koffiecups'), { unit: 'st', amount: 120 });
+  assert.deepStrictEqual(Mx.parseSize('Clipper Lemon & Ginger 4 x 20 Stuks'), { unit: 'st', amount: 80 });
+  const g = Mx.prepareItem({ n: 'Grolsch Radler Citroen 0.0 Bier Blik 6-pack 330ML', p: 6.29, s: '', l: 'g' });
+  assert.deepStrictEqual([g.size, g.pack], [{ unit: 'ml', amount: 1980 }, 6]);
+  const j = Mx.prepareItem({ n: 'Jopen non ipa 4-pack 33cl bl.', p: 8.99, s: '33CL', l: 'j' });
+  assert.deepStrictEqual([j.size, j.pack], [{ unit: 'ml', amount: 1320 }, 4]);
+  const chains = [{ key: 'jumbo', items: [g] }];
+  assert.deepStrictEqual(Mx.findSame(chains, Mx.buildQuery({ name: 'Radler citroen 0.0%', brand: 'Grolsch', qty: '330 ml' })), [], 'één blikje is geen 6-pack');
+});
+
+test('zoeken op naam: woorden uit de zoekvraag moeten erin staan, en een algemene naam is geen merkproduct', () => {
+  const Mx = require('../lib/match');
+  const C = (key, rows) => ({ key, items: rows.map(([n, p, s]) => Mx.prepareItem({ n, p, s, l: key + n })) });
+  const chains = [
+    C('lidl', [['Gulden Draak', 6.99, '330 ml'], ['Stroopwafels', 1.19, '390 g']]),
+    C('dirk', [['Milka Chocolademelk', 0.99, '750 ml'], ['Gulden Draak Imperial Stout', 3.29, '330 ml']]),
+    C('hoogvliet', [["G'woon Stroopwafels roomboter", 2.99, '390 gram'], ["G'woon Appelmoes", 0.89, '355 g'], ["G'woon Pindakaas", 1.49, '600 g']]),
+    C('plus', [['Häagen-Dazs Cookies & cream', 3.49, '460 ml']]),
+  ];
+  const same = (q) => Mx.findSame(chains, Mx.buildQuery({ q })).map((m) => m.chain + ': ' + m.name).sort();
+  assert.deepStrictEqual(same('Gulden Draak Imperial Stout 330 ml'), ['dirk: Gulden Draak Imperial Stout'], 'niet de gewone Gulden Draak');
+  assert.deepStrictEqual(same('Milka Chocolademelk karamel smaak 0,75 l'), [], 'karamel ontbreekt');
+  assert.deepStrictEqual(same('Stroopwafels 390 g'), ['lidl: Stroopwafels'], 'niet G\'woon (merk)');
+  assert.deepStrictEqual(same('Häagen-Dazs Cookies & cream pint 460 ml'), ['plus: Häagen-Dazs Cookies & cream'], 'een losse extra (pint) mag');
+  const nut = [{ key: 'jumbo', items: [Mx.prepareItem({ n: 'Nutella 825 g', p: 7.99, s: '825 g', l: 'n' })] }];
+  assert.deepStrictEqual(Mx.findSame(nut, Mx.buildQuery({ q: 'Nutella Hazelnootpasta 825 g' })).map((m) => m.name), ['Nutella 825 g'], 'korte naam bij de winkel (alleen het merk) blijft goed');
+});
