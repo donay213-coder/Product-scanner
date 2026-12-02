@@ -2,14 +2,19 @@
 // Staat tussen de app en diensten die de app niet rechtstreeks mag of kan vragen:
 //  - bol (Marketing Catalog API): de geheime bol-sleutel staat hier, niet in de app;
 //  - MusicBrainz (muziek): wil een eigen User-Agent met contactadres, dat kan een browser niet;
-//  - UPCitemdb (overige barcodes): staat alleen verzoeken van zijn eigen website toe.
-// Werkt ook zonder bol-sleutels: dan doet hij alleen muziek en UPCitemdb.
+//  - UPCitemdb (overige barcodes): staat alleen verzoeken van zijn eigen website toe;
+//  - eBay (Browse API): zoeken op eBay Nederland, Duitsland en België; de eBay-sleutel staat hier, niet in de app.
+// Werkt ook zonder bol- of eBay-sleutels: dan doet hij wat wel kan.
 //
 // Instellen in Cloudflare (Worker → Settings → Variables and Secrets), alles optioneel:
 //   BOL_CLIENT_ID      Client ID uit je bol-partneraccount (Account → Open API)          (Secret)
 //   BOL_CLIENT_SECRET  Client secret daarbij                                              (Secret)
 //   BOL_SITE_ID        je site-ID uit het bol-partnerprogramma (voor de vergoeding)        (Text, optioneel)
 //   BOL_LINK           óf: één partnerlink die je in je bol-account hebt gemaakt; die wordt het patroon (optioneel)
+//   EBAY_CLIENT_ID     App ID (Client ID) van je Production-keyset op developer.ebay.com   (Secret)
+//   EBAY_CLIENT_SECRET Cert ID (Client Secret) daarbij                                    (Secret)
+//   EBAY_CAMPAIGN_ID   campagne-ID uit eBay Partner Network (voor de vergoeding)          (Text, optioneel)
+//   EBAY_MARKETS       welke eBay-landen (standaard EBAY_NL,EBAY_DE,EBAY_BE; alleen euro-landen)  (Text, optioneel)
 //   ALLOWED_ORIGINS    websites die deze server mogen gebruiken (standaard https://donay213-coder.github.io)
 //
 // Adressen:
@@ -18,6 +23,7 @@
 //   /status          werkt het inloggen bij bol?
 //   /mb/<barcode>    MusicBrainz-uitgaven met deze barcode (antwoord van MusicBrainz ongewijzigd)
 //   /upc/<barcode>   UPCitemdb (antwoord ongewijzigd; gratis 100 per dag, daarom lang bewaard)
+//   /ebay?q=<tekst>  eBay-aanbiedingen (Kopen-direct) in euro: prijs, verzendkosten, nieuw of gebruikt
 
 const API = 'https://api.bol.com/marketing/catalog/v1';
 const TOKEN_URL = 'https://login.bol.com/token?grant_type=client_credentials';
@@ -53,6 +59,60 @@ async function getToken(env) {
   token = j.access_token;
   tokenUntil = Date.now() + Math.max(30, (Number(j.expires_in) || 299) - 30) * 1000;
   return token;
+}
+
+// eBay: inloggen met client credentials (token ongeveer 2 uur geldig), zoeken per land.
+const EBAY_TOKEN_URL = 'https://api.ebay.com/identity/v1/oauth2/token';
+const EBAY_SEARCH = 'https://api.ebay.com/buy/browse/v1/item_summary/search';
+const EBAY_LAND = { EBAY_NL: 'NL', EBAY_DE: 'DE', EBAY_BE: 'BE', EBAY_FR: 'FR', EBAY_AT: 'AT', EBAY_IT: 'IT', EBAY_ES: 'ES', EBAY_IE: 'IE' }; // euro-landen
+const EBAY_TAAL = { NL: 'nl-NL', DE: 'de-DE', BE: 'nl-BE', FR: 'fr-FR', AT: 'de-AT', IT: 'it-IT', ES: 'es-ES', IE: 'en-IE' };
+const hasEbay = (env) => !!(env.EBAY_CLIENT_ID && env.EBAY_CLIENT_SECRET);
+const ebayMarkets = (env) => [...new Set(String(env.EBAY_MARKETS || 'EBAY_NL,EBAY_DE,EBAY_BE').split(',').map((x) => x.trim().toUpperCase()).filter((x) => EBAY_LAND[x]))].slice(0, 4);
+let ebayToken = null, ebayUntil = 0;
+async function getEbayToken(env) {
+  if (ebayToken && Date.now() < ebayUntil) return ebayToken;
+  let r;
+  try {
+    r = await fetch(EBAY_TOKEN_URL, {
+      method: 'POST',
+      headers: { authorization: 'Basic ' + btoa(env.EBAY_CLIENT_ID + ':' + env.EBAY_CLIENT_SECRET), 'content-type': 'application/x-www-form-urlencoded', accept: 'application/json' },
+      body: 'grant_type=client_credentials&scope=' + encodeURIComponent('https://api.ebay.com/oauth/api_scope'),
+    });
+  } catch (e) { throw new Fail('inloggen bij eBay lukt niet (geen verbinding)'); }
+  const j = r.ok ? await r.json().catch(() => null) : null;
+  if (!j || !j.access_token) throw new Fail('inloggen bij eBay mislukt: controleer EBAY_CLIENT_ID en EBAY_CLIENT_SECRET');
+  ebayToken = j.access_token;
+  ebayUntil = Date.now() + Math.max(60, (Number(j.expires_in) || 7200) - 120) * 1000;
+  return ebayToken;
+}
+function ebayCond(id) {
+  const n = Number(id);
+  if (!n) return 'onbekend';
+  if (n < 2000) return 'nieuw';
+  if (n < 3000) return 'gereviseerd';
+  if (n === 7000) return 'voor onderdelen';
+  return 'gebruikt';
+}
+function ebayItem(x, land) {
+  const price = x && x.price && x.price.currency === 'EUR' ? Number(x.price.value) : NaN;
+  if (!(price > 0) || !x.title) return null;
+  const so = (x.shippingOptions || []).find((o) => o && o.shippingCost && o.shippingCost.currency === 'EUR');
+  const cond = ebayCond(x.conditionId);
+  return {
+    id: String(x.itemId || ''), title: String(x.title), price, ship: so ? Number(so.shippingCost.value) : null, cond, used: cond !== 'nieuw',
+    img: (x.image && x.image.imageUrl) || (x.thumbnailImages && x.thumbnailImages[0] && x.thumbnailImages[0].imageUrl) || '',
+    url: String(x.itemAffiliateWebUrl || x.itemWebUrl || ''), country: String((x.itemLocation && x.itemLocation.country) || ''), market: land,
+  };
+}
+async function ebaySearch(env, market, q) {
+  const t = await getEbayToken(env), land = EBAY_LAND[market];
+  const headers = { authorization: 'Bearer ' + t, 'X-EBAY-C-MARKETPLACE-ID': market, 'accept-language': EBAY_TAAL[land], accept: 'application/json' };
+  if (env.EBAY_CAMPAIGN_ID) headers['X-EBAY-C-ENDUSERCTX'] = 'affiliateCampaignId=' + env.EBAY_CAMPAIGN_ID;
+  const r = await fetch(EBAY_SEARCH + '?' + new URLSearchParams({ q, limit: '20' }).toString(), { headers });
+  if (r.status === 401) ebayToken = null;
+  if (!r.ok) throw new Error(String(r.status));
+  const j = await r.json();
+  return (Array.isArray(j.itemSummaries) ? j.itemSummaries : []).map((x) => ebayItem(x, land)).filter(Boolean);
 }
 
 class Fail extends Error { constructor(msg, status = 502) { super(msg); this.status = status; } }
@@ -142,8 +202,26 @@ export default {
     try {
       let m;
       if (u.pathname === '/status') {
-        try { await getToken(env); return json({ ok: true, bol: true, partnerlink: !!(env.BOL_SITE_ID || env.BOL_LINK) }, 200, origin, { 'cache-control': 'no-store' }); }
-        catch (e) { return json({ ok: false, bol: hasBol(env), error: e.message }, 200, origin, { 'cache-control': 'no-store' }); }
+        let out;
+        try { await getToken(env); out = { ok: true, bol: true, partnerlink: !!(env.BOL_SITE_ID || env.BOL_LINK) }; }
+        catch (e) { out = { ok: false, bol: hasBol(env), error: e.message }; }
+        out.ebay = false;
+        if (hasEbay(env)) { try { await getEbayToken(env); out.ebay = true; } catch (e) { out.ebayError = e.message; } }
+        return json(out, 200, origin, { 'cache-control': 'no-store' });
+      }
+      if (u.pathname === '/ebay') {
+        const q = String(u.searchParams.get('q') || '').trim().replace(/\s+/g, ' ');
+        if (q.length < 2 || q.length > 80) return json({ error: 'zoekterm van 2 tot 80 tekens' }, 400, origin);
+        if (!hasEbay(env)) return json({ items: [], disabled: true }, 200, origin);
+        const markets = ebayMarkets(env);
+        return await withCache(ctx, 'ebay/' + markets.join('+') + '/' + encodeURIComponent(q.toLowerCase()), origin, async () => {
+          await getEbayToken(env);
+          const got = await Promise.allSettled(markets.map((mk) => ebaySearch(env, mk, q)));
+          const errors = markets.filter((mk, i) => got[i].status !== 'fulfilled').map((mk) => EBAY_LAND[mk]);
+          if (errors.length === markets.length) throw new Fail('eBay geeft geen antwoord');
+          const items = got.flatMap((g) => (g.status === 'fulfilled' ? g.value : []));
+          return { body: { items, markets: markets.map((mk) => EBAY_LAND[mk]), errors }, status: 200, ttl: errors.length ? 60 : DEFAULT_TTL };
+        });
       }
       if ((m = /^\/(mb|upc)\/([^/]+)$/.exec(u.pathname))) {
         const kind = m[1], code = m[2];
