@@ -152,6 +152,18 @@ Bij een barcode zoekt de app eerst de naam (webshopcatalogus, bol, Open Food Fac
 Marktplaats, Amazon, 2dehands en Google Shopping hebben geen open koppeling om prijzen op te halen (Marktplaats verbiedt het in zijn
 voorwaarden; Amazon geeft pas toegang na voldoende verkopen via partnerlinks). Die krijgen een knop naar hun eigen zoekpagina.
 
+## Prijsverloop afgelopen jaar
+
+Checkjebon bewaart elke versie van het supermarktbestand op GitHub (sinds november 2022, zo'n 20 per maand). De workflow
+*Prijsverloop* (`.github/workflows/prijsverloop.yml`, elke maandagochtend) kiest het afgelopen jaar elke 14 dagen één versie
+(27 meetmomenten), maakt per product (winkel + productcode) een prijsreeks in centen en verdeelt die over 256 kleine bestanden
+op de tak `prijsverloop` (`meta.json` en `s/00.json` … `s/ff.json`, gemiddeld 79 kB, gecomprimeerd ongeveer 12 kB).
+Het script is `tools/prijsverloop/build.js`; de sleutel en verdeling staan in `lib/history.js` (`histKey`, `shardOf`).
+
+In de app staat bij een product onder "Bespaar meer" het blok *Prijsverloop afgelopen jaar*. Pas bij openklappen haalt de app
+`meta.json` en het bestand van het product op, en toont een grafiek van de laagste prijs per meetmoment plus per winkel
+de prijs toen en nu, laagst en hoogst. Ongeveer 22% van de producten veranderde het afgelopen jaar van prijs.
+
 ## Alternatieven per soort
 
 Bij een voedingsmiddel haalt de app de Nederlandse naam van de soort op (categorie bij Open Food Facts, bijvoorbeeld "Hazelnootpasta's").

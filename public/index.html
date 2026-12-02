@@ -211,6 +211,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 .del::after,.lnk::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 #allergens .linkbtn,.srcinfo summary{min-height:44px}
 .qty button{position:relative}.qty button::after{content:"";position:absolute;inset:-5px}
+.pvsum{font-weight:700;margin:10px 0 4px}.pvchart{display:block;width:100%;height:auto;margin:6px 0;touch-action:manipulation}.pvl li{grid-template-columns:minmax(0,1fr) auto}
 </style>
 </head>
 <body>
@@ -272,6 +273,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <h2 class="ch">Bespaar meer</h2>
     <div id="house"></div><div id="others"></div>
     <div id="oldWrap" hidden><div class="row" style="align-items:center"><button id="oldBtn" type="button">Prijzen van een maand geleden</button><span class="mut">eenmalig ongeveer 2 MB</span></div><div id="oldOut" aria-live="polite"></div></div>
+    <details class="oth" id="pvBox" hidden><summary>Prijsverloop afgelopen jaar</summary><div id="pvOut"></div></details>
     <div id="altWrap" hidden>
       <button id="altBtn" type="button" style="margin-top:10px">Gezondere keuzes in dezelfde categorie</button>
       <div id="altOut" aria-live="polite"></div>
@@ -413,6 +415,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt. Wat je tijdens het typen ziet, wordt op je telefoon gezocht;</li>
           <li>bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
+          <li>bij "Prijsverloop afgelopen jaar": twee kleine bestanden van GitHub (de meetdatums en het bestand waar dit product in staat); er gaat niets over jou mee;</li>
           <li>bij "Prijzen van een maand geleden": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;</li>
           <li>de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;</li>
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
@@ -601,6 +604,7 @@ async function warmCjb(){
 setTimeout(()=>{try{(window.requestIdleCallback||((f)=>setTimeout(f,0)))(()=>warmCjb(),{timeout:4000})}catch(e){}},1500);
 /* ---------- bol live via de eigen bol-server (de geheime sleutel staat daar, niet in de app) ---------- */
 const BOL_BASE=window.BOL_BASE||"";
+const PV_BASE=/\/catalogus\/$/.test(window.CATALOG_BASE||"")?window.CATALOG_BASE.replace(/\/catalogus\/$/,"/prijsverloop/"):""; // prijsverloop: naast de webshopcatalogus op GitHub
 async function bolGet(path,ms){const r=await withTimeout(fetch(BOL_BASE+path),ms);if(r.status===404){try{return await r.json()}catch(e){return null}}if(!r.ok)throw new Error(r.status);return r.json()}
 async function bolSearch(q){if(!BOL_BASE)return [];try{const j=await bolGet("zoek?q="+encodeURIComponent(q),8000);return j&&Array.isArray(j.items)?j.items.filter(x=>x&&x.name&&x.price>0):[]}catch(e){return []}}
 // Zelfde product (barcode) in de catalogus en bij bol: één regel met het aantal winkels.
@@ -898,6 +902,8 @@ function render(){
   $("pricesNote").textContent=sourceNote(d.sources||{});
   const sameRows=(d.prices||[]).filter(x=>x.source==="Checkjebon");
   $("others").innerHTML=othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(sameRows,d.others):null);
+  const pvOk=!!PV_BASE&&(d.prices||[]).some(x=>x.source==="Checkjebon"&&x.chain);
+  $("pvBox").hidden=!pvOk;$("pvBox").open=pvOk&&!!d.pvOpen;if(!d.pvOpen)$("pvOut").innerHTML="";else if(d.pv)drawPV(d);
   $("house").innerHTML="";if(d.others&&sameRows.length&&typeof Deals!=="undefined")setTimeout(()=>renderHouse(d,sameRows),30);
   const L=d.links,q=encodeURIComponent(d.query||current.code);
   $("promos").innerHTML=L?chipHTML(L.promos):"";renderFolderDeals(d);
@@ -1412,6 +1418,55 @@ function drawWorld(){
 $("zoekForm").addEventListener("submit",e=>{e.preventDefault();worldSearch($("zoekInput").value)});
 $("zoekFilter").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,f=b.dataset&&b.dataset.f;if(!f)return;zFilter=f;for(const x of document.querySelectorAll?document.querySelectorAll("#zoekFilter button"):[])x.setAttribute("aria-pressed",String(x.dataset.f===f));drawWorld()});
 $("zoekOut").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};if(d.zexact){zExact=d.zexact;worldSearch(d.zexact);return}if(d.sq)lookup("",d.sq);else if(d.code)lookup(d.code)});
+
+/* ---------- Prijsverloop afgelopen jaar (pas bij openklappen) ---------- */
+// GitHub maakt elke week per product een prijsreeks (elke twee weken gemeten) en zet die op de tak 'prijsverloop',
+// verdeeld over 256 kleine bestanden. De app haalt alleen meta.json en het bestand van dit product op.
+const pvCache={meta:null,shards:new Map()};
+const pvJSON=u=>withTimeout(getJSON(u),10000);
+async function loadPV(d){
+  if(d.pv){drawPV(d);return}
+  const rows=(d.prices||[]).filter(x=>x.source==="Checkjebon"&&x.chain);
+  if(!rows.length||!PV_BASE||typeof History==="undefined")return;
+  $("pvOut").innerHTML=`<p class="mut">Prijsverloop ophalen…</p>`;
+  try{
+    const meta=pvCache.meta||(pvCache.meta=await pvJSON(PV_BASE+"meta.json"));
+    const keys=rows.map(x=>({x,key:History.histKey(x.chain,x.link,x.matchedName)}));
+    await Promise.all([...new Set(keys.map(k=>History.shardOf(k.key)))].filter(s=>!pvCache.shards.has(s)).map(async s=>{pvCache.shards.set(s,await pvJSON(PV_BASE+"s/"+s+".json"))}));
+    const per=keys.map(({x,key})=>({x,series:History.seriesFor(meta,pvCache.shards.get(History.shardOf(key)),key)})).filter(p=>p.series.length>=2);
+    d.pv={meta,per,low:History.lowestSeries(per.map(p=>p.series))};
+  }catch(e){d.pv=null;if(current&&current.data===d)$("pvOut").innerHTML=`<p class="mut">Het prijsverloop is nu niet bereikbaar. Klap het blok later opnieuw open.</p>`;return}
+  if(current&&current.data===d)drawPV(d);
+}
+// Eén lijn (laagste prijs per meetmoment), geen legenda nodig; punten om op te tikken; rustige rasterlijnen.
+function pvChart(ser){
+  const W=320,Hh=150,L=44,R=10,T=12,B=24,t=ser.map(p=>Date.parse(p.date)),t0=Math.min(...t),t1=Math.max(...t),ps=ser.map(p=>p.price);
+  let lo=Math.min(...ps),hi=Math.max(...ps);if(hi-lo<0.01){lo-=0.1;hi+=0.1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
+  const X=v=>L+(t1>t0?(v-t0)/(t1-t0):0.5)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
+  const d=ser.map((p,i)=>(i?"L":"M")+X(t[i]).toFixed(1)+" "+Y(p.price).toFixed(1)).join(" ");
+  const mn=Math.min(...ps),mx=Math.max(...ps),mon=s=>{try{return new Date(s).toLocaleDateString("nl-NL",{month:"short",year:"numeric"})}catch(e){return s}};
+  const grid=[mn,mx].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(eur(v))}</text>`).join("");
+  const pts=ser.map((p,i)=>`<circle data-pi="${i}" cx="${X(t[i]).toFixed(1)}" cy="${Y(p.price).toFixed(1)}" r="4" fill="var(--card)" stroke="var(--ink)" stroke-width="2"><title>${esc(fmtD(p.date))}: ${esc(eur(p.price))}</title></circle>`).join("");
+  return `<svg class="pvchart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Laagste prijs per meetmoment van ${esc(fmtD(ser[0].date))} tot ${esc(fmtD(ser[ser.length-1].date))}: van ${esc(eur(ser[0].price))} naar ${esc(eur(ser[ser.length-1].price))}, laagst ${esc(eur(mn))}, hoogst ${esc(eur(mx))}">${grid}<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${pts}<text x="${L}" y="${Hh-6}" font-size="11" fill="var(--mut)">${esc(mon(ser[0].date))}</text><text x="${W-R}" y="${Hh-6}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(mon(ser[ser.length-1].date))}</text></svg>`;
+}
+const pct=n=>(n>0?"+":"")+n+"%";
+function drawPV(d){
+  const pv=d.pv,out=$("pvOut");
+  if(!pv)return;
+  if(!pv.low.length){out.innerHTML=`<p class="mut">Voor dit product is nog geen prijsverloop bekend.</p>`;return}
+  const y=History.yearSummary(pv.low),per=pv.per.map(p=>({...p,s:History.yearSummary(p.series)})).sort((a,b)=>a.s.last.price-b.s.last.price);
+  out.innerHTML=`<p class="pvsum">Laagste prijs bij de laatste meting (${esc(fmtD(y.last.date))}): ${eur(y.last.price)} · ${esc(fmtD(y.first.date))}: ${eur(y.first.price)} (${pct(y.pct)})</p>`
+    +pvChart(pv.low)+`<p class="mut" id="pvTip" aria-live="polite">Tik op een punt voor de prijs op die datum.</p>`
+    +`<ul class="list pvl">${per.map(p=>`<li><div><strong>${shopChip(p.x.shop)}${esc(p.x.shop)}</strong><div class="sub">${esc(fmtD(p.s.first.date))}: ${eur(p.s.first.price)} · laagst ${eur(p.s.min)} · hoogst ${eur(p.s.max)}</div></div><div><div class="p">${eur(p.s.last.price)}</div><div class="diff${p.s.pct<0?" best":""}">${pct(p.s.pct)}</div></div></li>`).join("")}</ul>`
+    +`<p class="mut">Elke twee weken gemeten: online prijzen uit Checkjebon. Bijgewerkt ${esc(fmtD(pv.meta.updated))}.</p>`;
+}
+$("pvBox").addEventListener("toggle",()=>{if(!current)return;current.data.pvOpen=$("pvBox").open;if($("pvBox").open)loadPV(current.data)});
+$("pvOut").addEventListener("click",e=>{
+  const d=current&&current.data,pv=d&&d.pv;if(!pv||!pv.low.length)return;
+  let i=e.target&&e.target.dataset&&e.target.dataset.pi!=null?Number(e.target.dataset.pi):-1;
+  if(i<0&&e.target&&e.target.closest&&e.target.closest("svg")&&e.clientX!=null){const r=e.target.closest("svg").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*320;let best=1e9;pv.low.forEach((p,k)=>{const c=e.target.closest("svg").querySelector(`[data-pi="${k}"]`),cx=c?Number(c.getAttribute("cx")):0;if(Math.abs(cx-x)<best){best=Math.abs(cx-x);i=k}})}
+  if(i>=0&&pv.low[i])$("pvTip").textContent=`${fmtD(pv.low[i].date)}: ${eur(pv.low[i].price)}`;
+});
 
 /* ---------- Prijzen van een maand geleden (alleen op verzoek) ---------- */
 const HIST=typeof History!=="undefined"&&typeof Match!=="undefined";
