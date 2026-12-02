@@ -272,7 +272,8 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   </div>
   <div class="card" id="promoCard">
     <h2 class="ch">In de aanbieding?</h2>
-    <p class="mut" style="margin:0 0 10px">Bekijk de actie van deze week bij de winkel zelf.</p>
+    <div id="folderDeals"></div>
+    <p class="mut" style="margin:10px 0 10px">Bekijk de actie van deze week bij de winkel zelf.</p>
     <div class="chips" id="promos"></div>
   </div>
   <details class="card more">
@@ -407,6 +408,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
           <li>bij "Prijzen van een maand geleden": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;</li>
           <li>de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;</li>
+          <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
@@ -426,6 +428,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
       <li><a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a> (boeken), <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> (muziek en films) en <a href="https://www.upcitemdb.com" target="_blank" rel="noopener">UPCitemdb</a>: productnamen bij barcodes die de andere bronnen niet kennen.</li>
       <li><a href="https://prices.openfoodfacts.org" target="_blank" rel="noopener">Open Prices</a> van Open Food Facts: door gebruikers ingestuurde prijzen onder de Open Database License (ODbL).</li>
       <li><a href="https://www.checkjebon.nl" target="_blank" rel="noopener">Checkjebon</a>: online supermarktprijzen onder de MIT-licentie.</li>
+      <li><a href="https://github.com/7ucardie/folder_scraper" target="_blank" rel="noopener">folder_scraper</a>: aanbiedingen uit de weekfolders van Albert Heijn, Jumbo, Hoogvliet, Aldi en Nettorama, onder de MIT-licentie.</li>
       <li>ZXing (barcodelezer): Apache-licentie 2.0.</li>
     </ul>
     <p class="mut">Versie <span id="appVersion">ontwikkelversie</span></p>
@@ -441,7 +444,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-a1b2c40";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-f01de55";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -973,7 +976,7 @@ const DEAL_SITES = [
 // Eigen winkellabels (geen officiële logo's): korte naam in ongeveer de kleur van de winkel, met leesbare tekstkleur.
 const BADGES = {
   ah: ['AH', '#00a0e2', '#002b55'], jumbo: ['J', '#fdd700', '#111111'], plus: ['PL', '#2e8540', '#ffffff'], dirk: ['D', '#e30613', '#ffffff'],
-  hoogvliet: ['HV'], dekamarkt: ['DK'], poiesz: ['PZ'], vomar: ['V'], coop: ['C', '#f37021', '#1a0d00'], spar: ['SP', '#d71920', '#ffffff'],
+  hoogvliet: ['HV'], nettorama: ['NR', '#e2001a', '#ffffff'], dekamarkt: ['DK'], poiesz: ['PZ'], vomar: ['V'], coop: ['C', '#f37021', '#1a0d00'], spar: ['SP', '#d71920', '#ffffff'],
   aldi: ['AL', '#001e78', '#ffffff'], lidl: ['L', '#0050aa', '#fff000'], janlinders: ['JL'], picnic: ['PC', '#e1171e', '#ffffff'], bol: ['bol', '#0000a4', '#ffffff'], ebay: ['eB', '#3665f3', '#ffffff'],
 };
 const NEUTRAL = ['#5f5e5a', '#ffffff'];
@@ -1936,6 +1939,71 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 })();</script>
+<script>(function(){
+// Weekfolders: aanbiedingen uit de folders van AH, Jumbo, Hoogvliet, Aldi en Nettorama (open bestand, MIT-licentie).
+// De koppeling aanbieding → product in de bron is grof ("alle pasta's" raakt ook snoep), dus de app eist dat de tekst past.
+(function (root) {
+  const STOP = new Set(['alle', 'van', 'het', 'een', 'met', 'per', 'voor', 'mix', 'naar', 'keuze', 'diverse', 'soorten', 'smaken', 'variant', 'varianten',
+    'gram', 'kilo', 'liter', 'stuks', 'stuk', 'pak', 'pakken', 'fles', 'flessen', 'blik', 'blikken', 'zak', 'zakken', 'doos', 'pot', 'potten', 'bak', 'bakje', 'net', 'los',
+    'jumbo', 'aldi', 'hoogvliet', 'nettorama', 'muv', 'gratis', 'korting', 'normaal', 'nieuw', 'bijvoorbeeld']);
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const words = (s) => [...new Set(norm(s).split(' ').filter((w) => w.length >= 3 && !STOP.has(w) && !/^\d/.test(w)))];
+  const PAGES = { ah: 'https://www.ah.nl/bonus', jumbo: 'https://www.jumbo.com/aanbiedingen', hoogvliet: 'https://www.hoogvliet.com/aanbiedingen',
+    aldi: 'https://www.aldi.nl/aanbiedingen.html', nettorama: 'https://www.nettorama.nl/actiefolder' };
+  const NAMES = { ah: 'Albert Heijn' };
+  // Eén platte lijst met alleen geldige folders (niet verlopen op `today`, JJJJ-MM-DD).
+  function flatten(j, today) {
+    const out = [], seen = new Set();
+    for (const [key, x] of Object.entries((j && j.shops) || {})) {
+      if (!x || !x.ok || !Array.isArray(x.offers)) continue;
+      if (x.validUntil && today && x.validUntil < today) continue;
+      if (x.validFrom && today && x.validFrom > today) continue;
+      for (const o of x.offers) {
+        if (!o || !o.product) continue;
+        const price = +o.price > 0 ? +o.price : null, normal = +o.normalPrice > 0 ? +o.normalPrice : null;
+        if (!price && !o.deal) continue;
+        const id = key + '|' + norm(o.product) + '|' + price;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        out.push({ key, shop: NAMES[key] || x.name || key, product: String(o.product).slice(0, 160), size: o.size || '', deal: o.deal || '',
+          price, normal: normal && price && normal > price ? normal : null, note: o.note || '', from: x.validFrom || '', until: x.validUntil || '',
+          guessed: !!x.validUntilGuessed, links: Array.isArray(o.products) ? o.products : [], url: PAGES[key] || '', w: words(o.product + ' ' + (o.size || '')) });
+      }
+    }
+    return out;
+  }
+  // Tabblad Zoeken: alle zoekwoorden moeten in de aanbieding staan.
+  // Een zoekwoord past aan het begin of eind van een woord ("kaas" in "roomkaas", niet "cola" in "chocolade");
+  // vanaf 5 letters mag het ook midden in een samenstelling staan.
+  const hit = (tw, w) => tw.some((t) => t.startsWith(w) || t.endsWith(w) || (w.length >= 5 && t.includes(w)));
+  function search(list, q, max = 12) {
+    const ws = words(q);
+    if (!ws.length) return [];
+    return (list || []).filter((o) => { const tw = norm(o.product + ' ' + o.note).split(' '); return ws.every((w) => hit(tw, w)); })
+      .sort((a, b) => (a.price ?? 1e9) - (b.price ?? 1e9)).slice(0, max);
+  }
+  // Bij een gescand product. Twee woorden gemeen (merk + soort), en óf de bron koppelt dit exacte product,
+  // óf vrijwel de hele aanbiedingstekst staat in de productnaam.
+  function forProduct(list, { name = '', brand = '', links = [] } = {}) {
+    const pw = new Set(words(brand + ' ' + name));
+    if (pw.size < 1) return [];
+    const mine = new Set(links.map((l) => l.key + '|' + l.link));
+    const out = [];
+    for (const o of list || []) {
+      const common = o.w.filter((w) => pw.has(w)).length;
+      if (common < 2 && !(common === 1 && o.w.length === 1 && pw.size <= 2)) continue;
+      const linked = o.links.some((l) => mine.has(o.key + '|' + l));
+      if (linked || common / o.w.length >= 0.6) out.push({ ...o, exact: linked });
+    }
+    return out.sort((a, b) => b.exact - a.exact || (a.price ?? 1e9) - (b.price ?? 1e9)).slice(0, 6);
+  }
+  function label(o) {
+    return [o.deal, o.price ? '€ ' + o.price.toFixed(2).replace('.', ',') : '', o.normal ? 'normaal € ' + o.normal.toFixed(2).replace('.', ',') : ''].filter(Boolean).join(' · ');
+  }
+  const API = { flatten, search, forProduct, label, words };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Folders = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+})();</script>
 <script>
 {
 const SHOPS=[
@@ -2161,7 +2229,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     const chains=await loadCjb(strict);
     const cands=q.tokens.size?Match.findCandidates(chains,q):[],m=Match.pickSame(cands);
     others=Match.groupOthers(cands,q);
-    for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Checkjebon",shop:c.name,place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""})}
+    for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Checkjebon",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""})}
     sources.checkjebon={status:"ok",producten:chains.reduce((n,c)=>n+c.items.length,0),gevonden:m.length,bijgewerkt:new Date(store.get("cjbTs",Date.now())).toISOString().slice(0,10)};
   }catch(e){sources.checkjebon={status:"niet bereikbaar",fout:String(e.message||e)}}
   // Webshops (dagelijkse catalogus uit partnerprogramma's): exact op barcode, en hetzelfde product op naam
@@ -2374,7 +2442,7 @@ function render(){
   $("others").innerHTML=othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(sameRows,d.others):null);
   $("house").innerHTML="";if(d.others&&sameRows.length&&typeof Deals!=="undefined")setTimeout(()=>renderHouse(d,sameRows),30);
   const L=d.links,q=encodeURIComponent(d.query||current.code);
-  $("promos").innerHTML=L?chipHTML(L.promos):"";
+  $("promos").innerHTML=L?chipHTML(L.promos):"";renderFolderDeals(d);
   $("chips").innerHTML=L?chipHTML(L.shops):SHOPS.map(s=>`<a href="${s[1]}${q}" target="_blank" rel="noopener">${esc(s[0])} ↗</a>`).join("");
   $("webshops").innerHTML=L?chipHTML(L.webshops):"";
   $("otherShops").innerHTML=L&&L.others?chipHTML(L.others):"";
@@ -2664,6 +2732,35 @@ function localHTML(res,err,hits){
   if(!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
   return `<h3>In de supermarkt</h3>`+res.map(g=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join("");
 }
+// Weekfolders laden: één keer per 6 uur, eerst jsDelivr, dan GitHub zelf.
+const FOLDER_URLS=["https://cdn.jsdelivr.net/gh/7ucardie/folder_scraper@main/data/offers.json","https://raw.githubusercontent.com/7ucardie/folder_scraper/main/data/offers.json"];
+let folderP=null;
+function loadFolders(){
+  if(folderP)return folderP;
+  folderP=(async()=>{
+    const today=new Date().toISOString().slice(0,10),c=store.get("foldersCache",null);
+    if(c&&c.j&&Date.now()-c.t<6*3600e3)return Folders.flatten(c.j,today);
+    for(const u of FOLDER_URLS){try{const r=await fetch(u,{signal:AbortSignal.timeout(10000)});if(!r.ok)continue;const j=await r.json();store.set("foldersCache",{t:Date.now(),j});return Folders.flatten(j,today)}catch(e){}}
+    if(c&&c.j)return Folders.flatten(c.j,today);
+    folderP=null;return null;
+  })();
+  return folderP;
+}
+const dmy=d=>d?d.slice(8,10)+"-"+d.slice(5,7):"";
+function folderRow(o){
+  const when=o.until?(o.guessed?`t/m ±${dmy(o.until)}`:`t/m ${dmy(o.until)}`):"";
+  const sub=[o.size,o.note,when].filter(Boolean).join(" · ");
+  return `<a class="sr" href="${esc(safeUrl(o.url))}" target="_blank" rel="noopener"><span><strong>${shopChip(o.shop)}${esc(o.product)}</strong><span class="sub">${esc(o.shop)}${sub?" · "+esc(sub):""}</span></span><span class="r">${esc(Folders.label(o))}</span></a>`;
+}
+async function renderFolderDeals(d){
+  const box=$("folderDeals");if(!box)return;box.innerHTML="";
+  const p=d&&d.product;if(!p||p.nonfood||!p.name)return;
+  const list=await loadFolders();if(!list||current?.data!==d)return;
+  const links=(d.prices||[]).filter(x=>x.source==="Checkjebon"&&x.link).map(x=>({key:x.chain,link:x.link}));
+  const hits=Folders.forProduct(list,{name:p.name,brand:p.brand,links});
+  const ex=hits.filter(o=>o.exact),sim=hits.filter(o=>!o.exact);
+  box.innerHTML=hits.length?(ex.length?`<h3>Dit product in de folder</h3>${ex.map(folderRow).join("")}`:"")+(sim.length?`<h3>${ex.length?"Ook in de folder":"Vergelijkbaar in de folder"}</h3>${sim.map(folderRow).join("")}`:"")+`<p class="mut" style="margin:6px 0 0">Uit de weekfolders van deze week. Controleer in de folder of jouw variant meedoet.</p>`:"";
+}
 async function localSearch(q,max){try{return {res:Search.searchLocal(await searchIndex(),q,{max})}}catch(e){return {res:[],err:true}}}
 async function webSearch(q,max){try{const cat=await loadCatalog();return cat?Catalog.search(cat,q,max):[]}catch(e){return []}}
 const webHTML=w=>w.length?`<h3>In webshops</h3>`+byMinPrice(w).map(g=>`<button class="sr wt" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}>${thumb(g.img||"",g.cheapest)}<span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
@@ -2754,11 +2851,11 @@ async function worldSearch(raw){
   const nm=code?await nameForCode(code):{name:q,bolHit:null};
   if(my!==zSeq)return;
   const name=nm.name;
-  const [loc,w,b,e]=await Promise.all([name?localSearch(name,8):{res:[]},name?webSearch(name,8):[],name?bolSearch(name):[],ebayGet(code||name)]);
+  const [loc,w,b,e,fl]=await Promise.all([name?localSearch(name,8):{res:[]},name?webSearch(name,8):[],name?bolSearch(name):[],ebayGet(code||name),name?loadFolders():null]);
   if(my!==zSeq)return;
   const bols=b.concat(nm.bolHit&&nm.bolHit.price>0&&!b.some(x=>x.ean===nm.bolHit.ean)?[{ean:nm.bolHit.ean||code,name:nm.bolHit.name,price:nm.bolHit.price,url:nm.bolHit.url,img:nm.bolHit.img}]:[]);
   const web=mergeWeb(w,bols).map(g=>{const bh=bols.find(x=>x.ean&&x.ean===g.ean);return bh&&g.shops===1&&g.cheapest==="bol"?{...g,url:bh.url,img:g.img||bh.img}:g});
-  zLast={q:name||q,code,rows:World.rows({local:loc.res,web,ebay:e.items}),e,locErr:!!loc.err};
+  zLast={q:name||q,code,rows:World.rows({local:loc.res,web,ebay:e.items}),e,locErr:!!loc.err,folders:fl?Folders.search(fl,name):[]};
   drawWorld();
   // Foto's bij supermarktresultaten (die hebben er zelf geen): één zoekopdracht bij Open Food Facts, dan via de barcode.
   const sup=zLast.rows.filter(r=>r.src==="super"&&!photoCache.get(r.q));
@@ -2791,8 +2888,9 @@ function drawWorld(){
   const z=zLast;if(!z)return;
   const g=World.group(z.rows,z.code||z.q),n=g.nieuw.length+g.tweedehands.length+g.buitenland.length;
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
-  $("zoekOut").innerHTML=(n?"":`<p class="mut">Geen prijzen gevonden voor ‘${esc(z.q)}’. Probeer andere woorden, of kijk via de links hieronder.</p>`)
+  $("zoekOut").innerHTML=(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen prijzen gevonden voor ‘${esc(z.q)}’. Probeer andere woorden, of kijk via de links hieronder.</p>`)
     +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
+    +(z.folders&&z.folders.length&&(zFilter==="alles"||zFilter==="nieuw")?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
     +`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`
     +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
   $("zoekNote").textContent=worldNote(z);
