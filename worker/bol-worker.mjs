@@ -1,7 +1,11 @@
-// Prijsscanner – bol-server (Cloudflare Worker)
-// Staat tussen de app en de bol Marketing Catalog API, zodat de geheime bol-sleutel niet in de app staat.
+// Prijsscanner – eigen server (Cloudflare Worker)
+// Staat tussen de app en diensten die de app niet rechtstreeks mag of kan vragen:
+//  - bol (Marketing Catalog API): de geheime bol-sleutel staat hier, niet in de app;
+//  - MusicBrainz (muziek): wil een eigen User-Agent met contactadres, dat kan een browser niet;
+//  - UPCitemdb (overige barcodes): staat alleen verzoeken van zijn eigen website toe.
+// Werkt ook zonder bol-sleutels: dan doet hij alleen muziek en UPCitemdb.
 //
-// Instellen in Cloudflare (Worker → Settings → Variables and Secrets):
+// Instellen in Cloudflare (Worker → Settings → Variables and Secrets), alles optioneel:
 //   BOL_CLIENT_ID      Client ID uit je bol-partneraccount (Account → Open API)          (Secret)
 //   BOL_CLIENT_SECRET  Client secret daarbij                                              (Secret)
 //   BOL_SITE_ID        je site-ID uit het bol-partnerprogramma (voor de vergoeding)        (Text, optioneel)
@@ -12,11 +16,16 @@
 //   /ean/<barcode>   product + prijs bij bol
 //   /zoek?q=<tekst>  maximaal 6 producten met prijs
 //   /status          werkt het inloggen bij bol?
+//   /mb/<barcode>    MusicBrainz-uitgaven met deze barcode (antwoord van MusicBrainz ongewijzigd)
+//   /upc/<barcode>   UPCitemdb (antwoord ongewijzigd; gratis 100 per dag, daarom lang bewaard)
 
 const API = 'https://api.bol.com/marketing/catalog/v1';
 const TOKEN_URL = 'https://login.bol.com/token?grant_type=client_credentials';
 const DEFAULT_ORIGINS = 'https://donay213-coder.github.io';
 const DEFAULT_TTL = 600; // bol zegt niets over bewaren: 10 minuten
+const UA = 'Prijsscanner/1.0 ( https://donay213-coder.github.io/Product-scanner/ )'; // MusicBrainz wil weten wie er vraagt
+const DAY = 86400;
+const hasBol = (env) => !!(env.BOL_CLIENT_ID && env.BOL_CLIENT_SECRET);
 
 let token = null, tokenUntil = 0;
 
@@ -133,9 +142,28 @@ export default {
     try {
       let m;
       if (u.pathname === '/status') {
-        try { await getToken(env); return json({ ok: true, partnerlink: !!(env.BOL_SITE_ID || env.BOL_LINK) }, 200, origin, { 'cache-control': 'no-store' }); }
-        catch (e) { return json({ ok: false, error: e.message }, 200, origin, { 'cache-control': 'no-store' }); }
+        try { await getToken(env); return json({ ok: true, bol: true, partnerlink: !!(env.BOL_SITE_ID || env.BOL_LINK) }, 200, origin, { 'cache-control': 'no-store' }); }
+        catch (e) { return json({ ok: false, bol: hasBol(env), error: e.message }, 200, origin, { 'cache-control': 'no-store' }); }
       }
+      if ((m = /^\/(mb|upc)\/([^/]+)$/.exec(u.pathname))) {
+        const kind = m[1], code = m[2];
+        if (!/^\d{8,14}$/.test(code)) return json({ error: 'ongeldige barcode' }, 400, origin);
+        return await withCache(ctx, kind + '/' + code, origin, async () => {
+          const url = kind === 'mb'
+            ? `https://musicbrainz.org/ws/2/release/?query=barcode:${code}&fmt=json&limit=5`
+            : `https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`;
+          let r;
+          try { r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json' } }); }
+          catch (e) { throw new Fail((kind === 'mb' ? 'MusicBrainz' : 'UPCitemdb') + ' geeft geen antwoord'); }
+          if (kind === 'upc' && r.status === 429) return { body: { error: 'UPCitemdb-limiet bereikt (100 per dag)' }, status: 429, ttl: 0 };
+          if (!r.ok) throw new Fail((kind === 'mb' ? 'MusicBrainz' : 'UPCitemdb') + ' is druk of geeft een fout (' + r.status + ')');
+          const body = await r.json();
+          const found = kind === 'mb' ? Array.isArray(body.releases) && body.releases.length > 0 : Array.isArray(body.items) && body.items.length > 0;
+          return { body, status: 200, ttl: found ? 30 * DAY : (kind === 'mb' ? DAY : 7 * DAY) };
+        });
+      }
+      if ((m = /^\/ean\/([^/]+)$/.exec(u.pathname)) && !hasBol(env)) return json({ found: false, disabled: true }, 404, origin);
+      if (u.pathname === '/zoek' && !hasBol(env)) return json({ items: [], disabled: true }, 200, origin);
       if ((m = /^\/ean\/([^/]+)$/.exec(u.pathname))) {
         const ean = cleanEan(m[1]);
         if (!ean) return json({ error: 'ongeldige barcode' }, 400, origin);

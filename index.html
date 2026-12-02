@@ -381,7 +381,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
       <li>Je voorkeuren en allergieën worden nooit verstuurd: het filteren gebeurt op je telefoon.</li>
       <li>Wat de telefoon wel verlaat:
         <ul>
-          <li>bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts, Open Products Facts en Open Pet Food Facts (van dezelfde organisatie). Kennen die, de webshopcatalogus en bol hem ook niet, dan gaat alleen de barcode, één voor één, naar Open Library (boeken; de omslag komt van covers.openlibrary.org), MusicBrainz (muziek en films) en als laatste UPCitemdb (een Amerikaanse barcodedatabank, gratis tot 100 opvragingen per dag);</li>
+          <li>bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts, Open Products Facts en Open Pet Food Facts (van dezelfde organisatie). Kennen die, de webshopcatalogus en bol hem ook niet, dan gaat alleen de barcode, één voor één, naar Open Library (boeken; de omslag komt van covers.openlibrary.org), MusicBrainz (muziek en films; rechtstreeks, en als die te druk is via onze eigen server bij Cloudflare) en als laatste, via onze eigen server, UPCitemdb (een Amerikaanse barcodedatabank, gratis tot 100 opvragingen per dag; gevonden namen bewaart de server 30 dagen);</li>
           <li>bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt. Wat je tijdens het typen ziet, wordt op je telefoon gezocht;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
           <li>bij "Prijzen van een maand geleden": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;</li>
@@ -418,7 +418,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-893b25b";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-02-f3602e3";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1664,14 +1664,17 @@ function fromUpc(j) {
   return { name: clean(it.title), brand: clean(it.brand), qty: '', img: '' }; // geen plaatjes: die staan op willekeurige websites
 }
 
-function sourcesFor(code) {
+// tries: routes in volgorde. MusicBrainz eerst rechtstreeks; bij "te druk" via de eigen server, of zonder server
+// één keer opnieuw na ruim een seconde. UPCitemdb staat alleen zijn eigen website toe, dus alleen via de eigen server.
+function sourcesFor(code, { server = '' } = {}) {
   const c = String(code || '');
   if (!/^\d{8,14}$/.test(c)) return [];
   const e = encodeURIComponent(c);
-  const ol = { name: 'Open Library', url: `https://openlibrary.org/api/books?bibkeys=ISBN:${e}&format=json&jscmd=data`, parse: fromOpenLibrary };
-  const mb = { name: 'MusicBrainz', url: `https://musicbrainz.org/ws/2/release/?query=barcode:${e}&fmt=json&limit=5`, parse: fromMusicBrainz };
-  const upc = { name: 'UPCitemdb', url: `https://api.upcitemdb.com/prod/trial/lookup?upc=${e}`, parse: fromUpc };
-  return isIsbn(c) ? [ol, upc] : [mb, upc];
+  const mbUrl = `https://musicbrainz.org/ws/2/release/?query=barcode:${e}&fmt=json&limit=5`;
+  const ol = { name: 'Open Library', tries: [{ url: `https://openlibrary.org/api/books?bibkeys=ISBN:${e}&format=json&jscmd=data` }], parse: fromOpenLibrary };
+  const mb = { name: 'MusicBrainz', tries: [{ url: mbUrl }, server ? { url: server + 'mb/' + e } : { url: mbUrl, wait: 1200 }], parse: fromMusicBrainz };
+  const upc = server ? { name: 'UPCitemdb', tries: [{ url: server + 'upc/' + e }], parse: fromUpc } : null;
+  return (isIsbn(c) ? [ol, upc] : [mb, upc]).filter(Boolean);
 }
 
 // Voor het testrapport: één bekend product per bron.
@@ -1824,7 +1827,7 @@ function loadCjb(strict){
 }
 /* ---------- bol live via de eigen bol-server (de geheime sleutel staat daar, niet in de app) ---------- */
 const BOL_BASE=window.BOL_BASE||"";
-async function bolGet(path,ms){const r=await withTimeout(fetch(BOL_BASE+path),ms);if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.json()}
+async function bolGet(path,ms){const r=await withTimeout(fetch(BOL_BASE+path),ms);if(r.status===404){try{return await r.json()}catch(e){return null}}if(!r.ok)throw new Error(r.status);return r.json()}
 async function bolSearch(q){if(!BOL_BASE)return [];try{const j=await bolGet("zoek?q="+encodeURIComponent(q),8000);return j&&Array.isArray(j.items)?j.items.filter(x=>x&&x.name&&x.price>0):[]}catch(e){return []}}
 // Zelfde product (barcode) in de catalogus en bij bol: één regel met het aantal winkels.
 function mergeWeb(w,b){
@@ -1854,19 +1857,28 @@ async function catLinks(cat,idxs){
 }
 const NONFOOD_DBS=[["Open Beauty Facts","world.openbeautyfacts.org"],["Open Products Facts","world.openproductsfacts.org"],["Open Pet Food Facts","world.openpetfoodfacts.org"]];
 // Boeken, muziek en de rest: pas als niemand anders de barcode kent, één bron tegelijk (privacy, en UPCitemdb heeft 100 per dag).
-async function lookupExtra(code){
-  const tried=[];
-  for(const s of Barcodes.sourcesFor(code)){
+// De eigen server (zelfde adres als bol) doet MusicBrainz en UPCitemdb, die rechtstreeks vanuit de browser niet (altijd) werken.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function trySource(s,code,ms){ // → {p} gevonden, {miss} niet gevonden, {why} lukt niet
+  let why="",busy=false;
+  for(const t of s.tries){
+    if(t.wait){if(!busy)break;await sleep(t.wait)} // opnieuw proberen alleen na "te druk" (503)
     try{
-      const r=await withTimeout(fetch(s.url),6000);
-      if(r.status===429){tried.push(s.name+": limiet bereikt");continue}
-      if(!r.ok){tried.push(s.name+": fout "+r.status);continue}
+      const r=await withTimeout(fetch(t.url),ms);
+      if(r.status===429)return {why:"limiet bereikt (100 per dag)"};
+      if(!r.ok){why="fout "+r.status;busy=r.status===503;continue}
       const p=s.parse(await r.json(),code);
-      if(p)return {extra:{...p,src:s.name},tried};
-      tried.push(s.name+": niet gevonden");
-    }catch(e){tried.push(s.name+": "+(e.message==="timeout"?"geen antwoord":"niet bereikbaar"))}
+      return p?{p,via:BOL_BASE&&t.url.startsWith(BOL_BASE)?"je eigen server":""}:{miss:true};
+    }catch(e){why=e.message==="timeout"?"geen antwoord":"niet bereikbaar";busy=false}
   }
-  return {extra:null,tried};
+  return {why};
+}
+async function lookupExtra(code){
+  for(const s of Barcodes.sourcesFor(code,{server:BOL_BASE})){
+    const r=await trySource(s,code,6000);
+    if(r.p)return {extra:{...r.p,src:s.name}};
+  }
+  return {extra:null};
 }
 async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} = productgegevens die we al hebben, dan geen Open Food Facts-opvraging // zonder server: alles in de browser
   // Elke bron een eigen tijdslimiet: een hangende server mag de scan niet laten vastlopen.
@@ -1921,7 +1933,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
       if(b.price>0)prices.push({source:"Webshop",shop:"bol",place:"online prijs",matchedName:b.name||"",price:b.price,cur:"EUR",url:b.url||""});
       if(!product&&b.name)product={name:b.name,brand:"",qty:"",img:b.img||"",nutri:"",nova:"",eco:"",nonfood:"bol"};
       sources.bol={status:"ok"};
-    }else sources.bol={status:"niet gevonden"};
+    }else if(!(b&&b.disabled))sources.bol={status:"niet gevonden"}; // disabled: eigen server zonder bol-sleutels, niets melden
   }
   const text=q.text||code||(product&&product.name)||"";
   return {ean:code,product,query:text,prices,others,links:Shops.links(text),sources,qa:{name:product?.name,brand:product?.brand,qty:product?.qty,q:qText}};
@@ -2248,20 +2260,17 @@ async function runDiag(){
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
     if(typeof Barcodes!=="undefined"){
       const res=await Promise.all(Barcodes.DIAG.map(async d=>{
-        const s=Barcodes.sourcesFor(d.code).find(x=>x.name===d.name);
-        try{
-          const r=await withTimeout(fetch(s.url),10000);
-          if(r.status===429)return {n:d.name,why:"limiet bereikt (100 per dag)"};
-          if(!r.ok)return {n:d.name,why:"fout "+r.status};
-          return s.parse(await r.json(),d.code)?{n:d.name}:{n:d.name,why:"testproduct niet gevonden"};
-        }catch(e){return {n:d.name,why:e.message==="timeout"?"geen antwoord binnen 10 seconden":"niet bereikbaar"}}
+        const s=Barcodes.sourcesFor(d.code,{server:BOL_BASE}).find(x=>x.name===d.name);
+        if(!s)return {n:d.name,txt:"doet mee zodra je eigen server is ingesteld",later:true};
+        const r=await trySource(s,d.code,10000);
+        return r.p?{n:d.name,txt:"werkt"+(r.via?" via "+r.via:"")}:{n:d.name,txt:r.miss?"testproduct niet gevonden":r.why,bad:true};
       }));
-      const bad=res.filter(x=>x.why);
-      add("Boeken, muziek en meer",!bad.length?{level:"ok",detail:"Open Library, MusicBrainz en UPCitemdb bereikbaar"}:{level:bad.length===res.length?"fail":"warn",detail:res.map(x=>`${x.n}: ${x.why||"werkt"}`).join(" · ")});
+      const bad=res.filter(x=>x.bad),active=res.filter(x=>!x.later);
+      add("Boeken, muziek en meer",{level:!bad.length?"ok":bad.length===active.length?"fail":"warn",detail:res.map(x=>`${x.n}: ${x.txt}`).join(" · ")});
     }
     if(BOL_BASE){
       try{const j=await withTimeout(getJSON(BOL_BASE+"status"),10000);
-        add("bol",j&&j.ok?(j.partnerlink?{level:"ok",detail:"verbonden, partnerlinks aan"}:{level:"warn",detail:"verbonden, maar geen partnerlink ingesteld (BOL_SITE_ID of BOL_LINK), dus geen vergoeding"}):{level:"fail",detail:(j&&j.error)||"onbekende fout"})}
+        add("bol",j&&j.ok?(j.partnerlink?{level:"ok",detail:"verbonden, partnerlinks aan"}:{level:"warn",detail:"verbonden, maar geen partnerlink ingesteld (BOL_SITE_ID of BOL_LINK), dus geen vergoeding"}):j&&j.bol===false?{level:"warn",detail:"nog niet ingesteld: zet BOL_CLIENT_ID en BOL_CLIENT_SECRET in je eigen server zodra bol je heeft goedgekeurd"}:{level:"fail",detail:(j&&j.error)||"onbekende fout"})}
       catch(e){add("bol",{level:"fail",detail:e.message==="timeout"?"bol-server geeft geen antwoord binnen 10 seconden":"bol-server niet bereikbaar"})}
     }
   }finally{
