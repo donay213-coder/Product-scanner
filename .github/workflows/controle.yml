@@ -1,0 +1,17 @@
+name: Controle met echte producten
+# Handmatig starten: haalt echte producten op bij Open Food Facts zoals de app doet en toont het resultaat.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Wat zit erin? met echte producten
+        run: node tools/livecheck/food.js
