@@ -13,17 +13,18 @@ const HAGEL_DETAIL = {
 const DRINK = { product_name: 'Cola', brands: 'Merk', quantity: '1,5 l', lang: 'de' };
 const DRINK_DETAIL = { ...DRINK, ingredients_text_en: 'water, sugar, _barley_ malt', serving_size: '250 ml', nutriments: { 'energy-kj_100g': 180, sugars_100g: 10.6, 'energy-kj_serving': 450, sugars_serving: 26.5 } };
 const BARE = { product_name: 'Iets', brands: 'Merk', quantity: '1 st', lang: 'nl' };
-const OFF = { 8712345678906: [HAGEL, HAGEL_DETAIL], 5000000000017: [DRINK, DRINK_DETAIL], 8710000000099: [BARE, BARE], 8710000000088: [BARE, BARE], 222: [null, { product_name: 'Coca-Cola Zero', quantity: '33 cl', ingredients_text_nl: 'water, koolzuur', nutriments: { 'energy-kcal_100g': 0.3 } }] };
-const CREAM = { product_name: 'Handcrème', brands: 'Merk', quantity: '75 ml', ingredients_text: 'Aqua, Glycerin, Parfum' };
+const OFF = { 8710000000077: [BARE, BARE], 8712345678906: [HAGEL, HAGEL_DETAIL], 5000000000017: [DRINK, DRINK_DETAIL], 8710000000099: [BARE, BARE], 8710000000088: [BARE, BARE], 222: [null, { product_name: 'Coca-Cola Zero', quantity: '33 cl', ingredients_text_nl: 'water, koolzuur', nutriments: { 'energy-kcal_100g': 0.3 } }] };
+const CREAM = { product_name: 'Handcrème', brands: 'Merk', quantity: '75 ml', ingredients_text: 'Aqua, Glycerin, Parfum', additives_tags: ['en:e422'], ingredients_analysis_tags: ['en:palm-oil-free'] };
 const HITS = { count: 1, hits: [{ code: '222', product_name: 'Coca-Cola Zero', brands: ['Coca-Cola'], quantity: '33 cl', countries: ['en:netherlands'] }] };
 const BOOK = { 'ISBN:9780140328721': { title: 'Fantastic Mr. Fox', authors: [{ name: 'Roald Dahl' }], publishers: [{ name: 'Puffin' }], publish_date: '2007', number_of_pages: 96 } };
-const flags = { down: true };
+const flags = { down: true, busy: true };
 const t = setup({
   routes: (u, r) => {
     const m = /^https:\/\/world\.openfoodfacts\.org\/api\/v2\/product\/(\d+)\.json\?fields=(.*)$/.exec(u);
     if (m) {
       const detail = m[2].includes('nutriments');
       if (m[1] === '8710000000088' && detail && flags.down) return r({}, 503);
+      if (m[1] === '8710000000077' && detail && flags.busy) return r({}, 429);
       const p = OFF[m[1]] && OFF[m[1]][detail ? 1 : 0];
       return r(p ? { status: 1, product: p } : { status: 0 }, p ? 200 : 404);
     }
@@ -83,6 +84,10 @@ const out = () => mk('foodOut').innerHTML, txt = () => strip(out()).replace(/ /g
   ok(/Kon de gegevens niet ophalen/.test(txt()), 'storing: duidelijke melding');
   flags.down = false; await open(false); await open(true);
   ok(/nog geen ingrediënten/.test(txt()), 'opnieuw openklappen probeert het opnieuw');
+  await scan('8710000000077'); await wait(300); await open();
+  ok(/Open Food Facts is even druk/.test(txt()), 'te veel verzoeken (429): zeggen dat het zo weer lukt: ' + txt());
+  flags.busy = false; await open(false); await open(true);
+  ok(/nog geen ingrediënten/.test(txt()), 'daarna lukt het wel');
 
   // 6. Verzorging (Open Beauty Facts): ingrediënten, geen voedingswaarde
   await scan('3600000000000'); await wait(300);
@@ -90,6 +95,7 @@ const out = () => mk('foodOut').innerHTML, txt = () => strip(out()).replace(/ /g
   await open(); s = txt();
   ok(calls.some((u) => /^https:\/\/world\.openbeautyfacts\.org\/api\/v2\/product\/3600000000000\.json\?fields=.*ingredients_text/.test(u)), 'opgehaald bij Open Beauty Facts');
   ok(s.includes('Aqua, Glycerin, Parfum') && !/<table/.test(out()) && /Open Beauty Facts/.test(s), 'ingrediënten, geen tabel, juiste bron: ' + s);
+  ok(!/E-nummers|E422|Palmolie/.test(s), 'bij verzorging geen E-nummers of palmolie (dat zijn begrippen voor eten)');
 
   // 7. Boek: beschrijving uit Open Library, geen "Wat zit erin?"
   await scan('9780140328721'); await wait(400);

@@ -10,7 +10,15 @@ const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const FIRST = /world\.openfoodfacts\.org\/api\/v2\/product\/\$\{code\}\.json\?fields=([^`]+)`/.exec(html)[1]; // velden van de eerste opvraging in de app
 const UA = { 'User-Agent': 'Prijsscanner-controle/1.0 (github.com/donay213-coder/Product-scanner)' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function get(url) { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
+// Open Food Facts begrenst het aantal verzoeken per minuut (429); dan even wachten en opnieuw (GitHub deelt adressen met anderen)
+async function get(url) {
+  for (let i = 0; ; i++) {
+    const r = await fetch(url, { headers: UA });
+    if (r.status === 429 && i < 4) { await sleep(20000 * (i + 1)); continue; }
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json();
+  }
+}
 const lines = [], log = (s = '') => { console.log(s); lines.push(s); };
 
 async function names(type, tags) {
@@ -61,7 +69,7 @@ async function check(code, host, label) {
     (j.products || []).slice(0, 2).forEach((p) => p.code && todo.push([p.code, 'world.openbeautyfacts.org', 'Verzorging']));
   } catch (e) { log(`Open Beauty Facts zoeken: ${e.message}`); }
   const seen = new Set(), res = [];
-  for (const [c, h, l] of todo) { if (seen.has(c)) continue; seen.add(c); res.push(await check(c, h, l)); await sleep(700); }
+  for (const [c, h, l] of todo) { if (seen.has(c)) continue; seen.add(c); res.push(await check(c, h, l)); await sleep(3000); }
   const food = res.filter((r) => r.ok && r.label !== 'Verzorging');
   const sum = `Samen: ${res.length} producten, ${res.filter((r) => r.ok).length} gevonden, ${food.filter((r) => r.ing).length}/${food.length} eten met ingrediënten, ${food.filter((r) => r.nut).length}/${food.length} met voedingswaarde, ${res.filter((r) => r.err).length} fouten.`;
   log(sum);

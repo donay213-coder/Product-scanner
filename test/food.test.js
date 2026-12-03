@@ -120,3 +120,26 @@ test('taxUrl: namen van keurmerken in het Nederlands', () => {
   assert.strictEqual(F.taxUrl('labels', ['en:organic', 'en:fairtrade']), 'https://world.openfoodfacts.org/api/v2/taxonomy?tagtype=labels&tags=en:organic,en:fairtrade&fields=name&lc=nl');
   assert.strictEqual(F.taxUrl('evil', ['x']), '');
 });
+
+test('ingredients: allergenen in HOOFDLETTERS (zoals op echte etiketten) ook vet, behalve als alles in hoofdletters staat', () => {
+  const r = F.ingredients({ ingredients_text_nl: 'Suiker, palmolie, HAZELNOTEN 13%, magere MELKPOEDER 6,6%, emulgatoren: lecithinen [SOJA], vanilline.' });
+  assert.deepStrictEqual(r.segs.filter((x) => x.b).map((x) => x.t), ['HAZELNOTEN', 'MELKPOEDER', 'SOJA']);
+  assert.strictEqual(r.segs.map((x) => x.t).join(''), r.text, 'tekst blijft precies gelijk');
+  assert.deepStrictEqual(F.ingredients({ ingredients_text_nl: 'water, EI, _tarwe_bloem' }).segs.filter((x) => x.b).map((x) => x.t), ['EI', 'tarwe']);
+  assert.ok(F.ingredients({ ingredients_text_nl: 'AQUA, GLYCERIN, CETEARYL ALCOHOL, Parfum' }).segs.every((x) => !x.b), 'alles in hoofdletters: niets vet');
+  assert.ok(F.ingredients({ ingredients_text_nl: 'suiker, kleurstof E150d' }).segs.every((x) => !x.b), 'E-nummer is geen allergeen');
+});
+
+test('describe: geen dubbele soorten (meervoud, of de ene soort zit in de andere)', () => {
+  assert.strictEqual(F.describe({ gen: 'Hazelnootpasta', origins: '', labels: [] }, { cats: ['Choco-hazelnootpastas', 'hazelnootpastas'], labels: ['Vegetarisch'] }), 'Hazelnootpasta. Vegetarisch.');
+  assert.strictEqual(F.describe({ gen: '', origins: '', labels: [] }, { cats: ['Chocoladehagelslag puur', 'chocoladehagelslag', 'Zoet broodbeleg'] }), 'Chocoladehagelslag puur, zoet broodbeleg.');
+  assert.strictEqual(F.describe({ gen: '', origins: '', labels: [] }, { cats: ["Cola's", 'frisdranken'] }), "Cola's, frisdranken.");
+});
+
+test('nutrition: portie als hoeveelheid, ook als Open Food Facts er Engelse woorden omheen zet', () => {
+  const n = (s) => F.nutrition({ serving_size: s, nutriments: { sugars_100g: 1, sugars_serving: 2 } }).serving;
+  assert.strictEqual(n('1 portion (330 ml)'), '330 ml');
+  assert.strictEqual(n('2 biscuits (25,5 g)'), '25,5 g');
+  assert.strictEqual(n('15g'), '15 g');
+  assert.strictEqual(n('1 slice'), '1 slice', 'geen hoeveelheid: laten zoals het is');
+});
