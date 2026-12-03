@@ -460,7 +460,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-e8b8c48";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-d528397";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1815,33 +1815,39 @@ function pickHit(hits, item) {
 //   zonder extra woorden ("Calvé Pindakaas" bij "calve pindakaas", niet "… met stukjes"), dan is dat het product.
 // - Zonder merk ("pindakaas") nooit zelf kiezen: een lijstje, één per soort, Nederlandse producten eerst.
 const ALIAS = [[['albert', 'heijn'], 'ah']];
+// Verpakking zegt niets over welk product het is ("Halfvolle melk PET 1L" = "Halfvolle melk 1 l"). Pot, fles, pak e.d. laat tokens() al weg.
+const PACK = new Set(M.tokens('pet petfles flesje pakje blikje zakje bus beker tube emmer kuipje literpak glas pouch'));
 function foodCandidates(hits, query) { return candidates(hits, query, (h) => h.code); }
 // Gedeelde regel voor "Wat zit erin?" en foto's: ok(h) zegt welke resultaten bruikbaar zijn (barcode, of foto).
 function candidates(hits, query, ok) {
   const none = { pick: null, choices: [] }, name = String(query || '');
   if (!Array.isArray(hits) || !name) return none;
   const size = M.parseSize(name);
-  const meaningful = (ts) => [...ts].filter((t) => !M.NOISE.has(t) && !/^\d+$/.test(t));
-  const qs = new Set(meaningful(M.tokens(M.stripSize(name))));
+  const meaningful = (ts) => [...ts].filter((t) => !M.NOISE.has(t) && !/^\d+$/.test(t) && !PACK.has(t));
+  // Merkwoorden als losse woorden, niet als stam: "Bio+" blijft "bio", "Calvé" wordt "calve"
+  const words = (x) => M.norm(x).split(/\s+/).filter((w) => w && !M.NOISE.has(w) && !/^\d+$/.test(w));
+  const qs = new Set(meaningful(M.tokens(M.stripSize(name)))), qAll = new Set([...qs, ...words(M.stripSize(name))]);
   if (!qs.size) return none;
-  const iv = [...qs].map(M.variantOf).filter(Boolean).sort().join(',');
+  const varsOf = (ts) => [...new Set([...ts].map(M.variantOf).filter(Boolean))].sort().join(',');
+  const iv = varsOf(qAll);
   // Elk merk apart ("Ferrero, Nutella" zijn er twee). Een merk is genoemd als de zoekvraag het hele merk bevat ("ah" dekt
   // "Albert Heijn"), of een merkwoord dat niet ook in de productnaam staat ("Jumbo pindakaas" als merk maakt "pindakaas" geen merk).
   // Zelf kiezen alleen bij een volledig genoemd merk: "ah pindakaas" is niet "AH Terra".
   const entries = (h) => (h.brands && h.brands.length ? h.brands : [h.brand || '']).map((b) => {
-    const e = new Set(meaningful(M.tokens(b)));
+    const e = new Set(words(b));
     for (const [ws, a] of ALIAS) if (ws.every((w) => e.has(w))) e.add(a);
     return e;
   }).filter((e) => e.size);
-  const covers = (t) => qs.has(t) || ALIAS.some(([ws, a]) => (ws.includes(t) && qs.has(a)) || (a === t && ws.every((w) => qs.has(w))));
+  const covers = (t) => qAll.has(t) || ALIAS.some(([ws, a]) => (ws.includes(t) && qAll.has(a)) || (a === t && ws.every((w) => qAll.has(w))));
   const info = (h) => {
-    const es = entries(h), bt = new Set(es.flatMap((e) => [...e])), nt = meaningful(M.tokens(M.stripSize(h.name || ''))), ns = new Set(nt), all = new Set([...bt, ...nt]);
-    const named = (e) => [...e].some((t) => qs.has(t)), full = es.some((e) => named(e) && [...e].every(covers));
-    const mention = full || es.some((e) => [...e].some((t) => qs.has(t) && !ns.has(t)));
+    const es = entries(h), bt = new Set([...es.flatMap((e) => [...e]), ...M.tokens((h.brands || [h.brand || '']).join(' '))]);
+    const nt = meaningful(M.tokens(M.stripSize(h.name || ''))), ns = new Set([...nt, ...words(M.stripSize(h.name || ''))]), all = new Set([...bt, ...nt]);
+    const named = (e) => [...e].some((t) => qAll.has(t)), full = es.some((e) => named(e) && [...e].every(covers));
+    const mention = full || es.some((e) => [...e].some((t) => qAll.has(t) && !ns.has(t)));
     // "Zero Sugar" is gewoon "Zero"; woorden die deel zijn van een zoekwoord ("pinda" in "pindakaas") zeggen niets extra.
     const extra = nt.filter((t) => !qs.has(t) && !bt.has(t) && ![...qs].some((q) => q.includes(t)) && !(qs.has('zero') && /^(sugar|suiker)$/.test(t)));
-    const sameVar = [...all].map(M.variantOf).filter(Boolean).sort().join(',') === iv;
-    return { h, all, mention, full, extra, sameVar, key: [...all].sort().join(' ') };
+    const sameVar = varsOf(all) === iv;
+    return { h, all, mention, full, extra, sameVar, key: [...new Set([...bt, ...nt])].filter((t) => !(qs.has('zero') && /^(sugar|suiker)$/.test(t))).sort().join(' ') };
   };
   // Varianten ("met stukjes", "zero") mogen in het keuzelijstje staan, maar worden nooit zelf gekozen.
   const fit = (hits.filter((h) => h && h.name && ok(h)).map(info)).filter((x) => {
@@ -1854,7 +1860,8 @@ function candidates(hits, query, ok) {
   if (pool.some((x) => x.h.nl)) pool = pool.filter((x) => x.h.nl);
   const seen = new Set(), choices = pool.filter((x) => !seen.has(x.key) && seen.add(x.key));
   const exact = branded.length ? choices.filter((x) => x.full && !x.extra.length && x.sameVar) : [];
-  return { pick: exact.length === 1 ? exact[0].h : null, choices: exact.length === 1 ? [] : choices.slice(0, 8).map((x) => x.h) };
+  // Meerdere "precies passende" zijn hetzelfde product (alleen een fabrikant erbij, of dubbel ingevoerd): neem de eerste.
+  return { pick: exact.length ? exact[0].h : null, choices: exact.length ? [] : choices.slice(0, 8).map((x) => x.h) };
 }
 // Alleen een foto-adres dat al in de resultaten staat.
 function pickImage(hits, item) {
