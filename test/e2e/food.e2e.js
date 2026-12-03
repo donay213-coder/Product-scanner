@@ -23,6 +23,7 @@ const PINDA = { count: 4, hits: [
   { code: '302', product_name: 'Pindakaas', brands: ['xx:calve'], quantity: '350 g', countries: NL },
   { code: '303', product_name: 'Pindakaas', brands: ['xx:calve'], quantity: '650 g', countries: NL },
   { code: '304', product_name: 'Pindakaas met stukjes', brands: ['xx:jumbo'], quantity: '600 g', countries: NL },
+  { code: '305', product_name: 'AH Smeuïge pindakaas', brands: ['xx:albert-heijn'], quantity: '350 g', countries: NL },
 ] };
 const BOOK = { 'ISBN:9780140328721': { title: 'Fantastic Mr. Fox', authors: [{ name: 'Roald Dahl' }], publishers: [{ name: 'Puffin' }], publish_date: '2007', number_of_pages: 96 } };
 const flags = { down: true, busy: true };
@@ -126,7 +127,8 @@ const out = () => mk('foodOut').innerHTML, txt = () => strip(out()).replace(/ /g
   mk('nameInput').value = 'pindakaas'; submit('nameForm'); await wait(400); await open(); s = txt();
   ok(/Welk product bedoel je\?/.test(s) && detailCalls().length === before, 'zonder merk: eerst kiezen, nog niets opgehaald: ' + s.slice(0, 200));
   const btns = [...out().matchAll(/data-fcode="(\d+)"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => [m[1], strip(m[2])]);
-  ok(JSON.stringify(btns.map((b) => b[0])) === '["301","302","304"]', 'één knop per soort (Calvé 650 g is dezelfde soort): ' + JSON.stringify(btns));
+  ok(JSON.stringify(btns.map((b) => b[0])) === '["301","302","304","305"]', 'één knop per soort (Calvé 650 g is dezelfde soort): ' + JSON.stringify(btns));
+  ok(btns.some(([c, l]) => c === '301' && /^G'woon Pindakaas/.test(l)) && btns.some(([c, l]) => c === '305' && /^AH Smeuïge pindakaas/.test(l) && !/Albert Heijn/.test(l)), "merk goed geschreven en niet dubbel (G'woon, AH): " + JSON.stringify(btns));
   ok(btns.some(([c, l]) => c === '304' && /Jumbo/.test(l) && /met stukjes/.test(l) && /600 g/.test(l)) && !/xx:/.test(out()), 'knoppen met merk, naam en grootte');
   click('foodOut', { fcode: '304' }); await wait(300); s = txt();
   ok(/Gekozen: Jumbo Pindakaas met stukjes 600 g/.test(s) && s.includes("pinda's 95%, zout") && /Ander product kiezen/.test(s), 'gekozen product met zijn eigen ingrediënten: ' + s.slice(0, 200));

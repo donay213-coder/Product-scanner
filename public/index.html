@@ -855,7 +855,7 @@ function foodSrc(d){
 let eTable=null;
 async function loadETable(){if(eTable)return eTable;try{eTable=await withTimeout(getJSON("enummers.json"),8000)}catch(e){}return eTable}
 // Naam zoals op de verpakking: merk (als dat niet al in de naam staat), naam en inhoud.
-const prodLabel=(brand,name,qty)=>{const b=String(brand||"").split(",")[0].trim(),n=String(name||"").trim(),k=x=>x.toLowerCase().replace(/[^\p{L}\d]/gu,"");return [b&&!k(n).includes(k(b))?b:"",n,String(qty||"").trim()].filter(Boolean).join(" ")};
+const prodLabel=(brand,name,qty)=>{const b=String(brand||"").split(",")[0].trim(),n=String(name||"").trim(),k=x=>x.toLowerCase().replace(/[^\p{L}\d]/gu,"");const dup=k(n).includes(k(b))||(k(b)==="albertheijn"&&/^ah\b/i.test(n));return [b&&!dup?b:"",n,String(qty||"").trim()].filter(Boolean).join(" ")};
 const offLabel=o=>o?prodLabel(o.brands,o.product_name_nl||o.product_name,o.quantity):"";
 async function foodDetail(src,code){
   let o=null;
@@ -904,7 +904,7 @@ function drawFood(d){
   if(f.via)out.push(`<p class="mut">Op naam gevonden als <b>${esc(f.via)}</b>. Controleer of dit hetzelfde product is.</p>`);
   if(f.chosen)out.push(`<p class="mut">Gekozen: <b>${esc(f.chosen)}</b> <button class="linkbtn" data-fback="1">Ander product kiezen</button></p>`);
   if(ing)out.push(`<h4>Ingrediënten${ing.lang==="nl"?"":` <span class="mut">(alleen in ${esc(LANG_NL[ing.lang]||"een andere taal")} bekend)</span>`}</h4><p class="ing">${ing.segs.map(x=>x.b?`<b>${esc(x.t)}</b>`:esc(x.t)).join("")}</p>`);
-  if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?esc(v).split(" / ").join(" /<br>"):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
+  if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?(nut.serving?esc(v).split(" / ").join(" /<br>"):esc(v)):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
   if(add.length)out.push(`<h4>E-nummers</h4><p>${add.map(k=>esc(Food.additiveLabel(k,eTable))).join(", ")}</p>`);
   if(palm)out.push(`<p>Palmolie: ${palm==="geen"?"geen":palm==="bevat"?"bevat palmolie":"mogelijk"}</p>`);
   if(!ing&&!nut&&!add.length)out.push(`<p class="mut">${esc(f.src[1])} heeft nog geen ingrediënten of voedingswaarden voor dit product.</p>${f.code?`<p><a href="https://${f.src[0]}/product/${esc(f.code)}" target="_blank" rel="noopener">Bekijk of vul aan op ${esc(f.src[1])} ↗</a></p>`:""}`);

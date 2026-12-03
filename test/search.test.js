@@ -237,3 +237,8 @@ test('foodCandidates: alleen zelf kiezen als het hele merk genoemd is (echte geg
   assert.strictEqual(S.foodCandidates(terra, 'ah terra pindakaas').pick.code, '11', 'wie Terra noemt, krijgt Terra');
   assert.strictEqual(S.foodCandidates([P('8', 'Ferrero, Nutella', 'Nutella', '400 g')], 'nutella').pick.code, '8', 'fabrikant ernaast mag');
 });
+
+test('parseOff: bekende Nederlandse merken goed geschreven', () => {
+  const r = S.parseOff({ hits: [{ code: '1', product_name: 'Pindakaas', brands: ['xx:g-woon'] }, { code: '2', product_name: 'Speculaas', brands: ['xx:1-de-beste'] }, { code: '3', product_name: 'Melk', brands: ['xx:ah'] }] });
+  assert.deepStrictEqual(r.map((x) => x.brand), ["G'woon", '1 de Beste', 'AH']);
+});
