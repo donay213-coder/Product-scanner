@@ -251,3 +251,15 @@ test('pickHit (foto\'s bij zoeken op naam): zelfde strenge regel als "Wat zit er
   assert.strictEqual(S.pickHit(hits, { name: 'AH Pindakaas naturel 600 g' }).code, '5', 'huismerk AH = Albert Heijn');
   assert.strictEqual(S.pickImage([{ name: 'Pindakaas', brand: 'Calvé', qty: '350 g', img: 'c' }], { name: 'Calvé pindakaas 350 g' }), 'c', 'foto zonder barcode telt bij pickImage');
 });
+
+test('pickHit met echte gevallen uit de wekelijkse controle: verpakkingswoorden, "Bio+" als merk, dubbele invoer', () => {
+  assert.strictEqual(S.pickHit([P('1', 'CAMPINA', 'Halfvolle melk PET', '1L')], { name: 'Campina Halfvolle melk 1 l' }).code, '1', '"PET" is de fles, geen ander product');
+  assert.strictEqual(S.pickHit([P('2', 'Calvé', 'Pindakaas', '650 g')], { name: 'Calvé Pindakaas pot 650 g' }).code, '2', '"pot" in de winkelnaam hoeft niet in de productnaam');
+  assert.strictEqual(S.pickHit([P('3', 'Calvé', 'Pindakaas pot 2-pack', '2 stuks')], { name: 'Calvé Pindakaas pot 650 g' }), null, 'tweepak is iets anders');
+  const cola = [P('4', 'Coca-Cola', 'Coca-Cola Zero Sugar', '1,5 l'), P('5', 'Coca Cola', 'Coca cola Zero', '1,5l'), P('6', 'The Coca Cola Company', 'Coca Cola Zero', '1.5L')];
+  assert.ok(['4', '5'].includes((S.pickHit(cola, { name: 'Coca-Cola Zero 1,5 liter' }) || {}).code), 'dezelfde cola meerdere keren in de database: gewoon kiezen');
+  const eggs = [P('7', 'Jumbo', 'Jumbo Biologisch Eieren S/M/L', '6 Stuks'), P('8', 'Bio', 'Bio+ Biologische eieren s/m/l', '10 stuks')];
+  assert.strictEqual(S.pickHit(eggs, { name: 'Bio+ Biologische eieren s/m/l 10 stuks' }).code, '8', '"Bio+" is het merk');
+  assert.strictEqual(S.pickHit(eggs, { name: 'Biologische eieren 10 stuks' }), null, 'zonder merk: geen foto');
+  assert.strictEqual(S.foodCandidates([P('9', 'Nutella', 'Nutella', '1000g'), P('10', 'Ferrero, Nutella', 'Nutella', '400 g')], 'nutella').pick.code, '9', 'zelfde product, alleen de fabrikant erbij: kiezen');
+});
