@@ -72,6 +72,21 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .d-fail strong,.d-fail .mk{color:var(--red)}.d-warn .mk{color:#b06000}.d-ok .mk{color:#038141}.mk{font-weight:800;display:inline-block;width:1.2em}
 #prefsSummary{margin-left:6px;font-weight:400}
 .pdesc{margin:6px 0 0;font-size:15px;line-height:1.45}
+.batchbtn{width:100%;margin-top:8px;justify-content:center;text-align:center}.batch .bhead,.hhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.hhead h2{margin:0}
+.hl{display:grid;gap:0}.hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 2px;min-height:56px;font-weight:400}
+.hrow strong{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow .sub{display:block;color:var(--mut);font-size:14px}
+.favline{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.favadd{min-height:44px;white-space:nowrap}
+.diff.down{color:var(--ok)}.diff.up{color:var(--red)}
+.favbtn{background:none;border:0;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}.favbtn[aria-pressed="true"]{color:#e0a800}
+.prodhead{display:flex;align-items:flex-start;gap:4px}.prodhead h3{flex:1}
+.chips.toggles button{min-height:44px}.chips.toggles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list li.restli{display:block;padding:0;border-bottom:0}.restli>details>summary{padding:12px 2px;min-height:44px;cursor:pointer;color:var(--mut)}
+.asub.else{margin-top:4px}
+.view.hit{outline:5px solid #1db954;outline-offset:-5px}.view.hit::after{content:"✓";position:absolute;inset:auto 12px 12px auto;background:#1db954;color:#fff;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;font-size:26px;font-weight:800}
+.tip{border-left:4px solid var(--ink)}.tip p{margin:6px 0 8px}
+.intro{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:end center;padding:16px}.intro[hidden]{display:none}
+.introcard{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;max-width:480px;width:100%;margin-bottom:env(safe-area-inset-bottom)}.introcard h2{margin:8px 0 6px}.introcard p{margin:0;line-height:1.5}
+.introdots{display:flex;gap:6px;margin-top:14px}.introdots span{width:8px;height:8px;border-radius:50%;background:var(--line)}.introdots span.on{background:var(--ink)}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
@@ -242,13 +257,22 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   <div class="scanrow">
     <button class="scanbtn" id="startBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg> Scan een product</button>
     <button id="stopBtn" hidden>Stoppen</button>
+    <button type="button" id="batchBtn" class="batchbtn">Achter elkaar scannen</button>
     <label class="photolink" for="photo">of kies een foto van de barcode</label>
     <input type="file" id="photo" accept="image/*" capture="environment" hidden>
   </div>
   <p class="msg err" id="err" hidden></p>
+  <div class="card batch" id="batchPanel" hidden>
+    <div class="bhead"><strong>Achter elkaar scannen</strong><span class="mut" id="batchCount" aria-live="polite">0 op je lijstje</span></div>
+    <p class="mut" style="margin:4px 0 8px">Elk product gaat meteen op het lijstje van de winkel waar het het goedkoopst is. Werkt de camera niet? Typ de barcode hierboven.</p>
+    <ul class="list" id="batchOut"></ul>
+    <div class="row" style="margin:8px 0 0"><button class="pri" type="button" id="batchStop">Klaar</button><button type="button" id="batchLists">Naar lijstjes</button></div>
+  </div>
 </section>
 <div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Nieuwe scan</button><button class="ghost sq" id="searchAgain" type="button" aria-label="Zoeken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 
+
+<div class="card tip" id="a2hs" hidden role="note"><strong>Tip: zet de app op je beginscherm</strong><p>Tik onderin Safari op <b>Deel</b> (het vierkantje met de pijl omhoog) en kies <b>Zet op beginscherm</b>. Dan opent de app schermvullend en sneller, en werkt hij ook zonder internet.</p><button type="button" id="a2hsOk">Oké</button></div>
 
 <section id="result" hidden>
   <div class="prodcard">
@@ -310,9 +334,14 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 </section>
 
 
+<section id="favWrap" hidden>
+  <h2>Vaste boodschappen</h2>
+  <div class="hl" id="favs"></div>
+</section>
+
 <section id="histWrap" hidden>
-  <h2>Eerder gescand</h2>
-  <div class="row hist" id="hist"></div>
+  <div class="hhead"><h2>Laatst bekeken</h2><button class="linkbtn" type="button" id="histClear">Wissen</button></div>
+  <div class="hl" id="hist"></div>
 </section>
 
 </div>
@@ -382,6 +411,13 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <p class="mut" id="prefsNote">Gegevens van Open Food Facts (ODbL), ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" als de gegevens dat duidelijk laten zien; ontbreken ze, dan staat er een vraagteken. Halal: "past" alleen met een halal-keurmerk volgens Open Food Facts; varkensvlees of alcohol in de ingrediënten geeft een waarschuwing, en zonder keurmerk staat er een vraagteken. Dit is geen medisch advies: controleer altijd de verpakking.</p>
   </details>
 </div>
+  <details class="card" id="myShopsBox">
+    <summary>Mijn winkels <span class="mut" id="myShopsSum" style="margin-left:6px"></span></summary>
+    <p class="mut">Kies de winkels waar je komt. "Goedkoopst" gaat dan over deze winkels; de rest staat ingeklapt. Niets gekozen = alle winkels.</p>
+    <div class="chips toggles" id="myShops"></div>
+    <button class="linkbtn" type="button" id="myShopsAll">Alle winkels</button>
+  </details>
+  <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound" style="width:22px;min-height:22px"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh" style="width:22px;min-height:22px"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
   <div class="card" id="diagCard" hidden>
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Werkt alles?</p>
@@ -450,6 +486,13 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <p class="mut">Versie <span id="appVersion">ontwikkelversie</span></p>
   </details>
 </section>
+<div class="intro" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="introcard">
+    <div id="introBody"></div>
+    <div class="introdots" id="introDots" aria-hidden="true"></div>
+    <div class="row" style="margin:14px 0 0;justify-content:space-between;align-items:center"><button type="button" class="linkbtn" id="introSkip">Overslaan</button><button type="button" class="pri" id="introNext">Volgende</button></div>
+  </div>
+</div>
 <nav class="tabbar" aria-label="Hoofdmenu">
   <button id="tabScan" aria-pressed="true"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg></span>Scannen</button>
   <button id="tabZoek" aria-pressed="false"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>Zoeken</button>
@@ -460,7 +503,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-d528397";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-52ed8eb";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1101,7 +1144,14 @@ const HOUSE = {
 };
 // Ketens waar eigen producten geen merknaam in de naam hebben ("Hagelslag melk" bij Lidl).
 const HOUSE_GENERIC = ['lidl', 'aldi'];
-const API = { CHAINS, chainInfo, badge, links, kindsOf, HOUSE, HOUSE_GENERIC, OTHER_SHOPS };
+// Mijn winkels: prijzen van de winkels waar je komt apart van de rest (volgorde blijft). Geen keuze = alle winkels.
+function splitMine(rows, mine) {
+  if (!mine || !mine.length) return { mine: rows, rest: [] };
+  const m = new Set(mine.map((x) => String(x).toLowerCase()));
+  const isMine = (r) => m.has(String(r.shop || '').toLowerCase());
+  return { mine: rows.filter(isMine), rest: rows.filter((r) => !isMine(r)) };
+}
+const API = { CHAINS, chainInfo, badge, links, kindsOf, HOUSE, HOUSE_GENERIC, OTHER_SHOPS, splitMine };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Shops = API;
 
 })();</script>
@@ -1501,6 +1551,37 @@ function highlight(segs, phrases, lang) {
 
 const API = { DETAIL_FIELDS, allergenTable, allergenWords, highlight, DESC_FIELDS, detailUrl, taxUrl, descInfo, describe, ingredients, nutrition, fmt, additives, additiveLabel, palmOil, enummers };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Food = API;
+
+})();</script>
+<script>(function(){
+'use strict';
+// "Laatst bekeken" en "Vaste boodschappen": kleine lijstjes op het apparaat, per product (barcode) of zoekvraag.
+// Elk item: { code?, q?, name, img?, price?, shop?, t } en bij vaste boodschappen ook p0 (prijs bij toevoegen).
+const keyOf = (e) => (e && e.code ? 'c:' + e.code : e && String(e.q || '').trim() ? 'q:' + String(e.q).trim().toLowerCase() : '');
+const keep = (fields) => Object.fromEntries(Object.entries(fields || {}).filter(([, v]) => v != null && v !== ''));
+
+function add(list, e, max = 12) {
+  const k = keyOf(e);
+  if (!k) return list || [];
+  const old = (list || []).find((x) => keyOf(x) === k) || {};
+  const item = { ...old, ...keep(e), t: e.t || Date.now() };
+  return [item, ...(list || []).filter((x) => keyOf(x) !== k)].slice(0, max);
+}
+function patch(list, key, fields) {
+  if (!(list || []).some((x) => keyOf(x) === key)) return list || [];
+  return list.map((x) => (keyOf(x) === key ? { ...x, ...keep(fields) } : x));
+}
+const has = (list, e) => (list || []).some((x) => keyOf(x) === keyOf(e));
+function toggleFav(favs, e, max = 50) {
+  if (has(favs, e)) return { favs: favs.filter((x) => keyOf(x) !== keyOf(e)), on: false };
+  const f = { ...keep(e), p0: e.price != null ? e.price : null, t: Date.now() };
+  return { favs: [f, ...(favs || [])].slice(0, max), on: true };
+}
+// Verschil tussen de laatst bekende prijs en de prijs bij toevoegen (negatief = goedkoper geworden)
+const change = (f) => (f && f.price != null && f.p0 != null ? Math.round((f.price - f.p0) * 100) / 100 : null);
+
+const API = { keyOf, add, patch, has, toggleFav, change };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Recent = API;
 
 })();</script>
 <script>(function(){
@@ -2532,6 +2613,7 @@ const eur=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).fo
 const money=(n,c)=>{try{return new Intl.NumberFormat("nl-NL",{style:"currency",currency:c||"EUR"}).format(n)}catch(e){return n.toFixed(2)+" "+(c||"")}};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let stream=null,scanning=false,zx=null,current=null,lastCode="",lastAt=0;
+let myShops=store.get("myShops",[]),favs=store.get("favs",[]),batch=null; // Mijn winkels, Vaste boodschappen, Achter elkaar scannen
 
 const BASESHOPS=SHOPS.map(s=>s[0]).filter(n=>n!=="Checkjebon");
 const TANK=["Shell","BP","Esso","TinQ","Tango","Texaco","TotalEnergies","Q8","Argos","Avia"];
@@ -2600,8 +2682,20 @@ function onCode(code){
   code=String(code).replace(/\D/g,"");
   const now=Date.now();if(!code||(code===lastCode&&now-lastAt<4000))return;
   lastCode=code;lastAt=now;
-  try{navigator.vibrate?.(80)}catch(e){}
+  scanFeedback();
+  if(batch){batchAdd(code);return} // achter elkaar scannen: camera blijft aan
   stopCam();lookup(code);
+}
+/* ---------- Merkbaar scannen: geluidje en groene flits (een iPhone trilt niet vanuit een website) ---------- */
+let actx=null;
+function unlockAudio(){try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;actx=actx||new A();if(actx.state==="suspended")actx.resume()}catch(e){}} // moet bij een tik gebeuren
+function beep(){
+  if(!store.get("scanSound",true)||!actx)return;
+  try{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.type="sine";o.frequency.value=1150;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.12,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);o.start(t);o.stop(t+0.15)}catch(e){}
+}
+function scanFeedback(){
+  beep();try{navigator.vibrate?.(80)}catch(e){}
+  const v=$("view");if(v&&v.classList){v.classList.add("hit");setTimeout(()=>v.classList.remove("hit"),500)}
 }
 async function scanPhoto(file){
   showErr("");
@@ -2782,6 +2876,7 @@ async function lookup(code,q){
   if(!q&&!/^\d{6,14}$/.test(code)){showErr("Dat lijkt geen geldige barcode.");return}
   if(code&&!q&&names[code])q=names[code];
   showErr("");$("eanInput").value=code;$("result").hidden=false;
+  if(batch)stopBatch();
   if(stream)stopCam();$("scanBox").hidden=true;$("backBar").hidden=false;$("nameForm").hidden=true;$("fixName").hidden=true;
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
   $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("others").innerHTML="";$("house").innerHTML="";
@@ -2790,8 +2885,8 @@ async function lookup(code,q){
   try{d=await fetchData(code,q)}catch(e){showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
   if(code&&names[code]&&!(d.product&&d.product.name))d.product={...(d.product||{}),name:names[code],brand:"",qty:"",img:"",nutri:"",nova:"",eco:""};
   current={code,data:d};
-  if(code)addHistory({code,name:d.product?.name||code});
-  render();
+  addHistory({code,q:code?"":(q||""),name:d.product?.name?prodLabel(d.product.brand,d.product.name,d.product.qty):(q||code)});
+  render();maybeA2HS();
 }
 
 function collectPrices(){
@@ -3023,10 +3118,24 @@ function gradesHTML(p){
 }
 const PLUSSVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="pointer-events:none"><path d="M12 5v14M5 12h14"/></svg>';
 // Productkaart: foto (of leeg vakje) met daarop de goedkoopste winkel en prijs.
+// Goedkoopste: bij jouw winkels als je die gekozen hebt (en daar een prijs is), anders overal
+function pickBest(list){
+  const eurs=list.filter(x=>x.cur==="EUR"),split=typeof Shops!=="undefined"&&Shops.splitMine?Shops.splitMine(list,myShops):{mine:list,rest:[]};
+  const mineE=split.mine.filter(x=>x.cur==="EUR"),useMine=myShops.length>0&&mineE.length>0;
+  return {eurs,split,mineE,useMine,best:useMine?mineE[0]:eurs[0]};
+}
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
-  const best=collectPrices().filter(x=>x.cur==="EUR")[0],pic=picTag(p.img||d.photo);
-  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><h3>${esc(title)}</h3><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+  const best=pickBest(collectPrices()).best,pic=picTag(p.img||d.photo);
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+}
+// Ster: bewaren als vaste boodschap (alleen bij een echt product of een zoekopdracht)
+const STAR='<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>';
+const curKey=()=>({code:current.code,q:current.code?"":current.data.query});
+function favBtn(d,p){
+  if(typeof Recent==="undefined"||!(p.name||(d.query&&!current.code)))return "";
+  const on=Recent.has(favs,curKey());
+  return `<button type="button" class="favbtn" data-fav="1" aria-pressed="${on}" aria-label="${on?"Uit Vaste boodschappen halen":"Bewaren bij Vaste boodschappen"}"><svg width="26" height="26" viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${STAR}</svg></button>`;
 }
 function render(){
   const d=current.data,p=d.product||{};
@@ -3035,16 +3144,24 @@ function render(){
   {const ok=!!foodSrc(d);$("foodBox").hidden=!ok;$("foodBox").open=ok&&!!d.foodOpen;if(ok&&d.foodOpen&&d.food)drawFood(d);else if(!d.foodOpen)$("foodOut").innerHTML=""}
   $("nameInput").value=d.query&&d.query!==current.code?d.query:"";
   $("grades").innerHTML=p.nonfood?"":gradesHTML(d.product);
-  const list=collectPrices(),eurs=list.filter(x=>x.cur==="EUR"),best=eurs[0];
-  const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",eurs.length>1?`tot ${eur(eurs[eurs.length-1].price-best.price)} goedkoper dan elders`:""].filter(Boolean).join(" · ");
-  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">Hier het goedkoopst</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}<button class="abtn" data-add="0">${PLUSSVG} Op lijstje ${esc(best.shop)}</button></div>`:"";
+  const list=collectPrices();
+  // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
+  const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
+  current.best=best;
+  const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
+  const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",myShops.length&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
+  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op lijstje ${esc(best.shop)}</button></div>`:"";
   current.rows=list;
   const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
-  $("prices").innerHTML=list.length?list.map((x,i)=>{
+  // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
+  const priceRow=(x,i)=>{
     const dd=best&&x.cur==="EUR"?x.price-best.price:null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
     const sub=[x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
-    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":""}">${dd===0?"laagste":"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`}).join("")
+    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
+  $("prices").innerHTML=list.length?(myShops.length&&split.rest.length&&split.mine.length
+    ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
+    :list.map(priceRow).join(""))
     :nOthers(d.others)?`<li><div class="mut">Geen prijs voor precies dit product. Hieronder staan andere groottes en varianten.</div></li>`
     :`<li><div class="mut">Nog geen prijzen gevonden. Probeer hierboven de productnaam te typen, zoek via de links hieronder, of voeg zelf een prijs toe.</div></li>`;
   $("pricesNote").textContent=sourceNote(d.sources||{});
@@ -3062,6 +3179,9 @@ function render(){
    $("otherTop").innerHTML=chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
   $("otherCard").hidden=!(L&&L.others&&(p.nonfood||!list.length));$("promoCard").hidden=!!p.nonfood;
   renderAllergens();renderPrefBadge();renderAlt();renderOldWrap();
+  // Laatst bekeken en Vaste boodschappen bijwerken met de prijs van nu (bij jouw winkels)
+  if(typeof Recent!=="undefined"){const k=Recent.keyOf(curKey()),snap={price:best?best.price:null,shop:best?best.shop:"",img:p.img||d.photo||""};
+    store.set("hist",Recent.patch(store.get("hist",[]),k,snap));favs=Recent.patch(favs,k,snap);store.set("favs",favs);drawHistory();drawFavs()}
 }
 
 /* ---------- Eigen prijzen & geschiedenis ---------- */
@@ -3081,14 +3201,101 @@ $("prices").addEventListener("click",e=>{
   const id=e.target.dataset?.del;if(!id)return;
   const k=mineKey();store.set(k,store.get(k,[]).filter(x=>x.id!==id));render();
 });
-function addHistory(c){
-  const h=store.get("hist",[]).filter(x=>x.code!==c.code);h.unshift({code:c.code,name:c.name||c.code});store.set("hist",h.slice(0,12));drawHistory();
-}
+/* ---------- Laatst bekeken (scans én zoekopdrachten, met prijs) ---------- */
+function addHistory(c){if(typeof Recent==="undefined")return;store.set("hist",Recent.add(store.get("hist",[]),c));drawHistory()}
+const keyOf=x=>typeof Recent!=="undefined"?Recent.keyOf(x):"c:"+x.code;
+const priceSub=x=>x.price!=null?`${eur(x.price)}${x.shop?" · "+esc(x.shop):""}`:"";
 function drawHistory(){
   const h=store.get("hist",[]);$("histWrap").hidden=!h.length;
-  $("hist").innerHTML=h.map(x=>`<button data-code="${esc(x.code)}">${esc(x.name.length>28?x.name.slice(0,27)+"…":x.name)}</button>`).join("");
+  $("hist").innerHTML=h.map(x=>`<button type="button" class="hrow" data-hk="${esc(keyOf(x))}">${thumb(x.img,"")}<span><strong>${esc(x.name||x.q||x.code)}</strong><span class="sub">${priceSub(x)||(x.q?"gezocht op naam":"EAN "+esc(x.code))}</span></span></button>`).join("");
 }
-$("hist").addEventListener("click",e=>{const c=e.target.closest("button")?.dataset.code;if(c)lookup(c)});
+$("hist").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-hk]"))||e.target,k=(t.dataset||{}).hk;if(!k)return;const x=store.get("hist",[]).find(y=>keyOf(y)===k);if(x)lookup(x.code||"",x.code?undefined:x.q)});
+$("histClear").addEventListener("click",()=>{store.set("hist",[]);drawHistory()});
+/* ---------- Vaste boodschappen ---------- */
+function drawFavs(){
+  $("favWrap").hidden=!favs.length;
+  $("favs").innerHTML=favs.map(f=>{const k=keyOf(f),ch=typeof Recent!=="undefined"?Recent.change(f):null;
+    return `<div class="favline"><button type="button" class="hrow" data-fopen="${esc(k)}">${thumb(f.img,"")}<span><strong>${esc(f.name)}</strong><span class="sub">${priceSub(f)||"prijs nog onbekend"}${ch?` <span class="diff ${ch<0?"down":"up"}">${ch<0?"▼":"▲"} ${eur(Math.abs(ch))} sinds toevoegen</span>`:""}</span></span></button><button type="button" class="favadd" data-fadd="${esc(k)}" aria-label="Op lijstje ${esc(f.shop||listShop||"")}">${PLUSSVG} Lijstje</button></div>`}).join("");
+}
+$("favs").addEventListener("click",e=>{
+  const t=(e.target.closest&&e.target.closest("[data-fadd],[data-fopen]"))||e.target,ds=t.dataset||{},k=ds.fadd||ds.fopen;if(!k)return;
+  const f=favs.find(x=>keyOf(x)===k);if(!f)return;
+  if(ds.fadd){const shop=f.shop||listShop||BASESHOPS[0];addSimple(shop,{ean:f.code||"",name:f.name,price:f.price??null,q:f.q||"",img:f.img||""});toast(`Op lijstje ${shop}`);return}
+  lookup(f.code||"",f.code?undefined:f.q);
+});
+$("prod").addEventListener("click",e=>{
+  const t=(e.target.closest&&e.target.closest("[data-fav]"))||e.target;if(!(t.dataset||{}).fav||!current||typeof Recent==="undefined")return;
+  const d=current.data,p=d.product||{},b=current.best;
+  const r=Recent.toggleFav(favs,{...curKey(),name:p.name?prodLabel(p.brand,p.name,p.qty):(d.query||current.code),img:p.img||d.photo||"",price:b?b.price:null,shop:b?b.shop:""});
+  favs=r.favs;store.set("favs",favs);renderProd();drawFavs();toast(r.on?"Bewaard bij Vaste boodschappen":"Uit Vaste boodschappen gehaald");
+});
+// Op een lijstje zetten zonder geopend product (vaste boodschap, achter elkaar scannen); zelfde product = aantal +1
+function addSimple(shop,{ean="",name,price=null,q="",img="",pm=null,mq=null}){
+  const arr=lists[shop]=lists[shop]||[];
+  const ex=arr.find(x=>(ean&&x.ean===ean)||(!ean&&!x.ean&&x.name.toLowerCase()===String(name).toLowerCase()));
+  if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(pm)ex.pm=pm;if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;if(HAS_MATCH&&price!=null)ex.ph=Match.recordPrice(ex.ph,Date.now(),price)}
+  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
+  saveLists();renderLists();
+}
+/* ---------- Mijn winkels ---------- */
+const SUPERS=(()=>{const seen=new Set(),out=[];for(const n of [...BASESHOPS,...(typeof Shops!=="undefined"?Object.values(Shops.CHAINS).map(c=>c.name):[])]){const k=n.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(n)}}return out})();
+function renderMyShops(){
+  const on=new Set(myShops.map(x=>x.toLowerCase())),all=[...SUPERS,...customShops.filter(n=>!SUPERS.some(x=>x.toLowerCase()===n.toLowerCase()))];
+  $("myShops").innerHTML=all.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${on.has(n.toLowerCase())}">${esc(n)}</button>`).join("");
+  $("myShopsSum").textContent=myShops.length?`${myShops.length} winkel${myShops.length>1?"s":""}`:"alle winkels";
+}
+const myShopsChanged=()=>{store.set("myShops",myShops);renderMyShops();if(current&&!$("result").hidden)render()};
+$("myShops").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-shop]"))||e.target,n=(t.dataset||{}).shop;if(!n)return;
+  const i=myShops.findIndex(x=>x.toLowerCase()===n.toLowerCase());if(i>=0)myShops.splice(i,1);else myShops.push(n);myShopsChanged()});
+$("myShopsAll").addEventListener("click",()=>{myShops=[];myShopsChanged()});
+/* ---------- Achter elkaar scannen: elk product meteen op het lijstje van de goedkoopste (van jouw) winkel(s) ---------- */
+function startBatch(){unlockAudio();batch={n:0,items:[]};$("batchPanel").hidden=false;drawBatch();if(!stream)startCam()}
+function stopBatch(){batch=null;$("batchPanel").hidden=true;if(stream)stopCam()}
+function drawBatch(){
+  if(!batch)return;$("batchCount").textContent=`${batch.n} op je lijstje`;
+  $("batchOut").innerHTML=batch.items.map(r=>r.state==="ok"?`<li><div><strong>${esc(r.name)}</strong><div class="sub">Op lijstje ${esc(r.shop)}${r.price!=null?" · "+eur(r.price):""}</div></div></li>`
+    :`<li><div class="mut">EAN ${esc(r.code)}: ${r.state==="busy"?"bezig…":r.state==="fail"?"opzoeken mislukt, niet toegevoegd":"niet gevonden, niet toegevoegd"}</div></li>`).join("");
+}
+async function batchAdd(code){
+  const b=batch;if(!b)return;const r={code,state:"busy"};b.items.unshift(r);drawBatch();
+  let d;try{d=await fetchData(code,names[code]||undefined)}catch(e){r.state="fail";if(batch===b)drawBatch();return}
+  const p=d.product||{};
+  const eurs=[...(d.prices||[]),...store.get("mine:"+code,[]).map(m=>({...m,cur:"EUR"}))].filter(x=>x.cur==="EUR"&&x.price>0).sort((a,c)=>a.price-c.price);
+  if(!p.name&&!names[code]&&!eurs.length){r.state="unknown";if(batch===b)drawBatch();return}
+  const sp=typeof Shops!=="undefined"&&Shops.splitMine?Shops.splitMine(eurs,myShops):{mine:eurs},pick=(myShops.length&&sp.mine[0])||eurs[0]||null;
+  const shop=pick?pick.shop:(listShop||BASESHOPS[0]),name=p.name?prodLabel(p.brand,p.name,p.qty):(names[code]||"EAN "+code);
+  const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
+  addSimple(shop,{ean:code,name,price:pick?pick.price:null,img:p.img||"",pm,mq:p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null});
+  Object.assign(r,{state:"ok",name,shop,price:pick?pick.price:null});b.n++;if(batch===b)drawBatch();
+}
+$("batchBtn").addEventListener("click",startBatch);
+$("batchStop").addEventListener("click",stopBatch);
+$("batchLists").addEventListener("click",()=>{stopBatch();showTab("list")});
+/* ---------- Tip: zet de app op je beginscherm (iPhone-Safari vraagt dat niet zelf) ---------- */
+function maybeA2HS(){
+  const ua=navigator.userAgent||"",ios=/iphone|ipod/i.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
+  const standalone=navigator.standalone===true||!!(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+  if(ios&&!standalone&&!store.get("a2hsDone",false))$("a2hs").hidden=false;
+}
+$("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsDone",true)});
+/* ---------- Korte uitleg de eerste keer ---------- */
+const INTRO=[
+  {t:"Scan een product",x:"Richt de camera op de streepjescode, of typ de naam. Je ziet meteen waar het het goedkoopst is."},
+  {t:"Vergelijk de winkels",x:"Alle supermarkten op een rij, van goedkoop naar duur. Kies bij Meer jouw winkels, dan gaat \u201cgoedkoopst\u201d over de winkels waar je komt."},
+  {t:"Zet het op je lijstje",x:"Met één tik op het lijstje van de goedkoopste winkel. Thuis de kast langs? Gebruik \u201cAchter elkaar scannen\u201d."}];
+let introI=0;
+function showIntro(i){
+  introI=i;const st=INTRO[i];
+  $("introBody").innerHTML=`<p class="mut" style="margin:0">Stap ${i+1} van ${INTRO.length}</p><h2 id="introTitle">${esc(st.t)}</h2><p>${esc(st.x)}</p>`;
+  $("introDots").innerHTML=INTRO.map((_,j)=>`<span class="${j===i?"on":""}"></span>`).join("");
+  $("introNext").textContent=i===INTRO.length-1?"Beginnen":"Volgende";$("intro").hidden=false;try{$("introNext").focus()}catch(e){}
+}
+function closeIntro(){$("intro").hidden=true;store.set("introDone",true)}
+$("introNext").addEventListener("click",()=>{if(introI<INTRO.length-1)showIntro(introI+1);else closeIntro()});
+$("introSkip").addEventListener("click",closeIntro);
+$("introAgain").addEventListener("click",()=>showIntro(0));
+$("scanSound").checked=store.get("scanSound",true);
+$("scanSound").addEventListener("change",()=>{store.set("scanSound",$("scanSound").checked);if($("scanSound").checked){unlockAudio();beep()}});
 
 /* ---------- Voorkeuren en gezondere alternatieven ---------- */
 const HEALTH=typeof Health!=="undefined"&&typeof Match!=="undefined";
@@ -4024,7 +4231,7 @@ async function showOrder(){
 $("orderBtn").addEventListener("click",showOrder);
 
 $("shop").addEventListener("change",()=>{const n=$("shop").value==="__new";$("newShop").hidden=!n;if(n)$("newShop").focus()});
-$("startBtn").addEventListener("click",startCam);
+$("startBtn").addEventListener("click",()=>{unlockAudio();startCam()});
 function newScan(focus){$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;$("eanInput").value="";$("searchOut").innerHTML="";toTop();if(focus)$("eanInput").focus()}
 $("newScan").addEventListener("click",()=>newScan(false));
 $("searchAgain").addEventListener("click",()=>newScan(true));
@@ -4033,6 +4240,7 @@ $("stopBtn").addEventListener("click",stopCam);
 $("photo").addEventListener("change",e=>{const f=e.target.files[0];if(f)scanPhoto(f);e.target.value=""});
 $("eanForm").addEventListener("submit",e=>{
   e.preventDefault();const q=$("eanInput").value.trim();if(!q)return;
+  if(batch&&/^\d{6,14}$/.test(q)){$("eanInput").value="";scanFeedback();batchAdd(q);return} // achter elkaar: getypte barcode ook op het lijstje
   if(/^\d+$/.test(q)){clearSearch();lookup(q);return}
   if(!SEARCH){lookup("",q);return}
   fullSearch(q);
@@ -4049,7 +4257,8 @@ $("nameForm").addEventListener("submit",e=>{
   if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code]);return}
   lookup("",q);
 });
-drawHistory();
+drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;$("intro").hidden=true;$("batchPanel").hidden=true;
+if(!store.get("introDone",false)&&!store.get("hist",[]).length&&!Object.keys(store.get("lists",{})).length&&!localStorage.getItem("prefs")&&!(location.hash||"").length)showIntro(0);
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 </script>
