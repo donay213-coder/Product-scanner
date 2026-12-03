@@ -242,3 +242,12 @@ test('parseOff: bekende Nederlandse merken goed geschreven', () => {
   const r = S.parseOff({ hits: [{ code: '1', product_name: 'Pindakaas', brands: ['xx:g-woon'] }, { code: '2', product_name: 'Speculaas', brands: ['xx:1-de-beste'] }, { code: '3', product_name: 'Melk', brands: ['xx:ah'] }] });
   assert.deepStrictEqual(r.map((x) => x.brand), ["G'woon", '1 de Beste', 'AH']);
 });
+
+test('pickHit (foto\'s bij zoeken op naam): zelfde strenge regel als "Wat zit erin?", liever geen foto dan een verkeerde', () => {
+  const hits = [P('1', "G'woon", 'Pindakaas', '350 g'), P('2', 'Calvé', 'Pindakaas', '350 g'), P('5', 'Albert Heijn', 'AH Pindakaas naturel', '600 g'), P('7', 'Jumbo', 'Hagelslag melk', '400 g')];
+  assert.strictEqual(S.pickHit(hits, { name: 'Pindakaas 350 g' }), null, 'zonder merk: geen foto van een willekeurig merk');
+  assert.strictEqual(S.pickHit(hits, { name: 'Hagelslag melk', size: '400 g' }), null, 'merkloze winkelnaam (Lidl): niet de Jumbo-foto');
+  assert.strictEqual(S.pickHit(hits, { name: 'Calvé pindakaas', size: '350 g' }).code, '2');
+  assert.strictEqual(S.pickHit(hits, { name: 'AH Pindakaas naturel 600 g' }).code, '5', 'huismerk AH = Albert Heijn');
+  assert.strictEqual(S.pickImage([{ name: 'Pindakaas', brand: 'Calvé', qty: '350 g', img: 'c' }], { name: 'Calvé pindakaas 350 g' }), 'c', 'foto zonder barcode telt bij pickImage');
+});

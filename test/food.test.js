@@ -143,3 +143,37 @@ test('nutrition: portie als hoeveelheid, ook als Open Food Facts er Engelse woor
   assert.strictEqual(n('15g'), '15 g');
   assert.strictEqual(n('1 slice'), '1 slice', 'geen hoeveelheid: laten zoals het is');
 });
+
+test('allergenTable: woorden per allergeen en taal uit de taxonomie van Open Food Facts, plus Nederlandse aanvulling', () => {
+  const txt = ['en: milk, lactose, butter', 'nl: melk, boter, room', 'de: Milch', 'it: latte', '',
+    'en: fish, cod', 'nl: vis', '', 'en: orange', '', 'en: sesame seeds, sesame', 'nl: sesam'].join('\n');
+  const t = F.allergenTable(txt, ['en:milk', 'en:fish', 'en:sesame-seeds']);
+  assert.deepStrictEqual(t['en:milk'].en, ['milk', 'lactose', 'butter']);
+  assert.deepStrictEqual(t['en:milk'].de, ['milch']);
+  assert.strictEqual(t['en:milk'].it, undefined, 'alleen nl, en, de, fr');
+  assert.ok(t['en:milk'].nl.includes('melk') && t['en:milk'].nl.includes('weipoeder'), 'aanvulling: wei ontbreekt bij Open Food Facts');
+  assert.ok(t['en:fish'].nl.includes('zalm') && t['en:fish'].nl.includes('vis'));
+  assert.deepStrictEqual(Object.keys(t).sort(), ['en:fish', 'en:milk', 'en:sesame-seeds'], 'alleen gevraagde allergenen');
+});
+
+test('allergenWords: woorden voor jouw allergenen in de taal van de ingrediënten', () => {
+  const T = { 'en:milk': { nl: ['melk', 'boter'], en: ['milk'] }, 'en:soybeans': { nl: ['soja'], en: ['soy'] } };
+  assert.deepStrictEqual(F.allergenWords(T, ['en:milk', 'en:soybeans'], 'nl'), ['melk', 'boter', 'soja']);
+  assert.deepStrictEqual(F.allergenWords(T, ['en:milk'], 'en'), ['milk']);
+  assert.deepStrictEqual(F.allergenWords(T, ['en:milk'], 'it'), [], 'taal zonder lijst: niets markeren');
+  assert.deepStrictEqual(F.allergenWords(null, ['en:milk'], 'nl'), []);
+});
+
+test('highlight: hele woorden en Nederlandse samenstellingen, geen valse meldingen (cacaoboter, kokosmelk, pindakaas, melkzuur)', () => {
+  const segs = F.ingredients({ ingredients_text_nl: 'suiker, cacaoboter, volle melkpoeder, magere melk, kokosmelk, pindakaas, sojalecithine, melkzuur, weipoeder, ROOM, nootmuskaat, _noten_' }).segs;
+  const h = F.highlight(segs, ['melk', 'boter', 'room', 'kaas', 'wei', 'soja', 'noten', 'noot'], 'nl');
+  assert.deepStrictEqual(h.filter((x) => x.a).map((x) => x.t), ['melkpoeder', 'melk', 'sojalecithine', 'weipoeder', 'ROOM', 'noten']);
+  assert.strictEqual(h.map((x) => x.t).join(''), segs.map((x) => x.t).join(''), 'tekst blijft gelijk');
+  assert.ok(h.find((x) => x.t === 'ROOM').b && h.find((x) => x.t === 'noten').b, 'vet blijft vet');
+  assert.deepStrictEqual(F.highlight(segs, [], 'nl'), segs, 'geen allergenen: niets veranderd');
+});
+
+test('highlight: Engels, met uitzonderingen als cocoa butter en coconut milk', () => {
+  const segs = F.ingredients({ ingredients_text_en: 'sugar, cocoa butter, whole milk powder, coconut milk, peanut butter, butter' }).segs;
+  assert.deepStrictEqual(F.highlight(segs, ['milk', 'butter', 'milk powder'], 'en').filter((x) => x.a).map((x) => x.t), ['milk powder', 'butter']);
+});

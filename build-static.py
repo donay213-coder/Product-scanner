@@ -15,7 +15,7 @@ html = html[:i] + f'<script>window.STANDALONE=true;window.APP_VERSION="{ver}";{c
 out = os.path.join(root, 'dist')
 shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
 open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
-for f in ('manifest.webmanifest', 'icon.svg', 'sw.js', 'enummers.json'):
+for f in ('manifest.webmanifest', 'icon.svg', 'sw.js', 'enummers.json', 'allergenen.json'):
     shutil.copy(os.path.join(root, 'public', f), out)
 shutil.copytree(os.path.join(root, 'public', 'icons'), os.path.join(out, 'icons'))
 print('dist/ klaar, versie', ver, sorted(os.listdir(out)))

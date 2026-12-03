@@ -17,8 +17,8 @@ jobs:
   testen-en-publiceren:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Unit-tests
@@ -33,7 +33,7 @@ jobs:
       - name: Publiceren (alleen als de app veranderd is)
         run: |
           cp -r dist/* .
-          git add index.html sw.js manifest.webmanifest icon.svg icons enummers.json
+          git add index.html sw.js manifest.webmanifest icon.svg icons enummers.json allergenen.json
           if git diff --cached --quiet; then echo "App ongewijzigd, niets te publiceren"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

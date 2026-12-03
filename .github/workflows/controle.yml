@@ -1,17 +1,25 @@
 name: Controle met echte producten
-# Handmatig starten: haalt echte producten op bij Open Food Facts zoals de app doet en toont het resultaat.
+# Elke maandagochtend (en handmatig): echte producten, foto's en prijzen ophalen zoals de app doet.
+# Mislukt deze controle, dan stuurt GitHub een melding: dan werkt iets in de app niet meer met de echte gegevens.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
 permissions:
   contents: read
 jobs:
   controle:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Wat zit erin? met echte producten
         run: node tools/livecheck/food.js
+      - name: Prijzen, zoeken en foto's met echte gegevens
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/livecheck/prices.js
