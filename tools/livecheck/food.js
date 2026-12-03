@@ -55,12 +55,12 @@ async function check(code, host, label) {
   log('## Controle "Wat zit erin?" met echte producten'); log('');
   const todo = [['3017620422003', 'world.openfoodfacts.org', 'Vaste barcode'], ['5449000000996', 'world.openfoodfacts.org', 'Vaste barcode']];
   // Zoeken op naam zoals de app (zoekdienst van Open Food Facts), met de controle die de app op de gevonden naam doet
-  for (const q of ['hagelslag puur', 'pindakaas', 'halfvolle melk', 'cola zero 33 cl']) {
+  for (const q of ['calvé pindakaas', 'ah pindakaas', 'pindakaas', 'jumbo halfvolle melk', 'hagelslag puur', 'de ruijter hagelslag puur']) {
     let items = null, src = '';
     for (const u of Search.offUrls(q)) { try { items = Search.parseOff(await get(u.url)); src = u.src; if (items && items.length) break; } catch (e) { log(`Zoeken "${q}" via ${u.src}: ${e.message}`); } await sleep(1500); }
-    const hit = items && Search.pickHit(items, { name: q });
-    log(`Zoeken op naam "${q}" (${src || 'geen antwoord'}): ${items ? items.length : 0} resultaten; de app zou kiezen: ${hit ? `${hit.brand || ''} ${hit.name} ${hit.qty || ''} (${hit.code})` : '(niets, toont dan "nog geen gegevens")'}`);
-    (items || []).filter((x) => x.code).slice(0, 2).forEach((x) => todo.push([x.code, 'world.openfoodfacts.org', `Gevonden bij "${q}"`]));
+    const c = Search.foodCandidates(items || [], q), lab = (h) => `${h.brand ? h.brand + ' · ' : ''}${h.name} · ${h.qty || '?'} (${h.code})`;
+    log(`Zoeken op naam "${q}" (${src || 'geen antwoord'}): ${items ? items.length : 0} resultaten → ${c.pick ? 'de app toont meteen: ' + lab(c.pick) : c.choices.length ? `de app laat kiezen uit ${c.choices.length}: ` + c.choices.map(lab).join(' | ') : 'de app zegt dat er niets precies past'}`);
+    if (c.pick) todo.push([c.pick.code, 'world.openfoodfacts.org', `Gekozen bij "${q}"`]);
     await sleep(6500); // zoekdienst: rustig aan
   }
   log('');

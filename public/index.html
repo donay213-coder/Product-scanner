@@ -72,7 +72,7 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .d-fail strong,.d-fail .mk{color:var(--red)}.d-warn .mk{color:#b06000}.d-ok .mk{color:#038141}.mk{font-weight:800;display:inline-block;width:1.2em}
 #prefsSummary{margin-left:6px;font-weight:400}
 .pdesc{margin:6px 0 0;font-size:15px;line-height:1.45}
-.food h4{margin:12px 0 4px;font-size:15px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
+.food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .alg{margin-top:10px;font-size:15px}.alg .hit{color:var(--red);font-weight:800}
 .linkbtn{background:none;border:0;padding:0 4px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;color:inherit;font:inherit;cursor:pointer}
@@ -854,32 +854,55 @@ function foodSrc(d){
 }
 let eTable=null;
 async function loadETable(){if(eTable)return eTable;try{eTable=await withTimeout(getJSON("enummers.json"),8000)}catch(e){}return eTable}
+// Naam zoals op de verpakking: merk (als dat niet al in de naam staat), naam en inhoud.
+const prodLabel=(brand,name,qty)=>{const b=String(brand||"").split(",")[0].trim(),n=String(name||"").trim(),k=x=>x.toLowerCase().replace(/[^\p{L}\d]/gu,"");return [b&&!k(n).includes(k(b))?b:"",n,String(qty||"").trim()].filter(Boolean).join(" ")};
+const offLabel=o=>o?prodLabel(o.brands,o.product_name_nl||o.product_name,o.quantity):"";
+async function foodDetail(src,code){
+  let o=null;
+  try{const j=await withTimeout(getJSON(Food.detailUrl(src[0],code)),10000);o=j&&j.status===1?j.product:null}
+  catch(e){if(!e||e.message!=="404")throw e}
+  if(o&&Food.additives(o).length)await loadETable();
+  return o;
+}
+// Barcode: precies dat product. Op naam: alleen als het merk genoemd is en er precies één soort past; anders laten kiezen.
 async function loadFood(d){
   const src=foodSrc(d);if(!src||d.food||d.foodBusy)return;
   d.foodBusy=true;d.foodErr=false;$("foodOut").innerHTML=`<p class="mut">Even ophalen…</p>`;
   try{
-    let code=current.code,via="";
+    let code=current.code,hit=null;
     if(!code){
-      const r=await offNameSearch(prodQ(d));if(r.error)throw new Error("zoeken");
-      const h=Search.pickHit(r.items,{name:d.query});
-      if(!h||!h.code){d.food={o:null,src,via:"",code:""};return}
-      code=h.code;via=[h.brand&&!String(h.name||"").toLowerCase().includes(String(h.brand).toLowerCase())?h.brand:"",h.name,h.qty].filter(Boolean).join(" ");
+      const r=await offNameSearch(prodQ(d));if(r.error)throw new Error(r.rate?"429":"zoeken");
+      const c=Search.foodCandidates(r.items,d.query);
+      if(!c.pick){d.food={o:null,src,code:"",choices:c.choices};return}
+      hit=c.pick;code=hit.code;
     }
-    let o=null;
-    try{const j=await withTimeout(getJSON(Food.detailUrl(src[0],code)),10000);o=j&&j.status===1?j.product:null}
-    catch(e){if(!e||e.message!=="404")throw e}
-    if(o&&Food.additives(o).length)await loadETable();
-    d.food={o,src,via,code};
+    const o=await foodDetail(src,code);
+    d.food={o,src,code,via:hit?offLabel(o)||prodLabel(hit.brand,hit.name,hit.qty):""};
   }catch(e){d.foodErr=e&&e.message==="429"?"druk":true}
+  finally{d.foodBusy=false;if(current&&current.data===d&&d.foodOpen)drawFood(d)}
+}
+async function chooseFood(d,code){
+  const prev=d.food;if(!prev||!prev.choices||d.foodBusy)return;
+  const h=prev.choices.find(x=>x.code===code);if(!h)return;
+  d.foodBusy=true;d.foodNote="";$("foodOut").innerHTML=`<p class="mut">Even ophalen…</p>`;
+  try{const o=await foodDetail(prev.src,code);d.food={o,src:prev.src,code,chosen:offLabel(o)||prodLabel(h.brand,h.name,h.qty),choices:prev.choices}}
+  catch(e){d.foodNote=e&&e.message==="429"?"Open Food Facts is even druk. Kies zo nog eens.":"Kon de gegevens niet ophalen. Probeer het opnieuw."}
   finally{d.foodBusy=false;if(current&&current.data===d&&d.foodOpen)drawFood(d)}
 }
 const LANG_NL={en:"het Engels",de:"het Duits",fr:"het Frans"};
 function drawFood(d){
   if(d.foodErr&&!d.food){$("foodOut").innerHTML=`<p class="mut">${d.foodErr==="druk"?"Open Food Facts is even druk. Klap dit over een minuut opnieuw open.":"Kon de gegevens niet ophalen. Probeer het later opnieuw."}</p>`;return}
   const f=d.food;if(!f)return;
+  if(f.choices&&!f.code){
+    $("foodOut").innerHTML=(d.foodNote?`<p class="mut">${esc(d.foodNote)}</p>`:"")+(f.choices.length
+      ?`<p>Welk product bedoel je? Kies het precieze product, dan zie je wat erin zit. Of scan de barcode.</p><div class="fchoices">${f.choices.map(h=>`<button class="sr" data-fcode="${esc(h.code)}"><span><strong>${esc(prodLabel(h.brand,h.name,""))}</strong><span class="sub">${esc(h.qty||"")}</span></span></button>`).join("")}</div>`
+      :`<p class="mut">Open Food Facts kent geen product dat precies past bij “${esc(d.query||"")}”. Scan de barcode, dan zie je precies wat erin zit.</p>`);
+    return;
+  }
   const eten=f.src[1]!=="Open Beauty Facts"; // E-nummers en palmolie zijn begrippen voor eten, niet voor crème of shampoo
   const o=f.o,ing=o&&Food.ingredients(o),nut=o&&Food.nutrition(o),add=o&&eten?Food.additives(o):[],palm=o&&eten?Food.palmOil(o):"",out=[];
   if(f.via)out.push(`<p class="mut">Op naam gevonden als <b>${esc(f.via)}</b>. Controleer of dit hetzelfde product is.</p>`);
+  if(f.chosen)out.push(`<p class="mut">Gekozen: <b>${esc(f.chosen)}</b> <button class="linkbtn" data-fback="1">Ander product kiezen</button></p>`);
   if(ing)out.push(`<h4>Ingrediënten${ing.lang==="nl"?"":` <span class="mut">(alleen in ${esc(LANG_NL[ing.lang]||"een andere taal")} bekend)</span>`}</h4><p class="ing">${ing.segs.map(x=>x.b?`<b>${esc(x.t)}</b>`:esc(x.t)).join("")}</p>`);
   if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?esc(v).split(" / ").join(" /<br>"):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
   if(add.length)out.push(`<h4>E-nummers</h4><p>${add.map(k=>esc(Food.additiveLabel(k,eTable))).join(", ")}</p>`);
@@ -888,6 +911,11 @@ function drawFood(d){
   else out.push(`<p class="mut">Bron: ${esc(f.src[1])}. Ingevuld door vrijwilligers, dus controleer altijd de verpakking.</p>`);
   $("foodOut").innerHTML=out.join("");
 }
+$("foodOut").addEventListener("click",e=>{
+  if(!current)return;const d=current.data,t=(e.target.closest&&e.target.closest("[data-fcode],[data-fback]"))||e.target,ds=t.dataset||{};
+  if(ds.fcode)chooseFood(d,ds.fcode);
+  else if(ds.fback&&d.food&&d.food.choices){d.food={o:null,src:d.food.src,code:"",choices:d.food.choices};d.foodNote="";drawFood(d)}
+});
 $("foodBox").addEventListener("toggle",()=>{if(!current)return;const d=current.data;d.foodOpen=$("foodBox").open;if(!d.foodOpen)return;if(d.food)drawFood(d);else loadFood(d)});
 const lcFirst=s=>s?s[0].toLowerCase()+s.slice(1):s;
 async function renderHouse(d,same){
