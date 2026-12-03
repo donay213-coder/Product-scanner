@@ -72,7 +72,7 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .d-fail strong,.d-fail .mk{color:var(--red)}.d-warn .mk{color:#b06000}.d-ok .mk{color:#038141}.mk{font-weight:800;display:inline-block;width:1.2em}
 #prefsSummary{margin-left:6px;font-weight:400}
 .pdesc{margin:6px 0 0;font-size:15px;line-height:1.45}
-.food h4{margin:12px 0 4px;font-size:15px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
+.food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .alg{margin-top:10px;font-size:15px}.alg .hit{color:var(--red);font-weight:800}
 .linkbtn{background:none;border:0;padding:0 4px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;color:inherit;font:inherit;cursor:pointer}
@@ -459,7 +459,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-2eb8509";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-fc7670b";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1682,15 +1682,24 @@ function offUrls(q) {
 const pick = (v) => (Array.isArray(v) ? v[0] : v && typeof v === 'object' ? v.nl || v.main || Object.values(v)[0] : v);
 // Veldnamen van de nieuwe zoekdienst → de namen van Open Food Facts zelf (alleen als die ontbreken).
 const SAL_NAMES = { allergens: 'allergens_tags', traces: 'traces_tags', labels: 'labels_tags', countries: 'countries_tags', states: 'states_tags', ingredients_analysis: 'ingredients_analysis_tags' };
+// De nieuwe zoekdienst geeft merken als labels ("xx:g-woon", "xx:albert-heijn"): maak er weer een merknaam van.
+const BRAND_NAMES = { 'g-woon': "G'woon", '1-de-beste': '1 de Beste', ah: 'AH', calve: 'Calvé', 'coca-cola': 'Coca-Cola' };
+const prettyBrand = (b) => {
+  const s = String(b == null ? '' : b).trim();
+  if (!/^[a-z]{2}:/.test(s)) return s;
+  const slug = s.slice(3);
+  return BRAND_NAMES[slug] || slug.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+};
 function normHit(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const o = { ...raw };
+  const brands = (Array.isArray(o.brands) ? o.brands : String(o.brands || '').split(',')).map(prettyBrand).filter(Boolean);
   for (const [n, old] of Object.entries(SAL_NAMES)) if (o[old] == null && o[n] != null) o[old] = Array.isArray(o[n]) ? o[n] : [o[n]];
   const p = H.normProduct({
     ...o, product_name: pick(o.product_name) || '', product_name_nl: pick(o.product_name_nl) || '',
-    brands: Array.isArray(o.brands) ? o.brands.join(', ') : o.brands, quantity: pick(o.quantity) || '',
+    brands: brands.join(', '), quantity: pick(o.quantity) || '',
   });
-  return p && { ...p, nl: (Array.isArray(o.countries_tags) ? o.countries_tags : []).map((t) => String(t).toLowerCase()).includes('en:netherlands') };
+  return p && { ...p, brands, nl: (Array.isArray(o.countries_tags) ? o.countries_tags : []).map((t) => String(t).toLowerCase()).includes('en:netherlands') };
 }
 function parseOff(json) {
   const arr = json && (Array.isArray(json.hits) ? json.hits : Array.isArray(json.products) ? json.products : null);
@@ -1734,12 +1743,55 @@ function pickHit(hits, item) {
   }
   return best;
 }
+// "Wat zit erin?" bij zoeken op naam: liever laten kiezen dan het verkeerde product tonen.
+// - Staat er een merk in de zoekvraag (ook "AH" voor Albert Heijn), dan alleen producten van dat merk. Is er dan precies één soort
+//   zonder extra woorden ("Calvé Pindakaas" bij "calve pindakaas", niet "… met stukjes"), dan is dat het product.
+// - Zonder merk ("pindakaas") nooit zelf kiezen: een lijstje, één per soort, Nederlandse producten eerst.
+const ALIAS = [[['albert', 'heijn'], 'ah']];
+function foodCandidates(hits, query) {
+  const none = { pick: null, choices: [] }, name = String(query || '');
+  if (!Array.isArray(hits) || !name) return none;
+  const size = M.parseSize(name);
+  const meaningful = (ts) => [...ts].filter((t) => !M.NOISE.has(t) && !/^\d+$/.test(t));
+  const qs = new Set(meaningful(M.tokens(M.stripSize(name))));
+  if (!qs.size) return none;
+  const iv = [...qs].map(M.variantOf).filter(Boolean).sort().join(',');
+  // Elk merk apart ("Ferrero, Nutella" zijn er twee). Een merk is genoemd als de zoekvraag het hele merk bevat ("ah" dekt
+  // "Albert Heijn"), of een merkwoord dat niet ook in de productnaam staat ("Jumbo pindakaas" als merk maakt "pindakaas" geen merk).
+  // Zelf kiezen alleen bij een volledig genoemd merk: "ah pindakaas" is niet "AH Terra".
+  const entries = (h) => (h.brands && h.brands.length ? h.brands : [h.brand || '']).map((b) => {
+    const e = new Set(meaningful(M.tokens(b)));
+    for (const [ws, a] of ALIAS) if (ws.every((w) => e.has(w))) e.add(a);
+    return e;
+  }).filter((e) => e.size);
+  const covers = (t) => qs.has(t) || ALIAS.some(([ws, a]) => (ws.includes(t) && qs.has(a)) || (a === t && ws.every((w) => qs.has(w))));
+  const info = (h) => {
+    const es = entries(h), bt = new Set(es.flatMap((e) => [...e])), nt = meaningful(M.tokens(M.stripSize(h.name || ''))), ns = new Set(nt), all = new Set([...bt, ...nt]);
+    const named = (e) => [...e].some((t) => qs.has(t)), full = es.some((e) => named(e) && [...e].every(covers));
+    const mention = full || es.some((e) => [...e].some((t) => qs.has(t) && !ns.has(t)));
+    const extra = nt.filter((t) => !qs.has(t) && !bt.has(t) && ![...qs].some((q) => q.includes(t)));
+    const sameVar = [...all].map(M.variantOf).filter(Boolean).sort().join(',') === iv;
+    return { h, all, mention, full, extra, sameVar, key: [...all].sort().join(' ') };
+  };
+  // Varianten ("met stukjes", "zero") mogen in het keuzelijstje staan, maar worden nooit zelf gekozen.
+  const fit = (hits.filter((h) => h && h.code && h.name).map(info)).filter((x) => {
+    if ([...qs].filter((t) => x.all.has(t)).length / qs.size < 0.8) return false;
+    if (size) { const hz = M.parseSize(x.h.qty || ''); if (!hz || M.sizeCompare(size, hz) !== 'same') return false; }
+    return true;
+  });
+  const branded = fit.filter((x) => x.mention);
+  let pool = branded.length ? branded : fit;
+  if (pool.some((x) => x.h.nl)) pool = pool.filter((x) => x.h.nl);
+  const seen = new Set(), choices = pool.filter((x) => !seen.has(x.key) && seen.add(x.key));
+  const exact = branded.length ? choices.filter((x) => x.full && !x.extra.length && x.sameVar) : [];
+  return { pick: exact.length === 1 ? exact[0].h : null, choices: exact.length === 1 ? [] : choices.slice(0, 8).map((x) => x.h) };
+}
 // Alleen een foto-adres dat al in de resultaten staat.
 function pickImage(hits, item) {
   const h = pickHit((hits || []).filter((x) => x && x.img), item);
   return h ? h.img : '';
 }
-const API = { buildIndex, searchLocal, correct, stem, offUrls, parseOff, rankForPrefs, pickHit, pickImage };
+const API = { buildIndex, searchLocal, correct, stem, offUrls, parseOff, rankForPrefs, pickHit, pickImage, foodCandidates };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Search = API;
 
 })();</script>
@@ -2773,40 +2825,68 @@ function foodSrc(d){
 }
 let eTable=null;
 async function loadETable(){if(eTable)return eTable;try{eTable=await withTimeout(getJSON("enummers.json"),8000)}catch(e){}return eTable}
+// Naam zoals op de verpakking: merk (als dat niet al in de naam staat), naam en inhoud.
+const prodLabel=(brand,name,qty)=>{const b=String(brand||"").split(",")[0].trim(),n=String(name||"").trim(),k=x=>x.toLowerCase().replace(/[^\p{L}\d]/gu,"");const dup=k(n).includes(k(b))||(k(b)==="albertheijn"&&/^ah\b/i.test(n));return [b&&!dup?b:"",n,String(qty||"").trim()].filter(Boolean).join(" ")};
+const offLabel=o=>o?prodLabel(o.brands,o.product_name_nl||o.product_name,o.quantity):"";
+async function foodDetail(src,code){
+  let o=null;
+  try{const j=await withTimeout(getJSON(Food.detailUrl(src[0],code)),10000);o=j&&j.status===1?j.product:null}
+  catch(e){if(!e||e.message!=="404")throw e}
+  if(o&&Food.additives(o).length)await loadETable();
+  return o;
+}
+// Barcode: precies dat product. Op naam: alleen als het merk genoemd is en er precies één soort past; anders laten kiezen.
 async function loadFood(d){
   const src=foodSrc(d);if(!src||d.food||d.foodBusy)return;
   d.foodBusy=true;d.foodErr=false;$("foodOut").innerHTML=`<p class="mut">Even ophalen…</p>`;
   try{
-    let code=current.code,via="";
+    let code=current.code,hit=null;
     if(!code){
-      const r=await offNameSearch(prodQ(d));if(r.error)throw new Error("zoeken");
-      const h=Search.pickHit(r.items,{name:d.query});
-      if(!h||!h.code){d.food={o:null,src,via:"",code:""};return}
-      code=h.code;via=[h.brand&&!String(h.name||"").toLowerCase().includes(String(h.brand).toLowerCase())?h.brand:"",h.name,h.qty].filter(Boolean).join(" ");
+      const r=await offNameSearch(prodQ(d));if(r.error)throw new Error(r.rate?"429":"zoeken");
+      const c=Search.foodCandidates(r.items,d.query);
+      if(!c.pick){d.food={o:null,src,code:"",choices:c.choices};return}
+      hit=c.pick;code=hit.code;
     }
-    let o=null;
-    try{const j=await withTimeout(getJSON(Food.detailUrl(src[0],code)),10000);o=j&&j.status===1?j.product:null}
-    catch(e){if(!e||e.message!=="404")throw e}
-    if(o&&Food.additives(o).length)await loadETable();
-    d.food={o,src,via,code};
+    const o=await foodDetail(src,code);
+    d.food={o,src,code,via:hit?offLabel(o)||prodLabel(hit.brand,hit.name,hit.qty):""};
   }catch(e){d.foodErr=e&&e.message==="429"?"druk":true}
+  finally{d.foodBusy=false;if(current&&current.data===d&&d.foodOpen)drawFood(d)}
+}
+async function chooseFood(d,code){
+  const prev=d.food;if(!prev||!prev.choices||d.foodBusy)return;
+  const h=prev.choices.find(x=>x.code===code);if(!h)return;
+  d.foodBusy=true;d.foodNote="";$("foodOut").innerHTML=`<p class="mut">Even ophalen…</p>`;
+  try{const o=await foodDetail(prev.src,code);d.food={o,src:prev.src,code,chosen:offLabel(o)||prodLabel(h.brand,h.name,h.qty),choices:prev.choices}}
+  catch(e){d.foodNote=e&&e.message==="429"?"Open Food Facts is even druk. Kies zo nog eens.":"Kon de gegevens niet ophalen. Probeer het opnieuw."}
   finally{d.foodBusy=false;if(current&&current.data===d&&d.foodOpen)drawFood(d)}
 }
 const LANG_NL={en:"het Engels",de:"het Duits",fr:"het Frans"};
 function drawFood(d){
   if(d.foodErr&&!d.food){$("foodOut").innerHTML=`<p class="mut">${d.foodErr==="druk"?"Open Food Facts is even druk. Klap dit over een minuut opnieuw open.":"Kon de gegevens niet ophalen. Probeer het later opnieuw."}</p>`;return}
   const f=d.food;if(!f)return;
+  if(f.choices&&!f.code){
+    $("foodOut").innerHTML=(d.foodNote?`<p class="mut">${esc(d.foodNote)}</p>`:"")+(f.choices.length
+      ?`<p>Welk product bedoel je? Kies het precieze product, dan zie je wat erin zit. Of scan de barcode.</p><div class="fchoices">${f.choices.map(h=>`<button class="sr" data-fcode="${esc(h.code)}"><span><strong>${esc(prodLabel(h.brand,h.name,""))}</strong><span class="sub">${esc(h.qty||"")}</span></span></button>`).join("")}</div>`
+      :`<p class="mut">Open Food Facts kent geen product dat precies past bij “${esc(d.query||"")}”. Scan de barcode, dan zie je precies wat erin zit.</p>`);
+    return;
+  }
   const eten=f.src[1]!=="Open Beauty Facts"; // E-nummers en palmolie zijn begrippen voor eten, niet voor crème of shampoo
   const o=f.o,ing=o&&Food.ingredients(o),nut=o&&Food.nutrition(o),add=o&&eten?Food.additives(o):[],palm=o&&eten?Food.palmOil(o):"",out=[];
   if(f.via)out.push(`<p class="mut">Op naam gevonden als <b>${esc(f.via)}</b>. Controleer of dit hetzelfde product is.</p>`);
+  if(f.chosen)out.push(`<p class="mut">Gekozen: <b>${esc(f.chosen)}</b> <button class="linkbtn" data-fback="1">Ander product kiezen</button></p>`);
   if(ing)out.push(`<h4>Ingrediënten${ing.lang==="nl"?"":` <span class="mut">(alleen in ${esc(LANG_NL[ing.lang]||"een andere taal")} bekend)</span>`}</h4><p class="ing">${ing.segs.map(x=>x.b?`<b>${esc(x.t)}</b>`:esc(x.t)).join("")}</p>`);
-  if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?esc(v).split(" / ").join(" /<br>"):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
+  if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?(nut.serving?esc(v).split(" / ").join(" /<br>"):esc(v)):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
   if(add.length)out.push(`<h4>E-nummers</h4><p>${add.map(k=>esc(Food.additiveLabel(k,eTable))).join(", ")}</p>`);
   if(palm)out.push(`<p>Palmolie: ${palm==="geen"?"geen":palm==="bevat"?"bevat palmolie":"mogelijk"}</p>`);
   if(!ing&&!nut&&!add.length)out.push(`<p class="mut">${esc(f.src[1])} heeft nog geen ingrediënten of voedingswaarden voor dit product.</p>${f.code?`<p><a href="https://${f.src[0]}/product/${esc(f.code)}" target="_blank" rel="noopener">Bekijk of vul aan op ${esc(f.src[1])} ↗</a></p>`:""}`);
   else out.push(`<p class="mut">Bron: ${esc(f.src[1])}. Ingevuld door vrijwilligers, dus controleer altijd de verpakking.</p>`);
   $("foodOut").innerHTML=out.join("");
 }
+$("foodOut").addEventListener("click",e=>{
+  if(!current)return;const d=current.data,t=(e.target.closest&&e.target.closest("[data-fcode],[data-fback]"))||e.target,ds=t.dataset||{};
+  if(ds.fcode)chooseFood(d,ds.fcode);
+  else if(ds.fback&&d.food&&d.food.choices){d.food={o:null,src:d.food.src,code:"",choices:d.food.choices};d.foodNote="";drawFood(d)}
+});
 $("foodBox").addEventListener("toggle",()=>{if(!current)return;const d=current.data;d.foodOpen=$("foodBox").open;if(!d.foodOpen)return;if(d.food)drawFood(d);else loadFood(d)});
 const lcFirst=s=>s?s[0].toLowerCase()+s.slice(1):s;
 async function renderHouse(d,same){
