@@ -459,7 +459,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-d6c8076";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-2eb8509";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1327,7 +1327,11 @@ function describe(info, names) {
   if (!info) return '';
   const n = names || {}, out = [], gen = str(info.gen), g = gen.toLowerCase();
   if (gen) out.push(ucFirst(gen));
-  const cats = (n.cats || []).map(str).filter((c) => c && !(g && g.includes(c.toLowerCase()))).slice(0, 2);
+  // Geen dubbele soorten: "hazelnootpastas" naast de omschrijving "hazelnootpasta", of "chocoladehagelslag" naast "chocoladehagelslag puur"
+  const stem = (x) => x.toLowerCase().replace(/('s|s)$/, ''), same = (a, b) => Math.min(a.length, b.length) >= 4 && (a.includes(b) || b.includes(a));
+  const cats = [];
+  for (const c of (n.cats || []).map(str)) if (c && !(g && same(stem(c), stem(g))) && !cats.some((k) => same(stem(k), stem(c)))) cats.push(c);
+  cats.splice(2);
   if (cats.length) out.push(cats.map((c, i) => (i ? lcFirst(c) : ucFirst(c))).join(', '));
   const labs = (n.labels || []).map(str).filter(Boolean);
   if (labs.length) out.push(labs.join(', '));
@@ -1336,14 +1340,21 @@ function describe(info, names) {
 }
 
 // Ingrediënten: Nederlands, anders de hoofdtaal als die Nederlands is, anders Engels, anders wat er is.
-// Open Food Facts zet allergenen tussen liggende streepjes: "_soja_lecithine".
+// Open Food Facts zet allergenen tussen liggende streepjes: "_soja_lecithine"; op echte etiketten staan ze vaak in
+// HOOFDLETTERS ("HAZELNOTEN, [SOJA]"). Die worden ook vet, behalve als de hele tekst in hoofdletters staat.
 function ingredients(o) {
   if (!o) return null;
   const main = String(o.lang || '').toLowerCase();
   const pick = [[o.ingredients_text_nl, 'nl'], [main === 'nl' ? o.ingredients_text : '', 'nl'], [o.ingredients_text_en, 'en'], [o.ingredients_text, main]].find(([t]) => str(t));
   if (!pick) return null;
   const text = str(pick[0]), segs = [];
-  text.split(/_([^_]+)_/).forEach((t, i) => { if (t) segs.push({ t, b: i % 2 === 1 }); });
+  const letters = text.match(/\p{L}/gu) || [], caps = (text.match(/\p{Lu}/gu) || []).length > letters.length / 2;
+  const push = (t, b) => { const l = segs[segs.length - 1]; if (l && l.b === b && !b) l.t += t; else segs.push({ t, b }); };
+  text.split(/_([^_]+)_/).forEach((t, i) => {
+    if (!t) return;
+    if (i % 2 === 1 || caps) return push(t, i % 2 === 1);
+    t.split(/([\p{L}\d]+)/u).forEach((w) => { if (w) push(w, /^\p{Lu}{2,}$/u.test(w)); });
+  });
   return { text, lang: pick[1], segs };
 }
 
@@ -1375,7 +1386,9 @@ function nutrition(o) {
   }
   if (!rows.length) return null;
   const liquid = /\d\s*(ml|cl|dl|l|liter|liters)\b/i.test(String((o && o.quantity) || ''));
-  return { per: liquid ? '100 ml' : '100 g', serving: rows.some((r) => r.s) ? str(o.serving_size) : '', rows };
+  // Portie als hoeveelheid: "1 portion (330 ml)" wordt "330 ml"
+  const sv = str(o.serving_size), q = /(\d+(?:[.,]\d+)?)\s*(mg|g|kg|ml|cl|dl|l)\b/i.exec(sv);
+  return { per: liquid ? '100 ml' : '100 g', serving: rows.some((r) => r.s) ? (q ? `${q[1]} ${q[2].toLowerCase()}` : sv) : '', rows };
 }
 
 function additives(o) {
@@ -2776,14 +2789,15 @@ async function loadFood(d){
     catch(e){if(!e||e.message!=="404")throw e}
     if(o&&Food.additives(o).length)await loadETable();
     d.food={o,src,via,code};
-  }catch(e){d.foodErr=true}
+  }catch(e){d.foodErr=e&&e.message==="429"?"druk":true}
   finally{d.foodBusy=false;if(current&&current.data===d&&d.foodOpen)drawFood(d)}
 }
 const LANG_NL={en:"het Engels",de:"het Duits",fr:"het Frans"};
 function drawFood(d){
-  if(d.foodErr&&!d.food){$("foodOut").innerHTML=`<p class="mut">Kon de gegevens niet ophalen. Probeer het later opnieuw.</p>`;return}
+  if(d.foodErr&&!d.food){$("foodOut").innerHTML=`<p class="mut">${d.foodErr==="druk"?"Open Food Facts is even druk. Klap dit over een minuut opnieuw open.":"Kon de gegevens niet ophalen. Probeer het later opnieuw."}</p>`;return}
   const f=d.food;if(!f)return;
-  const o=f.o,ing=o&&Food.ingredients(o),nut=o&&Food.nutrition(o),add=o?Food.additives(o):[],palm=o?Food.palmOil(o):"",out=[];
+  const eten=f.src[1]!=="Open Beauty Facts"; // E-nummers en palmolie zijn begrippen voor eten, niet voor crème of shampoo
+  const o=f.o,ing=o&&Food.ingredients(o),nut=o&&Food.nutrition(o),add=o&&eten?Food.additives(o):[],palm=o&&eten?Food.palmOil(o):"",out=[];
   if(f.via)out.push(`<p class="mut">Op naam gevonden als <b>${esc(f.via)}</b>. Controleer of dit hetzelfde product is.</p>`);
   if(ing)out.push(`<h4>Ingrediënten${ing.lang==="nl"?"":` <span class="mut">(alleen in ${esc(LANG_NL[ing.lang]||"een andere taal")} bekend)</span>`}</h4><p class="ing">${ing.segs.map(x=>x.b?`<b>${esc(x.t)}</b>`:esc(x.t)).join("")}</p>`);
   if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?esc(v).split(" / ").join(" /<br>"):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
