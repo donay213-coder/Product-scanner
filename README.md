@@ -58,6 +58,11 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Barcode scannen (camera, foto of typen) of zoeken op naam; prijzen per winkel, goedkoopste bovenaan
 - Bovenaan alleen precies hetzelfde product (zelfde grootte, verpakking en smaak). Andere groottes en verpakkingen (los blikje, fles, multipack) en andere smaken of varianten (Zero, light, houdbaar, met stukjes, bio, lactosevrij) staan apart en ingeklapt, met prijs per liter of kilo en een knop "Bekijk". Zoek je op naam zonder grootte, dan staat alles per grootte. Lijstjes, mandje, prijsalarm, verversen, bestellen en de prijzen van vorige maand gebruiken alleen hetzelfde product.
 - Nutri-Score, NOVA, Eco-Score; allergenen ("bevat", "kan sporen bevatten") en vegetarisch/vegan bij elk product
+- Mijn winkels (Meer): kies de winkels waar je komt; "goedkoopst" gaat dan over die winkels, met "Elders goedkoper" erbij als het ergens anders minder kost; andere winkels staan ingeklapt
+- Laatst bekeken: scans én zoekopdrachten met prijs en winkel, met één tik weer open (wissen kan)
+- Vaste boodschappen: ster op de productkaart; op het scanscherm met prijs, verschil sinds toevoegen (▼/▲) en een knop "Lijstje"
+- Achter elkaar scannen: camera blijft open, elk product gaat op het lijstje van de goedkoopste (van jouw) winkel(s); barcodes typen kan ook
+- Geluidje en groene flits bij een gelukte scan (uit te zetten bij Meer); tip "Zet op beginscherm" op de iPhone; korte uitleg de eerste keer
 - Korte beschrijving onder de productnaam (omschrijving, soort, keurmerken, herkomst; bij boeken schrijver, uitgever en onderwerpen; bij muziek artiest, datum en label)
 - "Wat zit erin?" (uitklappen): ingrediënten met de allergenen vetgedrukt, voedingswaarde per 100 g of 100 ml en per portie, E-nummers met Nederlandse naam, palmolie. Pas bij openklappen opgehaald bij Open Food Facts (of Open Beauty Facts / Open Pet Food Facts). Gezocht op naam? Dan via de zoekdienst, met de gevonden productnaam erbij om te controleren. De namen van E-nummers staan in `public/enummers.json`, gemaakt met `tools/enummers/build.js` uit de taxonomie van Open Food Facts.
 - Mijn voorkeuren (vegetarisch, vegan, 14 allergenen) met waarschuwingen bij producten en in de lijstjes
