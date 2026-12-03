@@ -70,11 +70,14 @@ async function get(url, headers = {}) {
   // 4. Foto's bij zoeken op naam: alleen als het precies hetzelfde product is (liever geen foto dan een verkeerde)
   let photos = 0;
   for (const t of tops) {
-    let items = null;
-    for (const u of S.offUrls(t.name)) { try { items = S.parseOff(await get(u.url)); if (items && items.length) break; } catch (e) { /* volgende adres */ } await sleep(1500); }
+    let items = null, src = '', why = [];
+    for (const u of S.offUrls(t.name)) { try { items = S.parseOff(await get(u.url)); src = u.src; if (items && items.length) break; } catch (e) { why.push(`${u.src}: ${e.message}`); } await sleep(1500); }
     const h = items && S.pickHit(items, { name: t.name, size: t.size });
     if (h) photos++;
-    log(`- Foto bij "${t.name}${t.size ? ' ' + t.size : ''}": ${h ? `ja (${[h.brand, h.name, h.qty].filter(Boolean).join(' ')})` : 'geen precies passend product'}`);
+    const lab = (x) => [x.brand, x.name, x.qty].filter(Boolean).join(' ');
+    const o = items && oldPickHit(items, { name: t.name, size: t.size });
+    log(`- Foto bij "${t.name}${t.size ? ' ' + t.size : ''}": ${h ? `ja (${lab(h)})` : 'geen precies passend product'}`);
+    log(`  zoekdienst: ${items ? `${items.length} resultaten via ${src}` : 'geen antwoord'}${why.length ? ' (' + why.join('; ') + ')' : ''}; eerste: ${(items || []).slice(0, 4).map(lab).join(' | ') || '-'}; oude regel: ${o ? lab(o) : 'niets'}`);
     await sleep(6500); // zoekdienst van Open Food Facts: rustig aan
   }
   log('');
@@ -88,6 +91,28 @@ async function get(url, headers = {}) {
   } catch (e) { bad(`prijsverloop niet bereikbaar (${e.message})`); }
   finish(photos);
 })().catch((e) => { bad('onverwachte fout: ' + e.message); finish(); });
+
+// Ter vergelijking: de oude, lossere fotoregel (vóór december 2026)
+function oldPickHit(hits, item) {
+  const name = String((item && item.name) || '');
+  if (!name) return null;
+  const size = M.parseSize(name) || (item.size ? M.parseSize(item.size) : null);
+  const toks = [...M.tokens(M.stripSize(name))].filter((t) => !M.NOISE.has(t) && !/^\d+$/.test(t));
+  if (!toks.length) return null;
+  const vars = (ts) => ts.map(M.variantOf).filter(Boolean).sort().join(',');
+  const iv = vars(toks);
+  let best = null, bs = 0;
+  for (const h of hits || []) {
+    if (!h || !(h.img || h.code)) continue;
+    const ht = [...M.tokens(M.stripSize(`${h.brand || ''} ${h.name || ''}`))];
+    if (vars(ht) !== iv) continue;
+    const hs = new Set(ht), cov = toks.filter((t) => hs.has(t)).length / toks.length;
+    if (cov < 0.8) continue;
+    if (size) { const hz = M.parseSize(h.qty || ''); if (!hz || M.sizeCompare(size, hz) !== 'same') continue; }
+    if (cov > bs || (cov === bs && best && !best.img && h.img)) { bs = cov; best = h; }
+  }
+  return best;
+}
 
 function finish(photos) {
   log('');
