@@ -13,9 +13,17 @@ const HAGEL_DETAIL = {
 const DRINK = { product_name: 'Cola', brands: 'Merk', quantity: '1,5 l', lang: 'de' };
 const DRINK_DETAIL = { ...DRINK, ingredients_text_en: 'water, sugar, _barley_ malt', serving_size: '250 ml', nutriments: { 'energy-kj_100g': 180, sugars_100g: 10.6, 'energy-kj_serving': 450, sugars_serving: 26.5 } };
 const BARE = { product_name: 'Iets', brands: 'Merk', quantity: '1 st', lang: 'nl' };
-const OFF = { 8710000000077: [BARE, BARE], 8712345678906: [HAGEL, HAGEL_DETAIL], 5000000000017: [DRINK, DRINK_DETAIL], 8710000000099: [BARE, BARE], 8710000000088: [BARE, BARE], 222: [null, { product_name: 'Coca-Cola Zero', quantity: '33 cl', ingredients_text_nl: 'water, koolzuur', nutriments: { 'energy-kcal_100g': 0.3 } }] };
+const OFF = { 302: [null, { product_name: 'Pindakaas', brands: 'Calvé', quantity: '350 g', ingredients_text_nl: 'PINDA 100%', nutriments: { proteins_100g: 26 } }],
+  304: [null, { product_name: 'Pindakaas met stukjes', brands: 'Jumbo', quantity: '600 g', ingredients_text_nl: "pinda's 95%, zout", nutriments: { proteins_100g: 25 } }], 8710000000077: [BARE, BARE], 8712345678906: [HAGEL, HAGEL_DETAIL], 5000000000017: [DRINK, DRINK_DETAIL], 8710000000099: [BARE, BARE], 8710000000088: [BARE, BARE], 222: [null, { product_name: 'Coca-Cola Zero', quantity: '33 cl', ingredients_text_nl: 'water, koolzuur', nutriments: { 'energy-kcal_100g': 0.3 } }] };
 const CREAM = { product_name: 'Handcrème', brands: 'Merk', quantity: '75 ml', ingredients_text: 'Aqua, Glycerin, Parfum', additives_tags: ['en:e422'], ingredients_analysis_tags: ['en:palm-oil-free'] };
-const HITS = { count: 1, hits: [{ code: '222', product_name: 'Coca-Cola Zero', brands: ['Coca-Cola'], quantity: '33 cl', countries: ['en:netherlands'] }] };
+const HITS = { count: 1, hits: [{ code: '222', product_name: 'Coca-Cola Zero', brands: ['xx:coca-cola'], quantity: '33 cl', countries: ['en:netherlands'] }] };
+const NL = ['en:netherlands'];
+const PINDA = { count: 4, hits: [
+  { code: '301', product_name: 'Pindakaas', brands: ['xx:g-woon'], quantity: '15 gram', countries: NL },
+  { code: '302', product_name: 'Pindakaas', brands: ['xx:calve'], quantity: '350 g', countries: NL },
+  { code: '303', product_name: 'Pindakaas', brands: ['xx:calve'], quantity: '650 g', countries: NL },
+  { code: '304', product_name: 'Pindakaas met stukjes', brands: ['xx:jumbo'], quantity: '600 g', countries: NL },
+] };
 const BOOK = { 'ISBN:9780140328721': { title: 'Fantastic Mr. Fox', authors: [{ name: 'Roald Dahl' }], publishers: [{ name: 'Puffin' }], publish_date: '2007', number_of_pages: 96 } };
 const flags = { down: true, busy: true };
 const t = setup({
@@ -33,12 +41,12 @@ const t = setup({
     if (u.startsWith('https://world.openfoodfacts.org/api/v2/taxonomy?tagtype=labels')) return r({ 'en:vegetarian': { name: { nl: 'Vegetarisch' } }, 'en:fairtrade-international': { name: { nl: 'Fairtrade' } } });
     if (u === 'enummers.json') return r({ e322: ['E322', 'Lecithinen'], e322i: ['E322(i)', 'Lecithine'] });
     if (u.startsWith('https://openlibrary.org/api/books')) return r(u.includes('ISBN:9780140328721') ? BOOK : {});
-    if (u.startsWith('https://search.openfoodfacts.org/')) return r(JSON.parse(JSON.stringify(HITS)));
+    if (u.startsWith('https://search.openfoodfacts.org/')) return r(JSON.parse(JSON.stringify(/q=pindakaas|q=calv/i.test(u) ? PINDA : /q=appelstroop/.test(u) ? { count: 0, hits: [] } : HITS)));
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
     if (u.includes('cdn.jsdelivr.net')) return r([]);
   },
 });
-const { ok, strip, scan, mk, fire, wait, submit, calls } = t;
+const { ok, strip, scan, mk, fire, wait, submit, click, calls } = t;
 const detailCalls = () => calls.filter((u) => /\/api\/v2\/product\/\d+\.json\?fields=.*nutriments/.test(String(u)));
 const open = async (v = true) => { mk('foodBox').open = v; fire('foodBox', 'toggle', {}); await wait(300); };
 const out = () => mk('foodOut').innerHTML, txt = () => strip(out()).replace(/ /g, ' ');
@@ -106,6 +114,27 @@ const out = () => mk('foodOut').innerHTML, txt = () => strip(out()).replace(/ /g
   mk('nameInput').value = 'Coca-Cola Zero 33 cl'; submit('nameForm'); await wait(400);
   ok(mk('foodBox').hidden === false, 'ook bij zoeken op naam');
   await open(); s = txt();
-  ok(/Op naam gevonden als/.test(s) && /Coca-Cola Zero/.test(s) && /Controleer of dit hetzelfde product is/.test(s), 'gevonden naam en controle: ' + s.slice(0, 160));
+  ok(/Op naam gevonden als/.test(s) && /Coca-Cola Zero 33 cl/.test(s) && !/xx:|Coca Cola/.test(s) && /Controleer of dit hetzelfde product is/.test(s), 'gevonden naam (merk zoals op de verpakking) en controle: ' + s.slice(0, 160));
   ok(s.includes('water, koolzuur') && s.includes('1 kJ / 0,3 kcal'), 'gegevens van het gevonden product: ' + s);
+
+  // 9. Merk genoemd: precies dat product (Calvé, niet G'woon of Jumbo)
+  mk('nameInput').value = 'Calvé pindakaas'; submit('nameForm'); await wait(400); await open(); s = txt();
+  ok(/Op naam gevonden als/.test(s) && /Calvé Pindakaas 350 g/.test(s) && s.includes('PINDA 100%'), 'Calvé: meteen de ingrediënten van Calvé: ' + s.slice(0, 160));
+
+  // 10. Zonder merk: niet gokken, maar laten kiezen
+  const before = detailCalls().length;
+  mk('nameInput').value = 'pindakaas'; submit('nameForm'); await wait(400); await open(); s = txt();
+  ok(/Welk product bedoel je\?/.test(s) && detailCalls().length === before, 'zonder merk: eerst kiezen, nog niets opgehaald: ' + s.slice(0, 200));
+  const btns = [...out().matchAll(/data-fcode="(\d+)"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => [m[1], strip(m[2])]);
+  ok(JSON.stringify(btns.map((b) => b[0])) === '["301","302","304"]', 'één knop per soort (Calvé 650 g is dezelfde soort): ' + JSON.stringify(btns));
+  ok(btns.some(([c, l]) => c === '304' && /Jumbo/.test(l) && /met stukjes/.test(l) && /600 g/.test(l)) && !/xx:/.test(out()), 'knoppen met merk, naam en grootte');
+  click('foodOut', { fcode: '304' }); await wait(300); s = txt();
+  ok(/Gekozen: Jumbo Pindakaas met stukjes 600 g/.test(s) && s.includes("pinda's 95%, zout") && /Ander product kiezen/.test(s), 'gekozen product met zijn eigen ingrediënten: ' + s.slice(0, 200));
+  const searches = calls.filter((u) => String(u).startsWith('https://search.openfoodfacts.org/')).length;
+  click('foodOut', { fback: '1' }); await wait(200);
+  ok(/Welk product bedoel je\?/.test(txt()) && calls.filter((u) => String(u).startsWith('https://search.openfoodfacts.org/')).length === searches, 'terug naar het lijstje zonder opnieuw te zoeken');
+
+  // 11. Niets dat precies past: eerlijk zeggen
+  mk('nameInput').value = 'appelstroop'; submit('nameForm'); await wait(400); await open(); s = txt();
+  ok(/geen product dat precies past bij/.test(s) && /barcode/.test(s), 'niets passends: zeggen en naar de barcode verwijzen: ' + s);
 })().catch((e) => { console.error(e); process.exitCode = 1; });

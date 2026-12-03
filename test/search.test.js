@@ -183,3 +183,45 @@ test('correct: tikfout naar een veelgebruikt woord uit de supermarktdata, met me
   assert.deepStrictEqual(S.correct(sidx, 'wc papier'), { text: 'wc papier', fixes: [] }, 'synoniem is geen tikfout');
   assert.deepStrictEqual(S.correct(null, 'x'), { text: 'x', fixes: [] });
 });
+
+test('parseOff: merken van de nieuwe zoekdienst ("xx:g-woon") leesbaar, en alle merken bewaard', () => {
+  const [a, b] = S.parseOff({ hits: [
+    { code: '1', product_name: 'Hagelslag puur', brands: ['xx:kiekeboe'], quantity: '600 g' },
+    { code: '2', product_name: 'Nutella', brands: ['xx:ferrero', 'xx:nutella'], quantity: '400 g' },
+  ] });
+  assert.strictEqual(a.brand, 'Kiekeboe');
+  assert.strictEqual(b.brand, 'Ferrero');
+  assert.deepStrictEqual(b.brands, ['Ferrero', 'Nutella']);
+  assert.deepStrictEqual(S.parseOff({ products: [{ code: '3', product_name: 'X', brands: "G'woon, Superunie" }] })[0].brands, ["G'woon", 'Superunie']);
+});
+
+const P = (code, brand, name, qty, nl = true) => ({ code, brand, brands: brand ? brand.split(', ') : [], name, qty, nl });
+const PINDA = [
+  P('1', "G'woon", 'Pindakaas', '15 gram'), P('2', 'Calvé', 'Pindakaas', '350 g'), P('3', 'Calvé', 'Pindakaas', '650 g'),
+  P('4', 'Calvé', 'Pindakaas 100% Stukjes pinda', '350 g'), P('5', 'Albert Heijn', 'Pindakaas naturel', '600 g'),
+  P('6', 'AH', 'Pindakaas', '350 g'), P('7', 'Jumbo', 'Pindakaas met stukjes', '600 g'), P('8', 'Ferrero, Nutella', 'Nutella', '400 g'),
+];
+test('foodCandidates: met merk in de zoekvraag alleen dat merk; precies één passend product wordt gekozen', () => {
+  const c = S.foodCandidates(PINDA, 'Calvé pindakaas');
+  assert.strictEqual(c.pick.code, '2', 'Calvé Pindakaas, niet de variant met stukjes en niet een ander merk');
+  assert.strictEqual(S.foodCandidates(PINDA, 'calve pindakaas 650 g').pick.code, '3', 'met grootte: die grootte');
+  assert.strictEqual(S.foodCandidates(PINDA, 'Calvé pindakaas stukjes').pick.code, '4');
+  assert.strictEqual(S.foodCandidates(PINDA, 'Nutella').pick.code, '8', 'merk mag ook het tweede merk zijn');
+});
+test('foodCandidates: huismerk AH is ook Albert Heijn; meer dan één soort van het merk is kiezen', () => {
+  const c = S.foodCandidates(PINDA, 'AH pindakaas');
+  assert.strictEqual(c.pick && c.pick.code, '6', 'AH Pindakaas zonder extra woorden');
+  const n = S.foodCandidates(PINDA, 'AH pindakaas naturel');
+  assert.strictEqual(n.pick && n.pick.code, '5', 'Albert Heijn telt als AH');
+  const j = S.foodCandidates(PINDA, 'Jumbo pindakaas');
+  assert.strictEqual(j.pick, null, 'alleen "met stukjes" van Jumbo: niet zelf kiezen');
+  assert.deepStrictEqual(j.choices.map((x) => x.code), ['7']);
+});
+test('foodCandidates: zonder merk nooit gokken, maar laten kiezen (één per soort, Nederlandse eerst)', () => {
+  const c = S.foodCandidates([...PINDA, P('9', 'Skippy', 'Peanut butter pindakaas', '340 g', false)], 'pindakaas');
+  assert.strictEqual(c.pick, null);
+  assert.deepStrictEqual(c.choices.map((x) => x.code), ['1', '2', '4', '5', '6', '7'], 'Calvé 650 g is dezelfde soort als 350 g; buitenlandse weg als er Nederlandse zijn');
+  assert.ok(c.choices.length <= 8);
+  assert.deepStrictEqual(S.foodCandidates(PINDA, 'appelstroop'), { pick: null, choices: [] }, 'niets passends');
+  assert.deepStrictEqual(S.foodCandidates(null, 'x'), { pick: null, choices: [] });
+});
