@@ -72,6 +72,7 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .d-fail strong,.d-fail .mk{color:var(--red)}.d-warn .mk{color:#b06000}.d-ok .mk{color:#038141}.mk{font-weight:800;display:inline-block;width:1.2em}
 #prefsSummary{margin-left:6px;font-weight:400}
 .pdesc{margin:6px 0 0;font-size:15px;line-height:1.45}
+mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .alg{margin-top:10px;font-size:15px}.alg .hit{color:var(--red);font-weight:800}
@@ -459,7 +460,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-fc7670b";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-e8b8c48";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1418,7 +1419,87 @@ function enummers(txt) {
   return out;
 }
 
-const API = { DETAIL_FIELDS, DESC_FIELDS, detailUrl, taxUrl, descInfo, describe, ingredients, nutrition, fmt, additives, additiveLabel, palmOil, enummers };
+// ---------- Jouw allergenen in de ingrediënten (rood) ----------
+// Woorden per allergeen uit taxonomies/allergens.txt van Open Food Facts (nl, en, de, fr), plus gangbare Nederlandse
+// woorden die daar ontbreken. Alleen een hulp bij het lezen: "Bevat" en "Kan sporen bevatten" blijven leidend.
+const ALG_LANGS = ['nl', 'en', 'de', 'fr'];
+const ALG_EXTRA_NL = {
+  'en:gluten': ['tarwegluten', 'gerstemout', 'gerstemoutextract', 'durumtarwe', 'speltbloem', 'roggebloem', 'havervlokken'],
+  'en:crustaceans': ['garnaal', 'garnalen', 'krab', 'kreeft', 'langoustine', 'langoustines', 'rivierkreeft'],
+  'en:eggs': ['eigeel', 'eidooier', 'eipoeder', 'kippenei', 'kippeneieren', 'heelei', 'volei'],
+  'en:fish': ['zalm', 'tonijn', 'kabeljauw', 'makreel', 'haring', 'ansjovis', 'sardine', 'sardines', 'koolvis', 'heek', 'pollak', 'visolie', 'vissaus', 'visgelatine'],
+  'en:milk': ['wei', 'weipoeder', 'weiproduct', 'weiproducten', 'weieiwit', 'caseïne', 'caseïnaat', 'kwark', 'slagroom', 'roomboter', 'mascarpone', 'ricotta', 'mozzarella', 'melkchocolade', 'karnemelkpoeder'],
+  'en:molluscs': ['mossel', 'mosselen', 'oester', 'oesters', 'inktvis', 'octopus', 'kokkels', 'sint-jakobsschelpen'],
+  'en:celery': ['selder', 'bleekselderij', 'knolselderij', 'selderijzaad'],
+  'en:mustard': ['mosterdzaad', 'mosterdpoeder'],
+  'en:sesame-seeds': ['sesamolie', 'tahin', 'tahini'],
+  'en:sulphur-dioxide-and-sulphites': ['e220', 'e221', 'e222', 'e223', 'e224', 'e226', 'e227', 'e228', 'natriummetabisulfiet', 'kaliummetabisulfiet'],
+  'en:lupin': ['lupinemeel'],
+  'en:peanuts': ['arachideolie', 'pindaolie'],
+};
+// Geen allergeen, al lijkt het erop: plantaardige "boter" en "melk", melkzuur (E270), nootmuskaat.
+const ALG_NOT_PREFIX = ['melkzuur', 'boterzuur', 'nootmuskaat'];
+const ALG_NOT_PHRASE = ['cocoa butter', 'cacao butter', 'peanut butter', 'shea butter', 'nut butter', 'almond butter', 'coconut milk', 'coconut cream',
+  'almond milk', 'oat milk', 'soy milk', 'soya milk', 'rice milk', 'beurre de cacao', 'lait de coco', 'crème de coco', 'cacao boter', 'pinda boter', 'shea boter', 'kokos melk', 'kokos room'];
+function allergenTable(txt, keys) {
+  const want = new Set(keys || []), out = {};
+  for (const block of String(txt || '').split(/\n\s*\n/)) {
+    const lines = block.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && !l.startsWith('<'));
+    const syn = (lang) => { const l = lines.find((x) => x.startsWith(lang + ':')); return l ? l.slice(lang.length + 1).split(',').map((w) => str(w).toLowerCase()).filter(Boolean) : null; };
+    const en = syn('en');
+    if (!en) continue;
+    const key = 'en:' + en[0].replace(/\s+/g, '-');
+    if (!want.has(key)) continue;
+    const e = {};
+    for (const lang of ALG_LANGS) { const w = syn(lang); if (w) e[lang] = w; }
+    e.nl = [...new Set([...(e.nl || []), ...(ALG_EXTRA_NL[key] || [])])];
+    out[key] = e;
+  }
+  return out;
+}
+function allergenWords(table, keys, lang) {
+  if (!table) return [];
+  return [...new Set((keys || []).flatMap((k) => (table[k] && table[k][lang]) || []).map((w) => String(w).toLowerCase()))];
+}
+// Markeer (a: true) waar een woord staat: als heel woord, of in het Nederlands/Duits aan het begin van een samenstelling
+// ("melkpoeder", "sojalecithine"; niet "cacaoboter" of "kokosmelk"). De tekst zelf verandert niet.
+function highlight(segs, phrases, lang) {
+  if (!phrases || !phrases.length || !segs || !segs.length) return segs;
+  const plain = segs.map((x) => x.t).join(''), low = plain.toLowerCase();
+  if (low.length !== plain.length) return segs;
+  const isL = (ch) => !!ch && /[\p{L}\d]/u.test(ch), compound = lang === 'nl' || lang === 'de';
+  const blocked = [];
+  for (const p of ALG_NOT_PHRASE) for (let i = low.indexOf(p); i >= 0; i = low.indexOf(p, i + 1)) blocked.push([i, i + p.length]);
+  const ranges = [];
+  for (const p of [...phrases].sort((a, b) => b.length - a.length)) {
+    for (let i = low.indexOf(p); i >= 0; i = low.indexOf(p, i + 1)) {
+      if (isL(low[i - 1])) continue;
+      let end = i + p.length;
+      if (isL(low[end])) {
+        if (!compound || p.length < 3) continue;
+        while (isL(low[end])) end++;
+        if (ALG_NOT_PREFIX.some((x) => low.slice(i, end).startsWith(x))) continue;
+      }
+      if (blocked.some(([a, b]) => i >= a && end <= b)) continue;
+      ranges.push([i, end]);
+    }
+  }
+  if (!ranges.length) return segs;
+  const inR = (pos) => ranges.some(([a, b]) => pos >= a && pos < b);
+  const out = [];
+  let pos = 0;
+  for (const sg of segs) {
+    let cur = null;
+    for (const ch of sg.t) {
+      const a = inR(pos);
+      if (!cur || cur.a !== a) { cur = { t: '', b: sg.b, a }; out.push(cur); }
+      cur.t += ch; pos += ch.length;
+    }
+  }
+  return out.map((x) => (x.a ? x : { t: x.t, b: x.b }));
+}
+
+const API = { DETAIL_FIELDS, allergenTable, allergenWords, highlight, DESC_FIELDS, detailUrl, taxUrl, descInfo, describe, ingredients, nutrition, fmt, additives, additiveLabel, palmOil, enummers };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Food = API;
 
 })();</script>
@@ -1726,29 +1807,17 @@ function rankForPrefs(items, prefs) {
 function pickHit(hits, item) {
   const name = String((item && item.name) || '');
   if (!name) return null;
-  const size = M.parseSize(name) || (item.size ? M.parseSize(item.size) : null);
-  const toks = [...M.tokens(M.stripSize(name))].filter((t) => !M.NOISE.has(t) && !/^\d+$/.test(t));
-  if (!toks.length) return null;
-  const vars = (ts) => ts.map(M.variantOf).filter(Boolean).sort().join(',');
-  const iv = vars(toks);
-  let best = null, bs = 0;
-  for (const h of hits || []) {
-    if (!h || !(h.img || h.code)) continue;
-    const ht = [...M.tokens(M.stripSize(`${h.brand || ''} ${h.name || ''}`))];
-    if (vars(ht) !== iv) continue;
-    const hs = new Set(ht), cov = toks.filter((t) => hs.has(t)).length / toks.length;
-    if (cov < 0.8) continue;
-    if (size) { const hz = M.parseSize(h.qty || ''); if (!hz || M.sizeCompare(size, hz) !== 'same') continue; }
-    if (cov > bs || (cov === bs && best && !best.img && h.img)) { bs = cov; best = h; }
-  }
-  return best;
+  const q = M.parseSize(name) || !item.size ? name : `${name} ${item.size}`;
+  return candidates(hits, q, (h) => h.code || h.img).pick;
 }
 // "Wat zit erin?" bij zoeken op naam: liever laten kiezen dan het verkeerde product tonen.
 // - Staat er een merk in de zoekvraag (ook "AH" voor Albert Heijn), dan alleen producten van dat merk. Is er dan precies één soort
 //   zonder extra woorden ("Calvé Pindakaas" bij "calve pindakaas", niet "… met stukjes"), dan is dat het product.
 // - Zonder merk ("pindakaas") nooit zelf kiezen: een lijstje, één per soort, Nederlandse producten eerst.
 const ALIAS = [[['albert', 'heijn'], 'ah']];
-function foodCandidates(hits, query) {
+function foodCandidates(hits, query) { return candidates(hits, query, (h) => h.code); }
+// Gedeelde regel voor "Wat zit erin?" en foto's: ok(h) zegt welke resultaten bruikbaar zijn (barcode, of foto).
+function candidates(hits, query, ok) {
   const none = { pick: null, choices: [] }, name = String(query || '');
   if (!Array.isArray(hits) || !name) return none;
   const size = M.parseSize(name);
@@ -1769,12 +1838,13 @@ function foodCandidates(hits, query) {
     const es = entries(h), bt = new Set(es.flatMap((e) => [...e])), nt = meaningful(M.tokens(M.stripSize(h.name || ''))), ns = new Set(nt), all = new Set([...bt, ...nt]);
     const named = (e) => [...e].some((t) => qs.has(t)), full = es.some((e) => named(e) && [...e].every(covers));
     const mention = full || es.some((e) => [...e].some((t) => qs.has(t) && !ns.has(t)));
-    const extra = nt.filter((t) => !qs.has(t) && !bt.has(t) && ![...qs].some((q) => q.includes(t)));
+    // "Zero Sugar" is gewoon "Zero"; woorden die deel zijn van een zoekwoord ("pinda" in "pindakaas") zeggen niets extra.
+    const extra = nt.filter((t) => !qs.has(t) && !bt.has(t) && ![...qs].some((q) => q.includes(t)) && !(qs.has('zero') && /^(sugar|suiker)$/.test(t)));
     const sameVar = [...all].map(M.variantOf).filter(Boolean).sort().join(',') === iv;
     return { h, all, mention, full, extra, sameVar, key: [...all].sort().join(' ') };
   };
   // Varianten ("met stukjes", "zero") mogen in het keuzelijstje staan, maar worden nooit zelf gekozen.
-  const fit = (hits.filter((h) => h && h.code && h.name).map(info)).filter((x) => {
+  const fit = (hits.filter((h) => h && h.name && ok(h)).map(info)).filter((x) => {
     if ([...qs].filter((t) => x.all.has(t)).length / qs.size < 0.8) return false;
     if (size) { const hz = M.parseSize(x.h.qty || ''); if (!hz || M.sizeCompare(size, hz) !== 'same') return false; }
     return true;
@@ -2823,8 +2893,10 @@ function foodSrc(d){
   if(!current.code)return d.query&&typeof Search!=="undefined"?FOOD_DB[""]:null;
   return p.name?FOOD_DB[p.nonfood||""]||null:null;
 }
-let eTable=null;
+let eTable=null,algTable=null;
 async function loadETable(){if(eTable)return eTable;try{eTable=await withTimeout(getJSON("enummers.json"),8000)}catch(e){}return eTable}
+// Woorden per allergeen (uit Open Food Facts), alleen nodig als je zelf allergenen hebt ingesteld.
+async function loadAlgTable(){if(algTable)return algTable;try{algTable=await withTimeout(getJSON("allergenen.json"),8000)}catch(e){}return algTable}
 // Naam zoals op de verpakking: merk (als dat niet al in de naam staat), naam en inhoud.
 const prodLabel=(brand,name,qty)=>{const b=String(brand||"").split(",")[0].trim(),n=String(name||"").trim(),k=x=>x.toLowerCase().replace(/[^\p{L}\d]/gu,"");const dup=k(n).includes(k(b))||(k(b)==="albertheijn"&&/^ah\b/i.test(n));return [b&&!dup?b:"",n,String(qty||"").trim()].filter(Boolean).join(" ")};
 const offLabel=o=>o?prodLabel(o.brands,o.product_name_nl||o.product_name,o.quantity):"";
@@ -2833,6 +2905,7 @@ async function foodDetail(src,code){
   try{const j=await withTimeout(getJSON(Food.detailUrl(src[0],code)),10000);o=j&&j.status===1?j.product:null}
   catch(e){if(!e||e.message!=="404")throw e}
   if(o&&Food.additives(o).length)await loadETable();
+  if(o&&prefs.allergens.length&&Food.ingredients(o))await loadAlgTable();
   return o;
 }
 // Barcode: precies dat product. Op naam: alleen als het merk genoemd is en er precies één soort past; anders laten kiezen.
@@ -2874,7 +2947,12 @@ function drawFood(d){
   const o=f.o,ing=o&&Food.ingredients(o),nut=o&&Food.nutrition(o),add=o&&eten?Food.additives(o):[],palm=o&&eten?Food.palmOil(o):"",out=[];
   if(f.via)out.push(`<p class="mut">Op naam gevonden als <b>${esc(f.via)}</b>. Controleer of dit hetzelfde product is.</p>`);
   if(f.chosen)out.push(`<p class="mut">Gekozen: <b>${esc(f.chosen)}</b> <button class="linkbtn" data-fback="1">Ander product kiezen</button></p>`);
-  if(ing)out.push(`<h4>Ingrediënten${ing.lang==="nl"?"":` <span class="mut">(alleen in ${esc(LANG_NL[ing.lang]||"een andere taal")} bekend)</span>`}</h4><p class="ing">${ing.segs.map(x=>x.b?`<b>${esc(x.t)}</b>`:esc(x.t)).join("")}</p>`);
+  if(ing){
+    // Jouw allergenen rood en onderstreept (niet alleen kleur), met uitleg eronder
+    const segs=eten&&algTable&&prefs.allergens.length?Food.highlight(ing.segs,Food.allergenWords(algTable,prefs.allergens,ing.lang),ing.lang):ing.segs;
+    out.push(`<h4>Ingrediënten${ing.lang==="nl"?"":` <span class="mut">(alleen in ${esc(LANG_NL[ing.lang]||"een andere taal")} bekend)</span>`}</h4><p class="ing">${segs.map(x=>{const t=x.b?`<b>${esc(x.t)}</b>`:esc(x.t);return x.a?`<mark class="ah">${t}</mark>`:t}).join("")}</p>`);
+    if(segs.some(x=>x.a))out.push(`<p class="mut"><mark class="ah">Rood</mark> staat bij jouw allergieën (${esc(prefs.allergens.map(k=>Health.allergenName(k).toLowerCase()).join(", "))}). Controleer altijd de verpakking.</p>`);
+  }
   if(nut)out.push(`<h4>Voedingswaarde</h4><table class="nut"><thead><tr><th></th><th>per ${esc(nut.per)}</th>${nut.serving?`<th>per portie<br>(${esc(nut.serving)})</th>`:""}</tr></thead><tbody>${nut.rows.map(r=>{const c=v=>v?(nut.serving?esc(v).split(" / ").join(" /<br>"):esc(v)):"–";return `<tr${r.sub?' class="sub"':""}><td>${esc(r.label)}</td><td>${c(r.v)}</td>${nut.serving?`<td>${c(r.s)}</td>`:""}</tr>`}).join("")}</tbody></table>`);
   if(add.length)out.push(`<h4>E-nummers</h4><p>${add.map(k=>esc(Food.additiveLabel(k,eTable))).join(", ")}</p>`);
   if(palm)out.push(`<p>Palmolie: ${palm==="geen"?"geen":palm==="bevat"?"bevat palmolie":"mogelijk"}</p>`);
