@@ -55,7 +55,7 @@ async function check(code, host, label) {
   log('## Controle "Wat zit erin?" met echte producten'); log('');
   const todo = [['3017620422003', 'world.openfoodfacts.org', 'Vaste barcode'], ['5449000000996', 'world.openfoodfacts.org', 'Vaste barcode']];
   // Zoeken op naam zoals de app (zoekdienst van Open Food Facts), met de controle die de app op de gevonden naam doet
-  for (const q of ['calvé pindakaas', 'ah pindakaas', 'pindakaas', 'jumbo halfvolle melk', 'hagelslag puur', 'de ruijter hagelslag puur']) {
+  for (const q of ['calvé pindakaas', 'ah pindakaas', 'pindakaas', 'nutella', 'jumbo halfvolle melk', 'hagelslag puur', 'coca cola zero']) {
     let items = null, src = '';
     for (const u of Search.offUrls(q)) { try { items = Search.parseOff(await get(u.url)); src = u.src; if (items && items.length) break; } catch (e) { log(`Zoeken "${q}" via ${u.src}: ${e.message}`); } await sleep(1500); }
     const c = Search.foodCandidates(items || [], q), lab = (h) => `${h.brand ? h.brand + ' · ' : ''}${h.name} · ${h.qty || '?'} (${h.code})`;

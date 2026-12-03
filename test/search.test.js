@@ -225,3 +225,15 @@ test('foodCandidates: zonder merk nooit gokken, maar laten kiezen (één per soo
   assert.deepStrictEqual(S.foodCandidates(PINDA, 'appelstroop'), { pick: null, choices: [] }, 'niets passends');
   assert.deepStrictEqual(S.foodCandidates(null, 'x'), { pick: null, choices: [] });
 });
+test('foodCandidates: alleen zelf kiezen als het hele merk genoemd is (echte gegevens: "Jumbo pindakaas" als merk, AH Terra)', () => {
+  const rare = [P('10', 'Jumbo pindakaas', 'Pindakaas', ''), ...PINDA];
+  const g = S.foodCandidates(rare, 'pindakaas');
+  assert.strictEqual(g.pick, null, '"pindakaas" is hier geen merk');
+  assert.ok(g.choices.length > 1 && g.choices.some((x) => x.code === '2'), 'gewoon het keuzelijstje met alle merken');
+  const terra = [P('11', 'Albert Heijn Terra', '100% Pindakaas', '600 g'), P('5', 'Albert Heijn', 'Pindakaas naturel', '600 g'), P('2', 'Calvé', 'Pindakaas', '350 g')];
+  const t = S.foodCandidates(terra, 'ah pindakaas');
+  assert.strictEqual(t.pick, null, 'AH Terra is een andere lijn: niet zelf kiezen');
+  assert.deepStrictEqual(t.choices.map((x) => x.code), ['11', '5'], 'wel alleen AH-producten om uit te kiezen');
+  assert.strictEqual(S.foodCandidates(terra, 'ah terra pindakaas').pick.code, '11', 'wie Terra noemt, krijgt Terra');
+  assert.strictEqual(S.foodCandidates([P('8', 'Ferrero, Nutella', 'Nutella', '400 g')], 'nutella').pick.code, '8', 'fabrikant ernaast mag');
+});
