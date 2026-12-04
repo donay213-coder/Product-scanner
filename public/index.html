@@ -2676,6 +2676,12 @@ function aislePick(x){
   const cur=Aisles.of(x,aisleFix);
   return ` <label class="del amove">afdeling<select data-act="aisleSet" data-id="${esc(x.id)}" aria-label="Afdeling voor ${esc(x.name)}">${Aisles.LIST.map(a=>`<option value="${a.key}"${a.key===cur?" selected":""}>${esc(a.label)}</option>`).join("")}</select></label>`;
 }
+// Gekocht: uit het hele lijstje (ook bij een winkel waar je het niet meer haalt), ingeklapt of als groep "Afgevinkt".
+const doneAll=()=>Object.entries(lists).flatMap(([sh,a])=>(a||[]).filter(x=>x&&x.done).map(x=>[x,sh]));
+function doneHtml(aisle){
+  const d=doneAll();if(!d.length)return "";const items=d.map(([x,sh])=>liHtml(x,sh)).join("");
+  return aisle?`<h3 class="aisle">Afgevinkt</h3>${items}`:`<details class="donefold"><summary>${d.length} gekocht</summary>${items}</details>`;
+}
 function listHtml(arr,shop=listShop){
   const li=x=>liHtml(x,shop);
   if(!listGroup||!HAS_AISLES){const done=arr.filter(x=>x.done);return arr.filter(x=>!x.done).map(li).join("")+(done.length?`<details class="donefold"><summary>${done.length} gekocht</summary>${done.map(li).join("")}</details>`:"")}
@@ -2706,7 +2712,7 @@ function renderLists(){
   $("listHead").hidden=!HAS_AISLES||st.n<2||st.mode==="split";$("listGroupBtn").setAttribute("aria-pressed",String(listGroup));
   let h="";
   if(!st.n)h=`<p class="mut" style="margin:6px 0">Nog niets op je lijstje. Voeg hierboven iets toe, of tik bij een scan op "Op je lijstje".</p>`;
-  else if(st.mode!=="split"){const shop=st.mode==="one"?st.shops[0]:LOOSE;h=listHtml(lists[shop]||[],shop)}
+  else if(st.mode!=="split"){const shop=st.mode==="one"?st.shops[0]:LOOSE;h=listHtml((lists[shop]||[]).filter(x=>!x.done),shop)+doneHtml(listGroup&&HAS_AISLES)}
   else{
     // Verdeeld: per winkel een stuk met subtotaal; wat nog geen winkel heeft onderaan; gekocht ingeklapt
     const secs=[...st.shops,...(st.loose?[LOOSE]:[])];
@@ -2715,8 +2721,7 @@ function renderLists(){
       const sub=Math.round(todo.reduce((t,x)=>{const pr=priceIn(x,sh);return pr!=null?t+pr*x.qty:t},0)*100)/100;
       h+=`<h3 class="lsec"><span>${sh?`Bij ${esc(sh)} · ${todo.length}`:`Nog zonder winkel · ${todo.length}`}</span><span>${sub?eur(sub):""}</span></h3>`+todo.map(x=>liHtml(x,sh)).join("");
     }
-    const done=secs.flatMap(sh=>(lists[sh]||[]).filter(x=>x.done).map(x=>[x,sh]));
-    if(done.length)h+=`<details class="donefold"><summary>${done.length} gekocht</summary>${done.map(([x,sh])=>liHtml(x,sh)).join("")}</details>`;
+    h+=doneHtml(false);
   }
   $("listItems").innerHTML=h;
   const todoAll=allTodo(),todo=todoAll.map(([x])=>x),unknown=todoAll.filter(([x,sh])=>priceIn(x,sh)==null).length;

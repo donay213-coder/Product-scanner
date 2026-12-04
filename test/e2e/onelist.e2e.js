@@ -65,6 +65,12 @@ const L = (t) => JSON.parse(t.ls.lists);
   t.click('listPickHead'); await t.wait(10);
   t.click('basket', { act: 'unsplit' }); await t.wait(10);
   t.ok((L(t).Lidl || []).length === 3, 'terugzetten: weer alles bij Lidl');
+  // gekocht bij een vorige winkel (na kiezen van een andere winkel): blijft zichtbaar bij "gekocht"
+  t = await open({ Jumbo: [{ id: 'd', ean: '', name: 'Gekochte melk', qty: 1, done: true, price: 1.19, pm: { Jumbo: 1.19 } }], Lidl: [{ id: 'k', ean: '', name: 'Kaas', qty: 1, done: false, price: 4.5, pm: { Lidl: 4.5 } }] });
+  let gi = t.strip(t.mk('listItems').innerHTML);
+  t.ok(/Je haalt het bij/.test(t.strip(t.mk('listPickHead').innerHTML)) && /1 gekocht/.test(gi) && /Gekochte melk/.test(gi), 'één winkel: gekocht bij een andere winkel staat bij gekocht: ' + gi);
+  t.click('listItems', { act: 'done', id: 'd' }); await t.wait(10);
+  t.ok(JSON.parse(t.ls.lists).Jumbo[0].done === false, 'en is weer terug te zetten');
   // leeg lijstje: uitleg, geen kop
   t = await open({});
   t.ok(/Nog niets op je lijstje/.test(t.strip(t.mk('listItems').innerHTML)), 'leeg: uitleg');
