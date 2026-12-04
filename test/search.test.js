@@ -300,3 +300,14 @@ test('groupKinds: de inhoud telt mee bij het indelen (appel-perensap van 750 ml 
   const g = S.groupKinds([{ name: 'Smaakt Appel perensap', size: '750 ml', score: 5, shops: 2, minPrice: 2.99 }], A.byName);
   assert.strictEqual(g[0].key, 'dranken');
 });
+
+test('groupKinds: onbekende soort (overig) altijd onderaan', () => {
+  const r = [{ name: 'Iets onbekends pinda', score: 5, shops: 3, minPrice: 1 }, { name: 'Calvé Pindakaas', score: 3, shops: 3, minPrice: 4 }];
+  assert.deepStrictEqual(S.groupKinds(r, require('../lib/aisles').byName).map((g) => g.key), ['ontbijt', 'overig']);
+});
+
+test('groupKinds: de soort met de meeste producten waar het woord echt het product is, eerst (appels vóór appeldrank, ook als er meer drank is)', () => {
+  const r = (name, score) => ({ name, score, shops: 2, minPrice: 1 });
+  const res = [r('Elstar appels', 5), r('Kanzi appels', 5), r('Wicky Appel 1,5 l', 5), r('Appelsap 1 l', 3), r('Appeldrank 1 l', 3), r('Appelsientje Appelsap 1 l', 3)];
+  assert.deepStrictEqual(S.groupKinds(res, require('../lib/aisles').byName).map((g) => g.key), ['groente', 'dranken']);
+});
