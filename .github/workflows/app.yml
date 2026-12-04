@@ -38,5 +38,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git commit -m "App gebouwd en gepubliceerd na geslaagde tests (${GITHUB_SHA::7})"
-          git pull --rebase origin main
+          # Is er intussen een nieuwere versie gepubliceerd (twee wijzigingen kort na elkaar), dan botst de gebouwde app.
+          # De run van de nieuwere wijziging publiceert die al; deze stopt dan netjes in plaats van met een fout.
+          if ! git pull --rebase origin main; then
+            git rebase --abort
+            echo "Intussen is er een nieuwere versie; die wordt door de volgende run gepubliceerd."
+            exit 0
+          fi
           git push
