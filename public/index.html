@@ -301,6 +301,16 @@ button.pri,a.btn.pri{border-color:var(--ink)}
 .donefold>summary::after,.morerows>summary::after,.restli>details>summary::after{content:"›";font-size:24px;line-height:1;font-weight:400;color:var(--mut);transition:transform .15s}
 .donefold[open]>summary::after,.morerows[open]>summary::after,.restli>details[open]>summary::after{transform:rotate(90deg)}
 .planalt{color:var(--mut);font-size:14px}
+.pickhead{width:100%;min-height:58px;padding:8px 12px;border:0;border-radius:16px;background:var(--card);display:flex;align-items:center;gap:12px;text-align:left;font-weight:400}
+.pickhead .phm{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.pickhead .ph1{font-size:13px;color:var(--mut)}
+.pickhead .phw{font-size:15px;font-weight:600}
+.pickhead .schev{color:var(--mut)}
+.pickhead .shb{height:26px;min-width:28px;font-size:12px}
+h3.lsec{display:flex;justify-content:space-between;margin:14px 0 2px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+#listItems>h3.lsec:first-child{margin-top:4px}
+h3.lsec span:last-child{text-transform:none;letter-spacing:0;color:var(--ink)}
+.li .lt.from{font-weight:600;font-size:14px;color:var(--mut)}
 .sglab{margin:22px 4px 8px!important;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .vhead+.sglab{margin-top:4px!important}
 .sglab+.sgroup{margin-top:0!important}
@@ -462,13 +472,14 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
   <p class="mut" id="zoekNote"></p>
 </section>
 <section id="listView" hidden>
-  <div class="vhead"><h2>Lijstjes</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+  <div class="vhead"><h2>Lijstje</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
   <div class="card spend" id="spendBox" hidden>
     <div class="srow"><div><div class="mut">Deze week</div><div id="spendWeek"></div></div><div><div class="mut">Deze maand</div><div id="spendMonth"></div></div></div>
     <div id="spendBudget"></div>
     <details class="srcinfo"><summary>Hoe tellen we?</summary><p class="mut">Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.</p><button class="linkbtn" type="button" id="spendClear">Teller op nul zetten</button></details>
   </div>
-  <div class="schips" id="shopChips"></div>
+  <button type="button" class="pickhead" id="listPickHead" hidden aria-expanded="false" aria-controls="basketCard"></button>
+  <div class="schips" id="shopChips" hidden></div>
   <p class="mut" id="shopNear" hidden style="margin:6px 2px 0"></p>
   <div class="card" id="shopPanel" hidden>
     <form class="ean" id="shopAdd">
@@ -2301,6 +2312,15 @@ function addToList(row){
 }
 const countAll=()=>Object.values(lists).reduce((n,a)=>n+a.filter(x=>!x.done).length,0);
 const lineSum=a=>a.reduce((t,x)=>x.price!=null&&!x.done?t+x.price*x.qty:t,0);
+// Eén lijstje (lib/onelist.js): de opslag blijft per winkel, vak "" = nog zonder winkel. Alle vakken samen zijn het lijstje.
+const HAS_ONE=typeof OneList!=="undefined",LOOSE=HAS_ONE?OneList.LOOSE:"";
+const oneState=()=>HAS_ONE?OneList.state(lists):{mode:"one",shops:[listShop],loose:0,n:(lists[listShop]||[]).length};
+const listTarget=()=>HAS_ONE?OneList.target(lists):listShop;
+const priceIn=(x,shop)=>shop===LOOSE&&HAS_ONE?OneList.fromPrice(x):x.price;
+const allTodo=()=>Object.entries(lists).flatMap(([s,a])=>(a||[]).filter(x=>!x.done).map(x=>[x,s]));
+const oneSum=()=>Math.round(allTodo().reduce((t,[x,s])=>{const pr=priceIn(x,s);return pr!=null?t+pr*x.qty:t},0)*100)/100;
+function findIt(id){for(const [shop,arr] of Object.entries(lists)){const it=(arr||[]).find(x=>x.id===id);if(it)return {shop,arr,it}}return null}
+let pickOpen=false;
 function basketItems(all){
   const src=all?Object.values(lists).flat():(lists[listShop]||[]),map=new Map();
   for(const x of src){
@@ -2597,56 +2617,75 @@ let listGroup=store.get("listGroup",false),aisleFix=store.get("aisleFix",{});
 // Een product op het lijstje: naam en prijs. "per stuk" en meldingen alleen als ze iets zeggen; aantal, weghalen, afdeling,
 // prijsalarm en prijsverloop achter een tik op de naam (liOpen). Open blijft open tot je weer op de naam tikt.
 const liOpen=new Set();
-const liHtml=x=>{
-  const chg=typeof Match!=="undefined"&&Match.recentChange(x,Date.now()),warn=listWarn(x);
-  const sub=`${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${chg?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
-  const say=x.qty>1||x.price==null||chg||x.gone||x.dep||warn||x.alt,open=liOpen.has(x.id)||histOpen.has(x.id)||alarmEdit===x.id;
+const liHtml=(x,shop=listShop)=>{
+  const chg=typeof Match!=="undefined"&&Match.recentChange(x,Date.now()),warn=listWarn(x),loose=shop===LOOSE,pr=priceIn(x,shop);
+  const away=!loose&&x.price==null&&HAS_ONE?OneList.elsewhere(x,shop):null;
+  const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:"prijs onbekend"}${chg?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
+  const say=x.qty>1||pr==null||away||chg||x.gone||x.dep||warn||x.alt,open=liOpen.has(x.id)||histOpen.has(x.id)||alarmEdit===x.id;
   return `<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div>`
   +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}</button>${dealLine(x)}`
   +`<div class="sub"${say?"":" hidden"}>${sub}</div>`
   +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>`
   +`${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div>`
-  +`<div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
+  +`<div>${loose?(pr!=null?`<div class="lt from">vanaf ${eur(pr*x.qty)}</div>`:""):x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
 };
 // Keuzelijst: op de iPhone opent die het draaiwiel, één tik om een product naar een andere afdeling te zetten.
 function aislePick(x){
   const cur=Aisles.of(x,aisleFix);
   return ` <label class="del amove">afdeling<select data-act="aisleSet" data-id="${esc(x.id)}" aria-label="Afdeling voor ${esc(x.name)}">${Aisles.LIST.map(a=>`<option value="${a.key}"${a.key===cur?" selected":""}>${esc(a.label)}</option>`).join("")}</select></label>`;
 }
-function listHtml(arr){
-  if(!listGroup||!HAS_AISLES){const done=arr.filter(x=>x.done);return arr.filter(x=>!x.done).map(liHtml).join("")+(done.length?`<details class="donefold"><summary>${done.length} gekocht</summary>${done.map(liHtml).join("")}</details>`:"")}
+function listHtml(arr,shop=listShop){
+  const li=x=>liHtml(x,shop);
+  if(!listGroup||!HAS_AISLES){const done=arr.filter(x=>x.done);return arr.filter(x=>!x.done).map(li).join("")+(done.length?`<details class="donefold"><summary>${done.length} gekocht</summary>${done.map(li).join("")}</details>`:"")}
   const todo=arr.filter(x=>!x.done),done=arr.filter(x=>x.done);
-  return Aisles.group(todo,aisleFix).map(g=>`<h3 class="aisle">${esc(g.label)}</h3>${g.items.map(liHtml).join("")}`).join("")
-    +(done.length?`<h3 class="aisle">Afgevinkt</h3>${done.map(liHtml).join("")}`:"");
+  return Aisles.group(todo,aisleFix).map(g=>`<h3 class="aisle">${esc(g.label)}</h3>${g.items.map(li).join("")}`).join("")
+    +(done.length?`<h3 class="aisle">Afgevinkt</h3>${done.map(li).join("")}`:"");
 }
 $("listGroupBtn").addEventListener("click",()=>{listGroup=!listGroup;store.set("listGroup",listGroup);renderLists()});
 $("listItems").addEventListener("change",e=>{
-  const d=e.target.dataset||{},it=(lists[listShop]||[]).find(x=>x.id===d.id),k=e.target.value;
+  const d=e.target.dataset||{},it=(findIt(d.id)||{}).it,k=e.target.value;
   if(d.act!=="aisleSet"||!it||!HAS_AISLES||!k)return;
   it.ai=k;aisleFix[Aisles.fixKey(it.name)]=k;store.set("aisleFix",aisleFix);saveLists();renderLists();toast(`${it.name}: ${Aisles.label(k)}`);
 });
 function renderLists(){
   drawSpend();if(typeof drawLive==="function")drawLive();
-  const cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
-  if(!listShop)listShop=[...BASESHOPS,...TANK,...customShops,...Object.keys(lists)].find(n=>(lists[n]||[]).length)||(country==="de"&&DE_NAMES[0])||BASESHOPS[0];
-  $("listShop").innerHTML=shopOptions(cnt,Object.keys(lists)||[]);
-  if(!$("listShop").innerHTML.includes(`value="${esc(listShop)}"`))$("listShop").innerHTML+=groupOpts("Overig",[listShop],cnt);
+  const st=oneState(),cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
+  // listShop: de winkel waar je het haalt (bij verdeeld de grootste); gebruikt door winkel zoeken, recept, kassabon en samen bijhouden
+  listShop=st.mode==="one"?st.shops[0]:st.shops.includes(listShop)?listShop:(st.shops[0]||listShop||"");store.set("listShop",listShop);
+  $("listShop").innerHTML=shopOptions(cnt,Object.keys(lists).filter(Boolean));
+  if(listShop&&!$("listShop").innerHTML.includes(`value="${esc(listShop)}"`))$("listShop").innerHTML+=groupOpts("Overig",[listShop],cnt);
   $("listShop").value=listShop;
   $("shopDel").hidden=!customShops.includes(listShop);
-  const chipShops=[...new Set([...Object.keys(lists).filter(n=>(lists[n]||[]).length),listShop])];
-  $("shopChips").innerHTML=chipShops.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${n===listShop}">${esc(n)}${cnt(n)?`<span class="n">${cnt(n)}</span>`:""}</button>`).join("")+`<button type="button" class="addshop" data-act="shops" aria-expanded="${!$("shopPanel").hidden}">+ winkel</button>`;
-  const arr=lists[listShop]||[];
-  $("listHead").hidden=!HAS_AISLES||arr.length<2;$("listGroupBtn").setAttribute("aria-pressed",String(listGroup));
-  $("listItems").innerHTML=arr.length?listHtml(arr)
-    :`<p class="mut" style="margin:6px 0">Nog niets op het lijstje van ${esc(listShop)}. Voeg hierboven iets toe, of kies bij een scan "Op lijstje".</p>`;
-  const todo=arr.filter(x=>!x.done),unknown=todo.filter(x=>x.price==null).length;
-  $("listTotal").innerHTML=arr.length?`<span>Nog te kopen</span><span>${eur(lineSum(arr))}</span>`:"";
+  $("shopChips").innerHTML="";$("shopChips").hidden=true;
+  const CH='<svg class="schev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const head=$("listPickHead");head.hidden=!st.n;head.setAttribute("aria-expanded",String(pickOpen));
+  head.innerHTML=st.mode==="none"?`<span class="phm"><strong>Nog geen winkel gekozen</strong></span><span class="phw">Kies je winkel</span>${CH}`
+    :st.mode==="one"?`${shopChip(st.shops[0])}<span class="phm"><span class="ph1">Je haalt het bij</span><strong>${esc(st.shops[0])}</strong></span><span class="phw">Wijzig</span>${CH}`
+    :`<span class="phm"><span class="ph1">${st.loose?`Verdeeld, ${st.loose} nog zonder winkel`:"Verdeeld"}</span><strong>${esc(andList(st.shops))}</strong></span><span class="phw">Wijzig</span>${CH}`;
+  $("listHead").hidden=!HAS_AISLES||st.n<2||st.mode==="split";$("listGroupBtn").setAttribute("aria-pressed",String(listGroup));
+  let h="";
+  if(!st.n)h=`<p class="mut" style="margin:6px 0">Nog niets op je lijstje. Voeg hierboven iets toe, of tik bij een scan op "Op je lijstje".</p>`;
+  else if(st.mode!=="split"){const shop=st.mode==="one"?st.shops[0]:LOOSE;h=listHtml(lists[shop]||[],shop)}
+  else{
+    // Verdeeld: per winkel een stuk met subtotaal; wat nog geen winkel heeft onderaan; gekocht ingeklapt
+    const secs=[...st.shops,...(st.loose?[LOOSE]:[])];
+    for(const sh of secs){
+      const todo=(lists[sh]||[]).filter(x=>!x.done);if(!todo.length)continue;
+      const sub=Math.round(todo.reduce((t,x)=>{const pr=priceIn(x,sh);return pr!=null?t+pr*x.qty:t},0)*100)/100;
+      h+=`<h3 class="lsec"><span>${sh?`Bij ${esc(sh)} · ${todo.length}`:`Nog zonder winkel · ${todo.length}`}</span><span>${sub?eur(sub):""}</span></h3>`+todo.map(x=>liHtml(x,sh)).join("");
+    }
+    const done=secs.flatMap(sh=>(lists[sh]||[]).filter(x=>x.done).map(x=>[x,sh]));
+    if(done.length)h+=`<details class="donefold"><summary>${done.length} gekocht</summary>${done.map(([x,sh])=>liHtml(x,sh)).join("")}</details>`;
+  }
+  $("listItems").innerHTML=h;
+  const todoAll=allTodo(),todo=todoAll.map(([x])=>x),unknown=todoAll.filter(([x,sh])=>priceIn(x,sh)==null).length;
+  $("listTotal").innerHTML=st.n?`<span>Nog te kopen</span><span>${eur(oneSum())}</span>`:"";
   const depSum=Math.round(todo.reduce((t,x)=>t+(depTotal(x.dep,x.qty)||0),0)*100)/100,depOpen=todo.filter(x=>x.dep&&x.dep.total==null).length;
   const depWord=countryOf(listShop)==="de"?"Pfand":"statiegeld";
   const depNote=depSum||depOpen?`Bij de kassa komt er ${depSum?`${eur(depSum)} ${depWord}`:depWord} bij${depOpen?`${depSum?`, plus ${eur(0.15)}`:`: ${eur(0.15)}`} per blikje bij ${depOpen} product${depOpen>1?"en":""}`:""}; dat krijg je terug als je ze inlevert.`:"";
   let budNote="";
   if(budget()&&typeof Spend!=="undefined"&&todo.length){
-    const left=Math.round((budget()-Spend.totals(spendLog,Date.now()).week.spent)*100)/100,sum=Math.round(lineSum(arr)*100)/100;
+    const left=Math.round((budget()-Spend.totals(spendLog,Date.now()).week.spent)*100)/100,sum=oneSum();
     budNote=sum>left?`Dit lijstje (${eur(sum)}) is ${eur(Math.round((sum-left)*100)/100)} meer dan je nog over hebt van je weekbudget (${eur(Math.max(0,left))}).`:`Past in je weekbudget: nog ${eur(left)}, na dit lijstje ${eur(Math.round((left-sum)*100)/100)}.`;
   }
   $("listNote").textContent=[budNote,unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
@@ -2841,7 +2880,7 @@ function checkIncoming(){
   incoming=Deals.decodeList(h.slice(7));
   if(!incoming){clearHash();return}
   const n=incoming.items.length;
-  $("importBar").innerHTML=`<span>Gedeeld lijstje ontvangen: ${esc(incoming.shop)}, ${n} ${n===1?"product":"producten"}.</span><span style="display:flex;gap:6px"><button data-act="import">Toevoegen</button><button data-act="skip">Negeren</button></span>`;
+  $("importBar").innerHTML=`<span>${incoming.shop?`Gedeeld lijstje ontvangen: ${esc(incoming.shop)}, ${n} ${n===1?"product":"producten"}.`:`Gedeeld lijstje ontvangen, ${n} ${n===1?"product":"producten"}.`}</span><span style="display:flex;gap:6px"><button data-act="import">Toevoegen</button><button data-act="skip">Negeren</button></span>`;
   $("importBar").hidden=false;
 }
 $("importBar").addEventListener("click",e=>{
@@ -2960,14 +2999,14 @@ $("shopChips").addEventListener("click",e=>{const d=e.target.dataset||{};if(d.sh
 $("listAdd").addEventListener("submit",e=>{
   e.preventDefault();const name=$("liName").value.trim();if(!name)return;
   const raw=$("liPrice").value.replace(/[€\s]/g,"").replace(",","."),v=raw?parseFloat(raw):null;
-  const arr=lists[listShop]=lists[listShop]||[];
-  const dep=depStore(depForName(name,listShop));
-  arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:"",name,price:v>0?v:null,qty:1,done:false,alt:null,pm:v>0?{[listShop]:v}:null,...(dep?{dep}:{})});
+  const tg=listTarget(),arr=lists[tg]=lists[tg]||[];
+  const dep=depStore(depForName(name,tg||listShop));
+  arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:"",name,price:v>0?v:null,qty:1,done:false,alt:null,pm:v>0&&tg?{[tg]:v}:null,...(dep?{dep}:{})});
   $("liName").value="";$("liPrice").value="";saveLists();renderLists();
 });
 $("listItems").addEventListener("click",e=>{
   const act=e.target.dataset?.act,id=e.target.dataset?.id;if(!act)return;
-  const arr=lists[listShop]||[],it=arr.find(x=>x.id===id);if(!it)return;
+  const fi=findIt(id);if(!fi)return;const {shop:bk,arr,it}=fi;
   if(act==="edit"){const was=liOpen.has(id)||histOpen.has(id)||alarmEdit===id;liOpen.delete(id);histOpen.delete(id);if(alarmEdit===id)alarmEdit=null;if(!was)liOpen.add(id);renderLists();return}
   if(act==="alarm"){alarmEdit=alarmEdit===id?null:id;renderLists();return}
   if(act==="hist"){if(histOpen.has(id))histOpen.delete(id);else histOpen.add(id);renderLists();return}
@@ -2979,26 +3018,27 @@ $("listItems").addEventListener("click",e=>{
     if(it.hit)toast(alarmText({name:it.name,...it.hit}));else toast(`Prijsalarm gezet op ${eur(v)}`);
   }
   else if(act==="alarmOff"){delete it.tgt;delete it.hit;alarmEdit=null;toast("Prijsalarm uit")}
-  else if(act==="done"){it.done=!it.done;if(typeof Spend!=="undefined"){spendLog=it.done?Spend.record(spendLog,it,listShop,Date.now()):Spend.unrecord(spendLog,it.id,Date.now());store.set("spent",spendLog)}}
+  else if(act==="done"){it.done=!it.done;if(typeof Spend!=="undefined"){spendLog=it.done?Spend.record(spendLog,{...it,price:priceIn(it,bk)},bk||(HAS_ONE&&OneList.elsewhere(it,"")||{}).shop||"",Date.now()):Spend.unrecord(spendLog,it.id,Date.now());store.set("spent",spendLog)}}
   else if(act==="inc")it.qty++;
   else if(act==="dec")it.qty=Math.max(1,it.qty-1);
-  else if(act==="rm")lists[listShop]=arr.filter(x=>x.id!==id);
+  else if(act==="rm")lists[bk]=arr.filter(x=>x.id!==id);
   saveLists();renderLists();
 });
-$("listClearDone").addEventListener("click",()=>{lists[listShop]=(lists[listShop]||[]).filter(x=>!x.done);saveLists();renderLists()});
+$("listPickHead").addEventListener("click",()=>{pickOpen=!pickOpen;renderLists()});
+$("listClearDone").addEventListener("click",()=>{for(const k of Object.keys(lists))lists[k]=lists[k].filter(x=>!x.done);saveLists();renderLists()});
 let clearT=0;
 $("listClearAll").addEventListener("click",()=>{
   const b=$("listClearAll");
   if(b.textContent!=="Zeker weten?"){b.textContent="Zeker weten?";clearTimeout(clearT);clearT=setTimeout(()=>{b.textContent="Lijstje leegmaken"},3000);return}
-  clearTimeout(clearT);b.textContent="Lijstje leegmaken";lists[listShop]=[];saveLists();renderLists();
+  clearTimeout(clearT);b.textContent="Lijstje leegmaken";for(const k of Object.keys(lists))lists[k]=[];saveLists();renderLists();
 });
 $("listShare").addEventListener("click",async()=>{
-  const arr=lists[listShop]||[];if(!arr.length){toast("Het lijstje is leeg");return}
-  const todo=arr.filter(x=>!x.done);
+  const st=oneState(),both=Object.entries(lists).flatMap(([sh,a])=>a.map(x=>[x,sh])),arr=both.map(([x])=>x);if(!arr.length){toast("Het lijstje is leeg");return}
+  const todo=arr.filter(x=>!x.done),shopT=st.mode==="one"?st.shops[0]:"";
   // link met het lijstje erin (na #, dat gaat niet naar een server): de ontvanger kan het in zijn eigen app zetten
-  const link=typeof Deals!=="undefined"&&todo.length&&/^https?:/.test(location.origin||"")?`${location.origin}${location.pathname}#lijst=${Deals.encodeList(listShop,todo)}`:"";
-  const text=tr(`Boodschappen ${listShop}`)+"\n"+arr.map(x=>`${x.done?"[x]":"[ ]"} ${x.qty}x ${x.name}${x.price!=null?" ("+eur(x.price)+")":""}`).join("\n")+"\n"+tr(`Totaal: ${eur(lineSum(arr))}`)+(link?"\n\n"+tr("Open dit lijstje in de Prijsscanner:")+"\n"+link:"");
-  try{if(navigator.share){await navigator.share({title:tr(`Boodschappen ${listShop}`),text});return}}catch(e){if(e&&e.name==="AbortError")return}
+  const link=typeof Deals!=="undefined"&&todo.length&&/^https?:/.test(location.origin||"")?`${location.origin}${location.pathname}#lijst=${Deals.encodeList(shopT,todo)}`:"";
+  const text=(shopT?tr(`Boodschappen ${shopT}`):tr("Boodschappen"))+"\n"+both.map(([x,sh])=>{const pr=priceIn(x,sh);return `${x.done?"[x]":"[ ]"} ${x.qty}x ${x.name}${pr!=null?" ("+eur(pr)+")":""}`}).join("\n")+"\n"+tr(`Totaal: ${eur(oneSum())}`)+(link?"\n\n"+tr("Open dit lijstje in de Prijsscanner:")+"\n"+link:"");
+  try{if(navigator.share){await navigator.share({title:shopT?tr(`Boodschappen ${shopT}`):tr("Boodschappen"),text});return}}catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text);toast("Lijstje gekopieerd")}catch(e){toast("Kopiëren lukt niet op dit apparaat")}
 });
 $("best").addEventListener("click",e=>{const i=e.target.dataset?.add;if(i!=null&&i!=="")addToList(current.rows[+i])});

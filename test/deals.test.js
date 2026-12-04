@@ -176,3 +176,8 @@ test('shopPlan: heeft geen enkele winkel alles, dan meer winkels om alles te heb
   assert.equal(p.options[1].saving, null, 'niet te vergelijken: de ene winkel heeft minder');
   assert.equal(D.shopPlan([]), null);
 });
+
+test('gedeeld lijstje zonder winkel (één lijstje, nog geen winkel gekozen)', () => {
+  const back = D.decodeList(D.encodeList('', [{ name: 'Melk', qty: 1, ean: '', price: 1.09 }]));
+  assert.deepStrictEqual(back, { shop: '', items: [{ name: 'Melk', qty: 1, ean: '', price: 1.09 }] });
+});
