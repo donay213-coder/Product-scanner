@@ -262,6 +262,20 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 #allergens .linkbtn,.srcinfo summary{min-height:44px}
 .qty button{position:relative}.qty button::after{content:"";position:absolute;inset:-5px}
 .pvsum{font-weight:700;margin:10px 0 4px}.pvchart{display:block;width:100%;height:auto;margin:6px 0;touch-action:manipulation}.pvl li{grid-template-columns:minmax(0,1fr) auto}.pvl .sub{white-space:normal}.diff.same{color:var(--mut)}
+/* ===== Opgeruimd (4-12-2026): overal dezelfde bouwstenen, minder ruis ===== */
+button,.btn{border-color:var(--line);border-radius:12px}
+button.pri,a.btn.pri{border-color:var(--ink)}
+.linkbtn,.photolink{text-decoration:none;font-weight:600;color:var(--ink)}
+.list a{text-decoration:none}
+.list li strong a::after{content:" ↗";font-size:12px;font-weight:600;color:var(--mut)}
+.pl{justify-content:space-between;gap:12px}
+.pl input[type=checkbox]{order:2;appearance:none;-webkit-appearance:none;flex:none;position:relative;width:51px;height:31px;min-height:31px;margin:0;padding:0;border:0;border-radius:16px;background:light-dark(#cfcac1,#555);cursor:pointer;transition:background .15s}
+.pl input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+.pl input[type=checkbox]:checked{background:var(--ink)}
+.pl input[type=checkbox]:checked::after{transform:translateX(20px);background:var(--tag)}
+@media(prefers-reduced-motion:reduce){.pl input[type=checkbox],.pl input[type=checkbox]::after{transition:none}}
+details.fold>summary::after,.oth summary::after{content:"›";font-size:24px;line-height:1;color:var(--mut)}
+details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -506,8 +520,8 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   <div class="card"><p class="setting" style="margin:0 0 8px;font-weight:700">Vaste boodschappen vanzelf op je lijstje</p>
     <div class="row" style="gap:8px"><select id="favEvery" aria-label="Hoe vaak"><option value="0">Nooit</option><option value="7">Elke week</option><option value="14">Om de week</option></select><select id="favDay" aria-label="Op welke dag"><option value="1">maandag</option><option value="2">dinsdag</option><option value="3">woensdag</option><option value="4">donderdag</option><option value="5">vrijdag</option><option value="6">zaterdag</option><option value="0">zondag</option></select></div>
     <p class="mut" id="favAutoInfo" style="margin:8px 0 0"></p></div>
-  <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound" style="width:22px;min-height:22px"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
-  <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh" style="width:22px;min-height:22px"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
+  <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
+  <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
   <div class="card" id="diagCard" hidden>
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Werkt alles?</p>
     <p class="mut" style="margin:0 0 8px">Test of de camera, de opslag en alle prijsbronnen op dit apparaat werken. Kost een paar kleine verzoeken, en de supermarktdata als die nog niet geladen was.</p>
