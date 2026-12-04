@@ -93,6 +93,8 @@ details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::
 details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:16px;font-weight:800}.fold .fh{font-size:14px;color:var(--mut);grid-column:1;line-height:1.35}.fold .fh:empty{display:none}
 details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
+.dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
+.spend .srow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spend .sbig{font-size:18px;font-weight:800}.spend .ssave{color:var(--ok);font-weight:700}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
@@ -341,6 +343,12 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 </section>
 
 
+<section id="dealWrap" hidden>
+  <h2>Deze week in de aanbieding</h2>
+  <div class="hl" id="deals"></div>
+  <p class="mut" style="margin:6px 0 0">Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstjes staat.</p>
+</section>
+
 <section id="favWrap" hidden>
   <h2>Vaste boodschappen</h2>
   <div class="hl" id="favs"></div>
@@ -367,6 +375,10 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 </section>
 <section id="listView" hidden>
   <div class="vhead"><h2>Lijstjes</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+  <div class="card spend" id="spendBox" hidden>
+    <div class="srow"><div><div class="mut">Deze week</div><div id="spendWeek"></div></div><div><div class="mut">Deze maand</div><div id="spendMonth"></div></div></div>
+    <details class="srcinfo"><summary>Hoe tellen we?</summary><p class="mut">Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.</p><button class="linkbtn" type="button" id="spendClear">Teller op nul zetten</button></details>
+  </div>
   <div class="schips" id="shopChips"></div>
   <div class="card" id="shopPanel" hidden>
     <label class="mut" for="listShop">Alle winkels</label>
@@ -519,7 +531,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-12b855b";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-0a9fbbb";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1616,6 +1628,42 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 })();</script>
 <script>(function(){
 'use strict';
+// Bespaarteller: wat je afvinkt op je lijstjes telt als gekocht, met de prijs bij die winkel.
+// Bespaard = verschil met het gemiddelde van de andere winkels waarvan de app een prijs kende toen je het op je lijstje zette
+// (nooit negatief); zonder andere prijzen: onbekend. Een vinkje binnen 12 uur terugzetten = vergissing, dan telt het niet.
+const round = (n) => Math.round(n * 100) / 100;
+function savedFor(item, shop) {
+  if (!item || item.price == null) return null;
+  const others = Object.entries(item.pm || {}).filter(([s, p]) => String(s).toLowerCase() !== String(shop).toLowerCase() && p > 0).map(([, p]) => p);
+  if (!others.length) return null;
+  const avg = others.reduce((a, b) => a + b, 0) / others.length;
+  return Math.max(0, round((avg - item.price) * (item.qty || 1)));
+}
+function record(log, item, shop, t) {
+  const e = { id: item.id, t, name: item.name, shop, price: item.price != null ? item.price : null, qty: item.qty || 1, saved: savedFor(item, shop) };
+  return [...(log || []), e].slice(-600);
+}
+function unrecord(log, id, now) {
+  const l = [...(log || [])];
+  for (let i = l.length - 1; i >= 0; i--) if (l[i].id === id) { if (now - l[i].t < 12 * 3600e3) l.splice(i, 1); break; }
+  return l;
+}
+function totals(log, now) {
+  const d = new Date(now), month = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  const week = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime(); // maandag 00:00
+  const sum = (from) => {
+    const es = (log || []).filter((e) => e.t >= from && e.t <= now);
+    const priced = es.filter((e) => e.price != null);
+    return { spent: round(priced.reduce((a, e) => a + e.price * (e.qty || 1), 0)), saved: round(es.reduce((a, e) => a + (e.saved || 0), 0)), n: es.length, unknown: es.length - priced.length };
+  };
+  return { week: sum(week), month: sum(month) };
+}
+const API = { savedFor, record, unrecord, totals };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Spend = API;
+
+})();</script>
+<script>(function(){
+'use strict';
 // Beoordeelt de antwoorden van de testknop "Werkt alles?". Puur rekenwerk, zonder netwerk.
 const FIELDS = ['product_name', 'nutriscore_grade', 'categories_tags', 'allergens_tags', 'ingredients_analysis_tags', 'states_tags', 'labels_tags', 'ingredients_tags'];
 
@@ -2614,7 +2662,20 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   function label(o) {
     return [o.deal, o.price ? '€ ' + o.price.toFixed(2).replace('.', ',') : '', o.normal ? 'normaal € ' + o.normal.toFixed(2).replace('.', ',') : ''].filter(Boolean).join(' · ');
   }
-  const API = { flatten, search, forProduct, label, words };
+  // Aanbiedingen voor jouw vaste boodschappen en lijstje: per item (uniek op key) de aanbiedingen, goedkoopste eerst;
+  // met shops (Mijn winkels) alleen die winkels.
+  function forItems(list, items, shops) {
+    if (!list || !list.length) return [];
+    const only = shops && shops.length ? new Set(shops.map((x) => String(x).toLowerCase())) : null, seen = new Set(), out = [];
+    for (const it of items || []) {
+      if (!it || !it.key || seen.has(it.key)) continue;
+      seen.add(it.key);
+      const offers = forProduct(list, { name: it.name || '', brand: it.brand || '' }).filter((o) => !only || only.has(String(o.shop).toLowerCase()) || only.has(String(o.key).toLowerCase()));
+      if (offers.length) out.push({ ...it, offers: offers.slice(0, 3) });
+    }
+    return out;
+  }
+  const API = { flatten, search, forProduct, forItems, label, words };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Folders = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 })();</script>
@@ -3299,7 +3360,7 @@ $("prod").addEventListener("click",e=>{
   const t=(e.target.closest&&e.target.closest("[data-fav]"))||e.target;if(!(t.dataset||{}).fav||!current||typeof Recent==="undefined")return;
   const d=current.data,p=d.product||{},b=current.best;
   const r=Recent.toggleFav(favs,{...curKey(),name:p.name?prodLabel(p.brand,p.name,p.qty):(d.query||current.code),img:p.img||d.photo||"",price:b?b.price:null,shop:b?b.shop:""});
-  favs=r.favs;store.set("favs",favs);renderProd();drawFavs();toast(r.on?"Bewaard bij Vaste boodschappen":"Uit Vaste boodschappen gehaald");
+  favs=r.favs;store.set("favs",favs);renderProd();drawFavs();refreshDeals();toast(r.on?"Bewaard bij Vaste boodschappen":"Uit Vaste boodschappen gehaald");
 });
 // Op een lijstje zetten zonder geopend product (vaste boodschap, achter elkaar scannen); zelfde product = aantal +1
 function addSimple(shop,{ean="",name,price=null,q="",img="",pm=null,mq=null}){
@@ -3317,7 +3378,7 @@ function renderMyShops(){
   $("myShops").innerHTML=all.map(btn).join("")+(DE_NAMES.length?`<p class="grp">Duitsland</p>`+DE_NAMES.map(btn).join(""):"");
   $("myShopsSum").textContent=myShops.length?`${myShops.length} winkel${myShops.length>1?"s":""}`:"alle winkels";
 }
-const myShopsChanged=()=>{store.set("myShops",myShops);renderMyShops();if(current&&!$("result").hidden)render()};
+const myShopsChanged=()=>{store.set("myShops",myShops);renderMyShops();if(current&&!$("result").hidden)render();refreshDeals()};
 $("myShops").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-shop]"))||e.target,n=(t.dataset||{}).shop;if(!n)return;
   const i=myShops.findIndex(x=>x.toLowerCase()===n.toLowerCase());if(i>=0)myShops.splice(i,1);else myShops.push(n);myShopsChanged()});
 $("myShopsAll").addEventListener("click",()=>{myShops=[];myShopsChanged()});
@@ -4033,7 +4094,24 @@ let lists=store.get("lists",{}),listShop=store.get("listShop",""),alarmEdit=null
 const HAS_MATCH=typeof Match!=="undefined";
 const parseEur=t=>{const v=parseFloat(String(t||"").replace(/[€\s]/g,"").replace(",","."));return v>0?Math.round(v*100)/100:null};
 const alarmText=a=>`🔔 Richtprijs gehaald: ${a.name} ${eur(a.price)} bij ${a.shop}`;
-const saveLists=()=>store.set("lists",lists);
+const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800)};
+/* ---------- Aanbiedingen voor jouw boodschappen (folders van deze week) ---------- */
+let dealsFor=[],dealT=0;
+const listKey=x=>x.ean?"c:"+x.ean:"n:"+String(x.name||"").toLowerCase();
+async function refreshDeals(){
+  if(typeof Folders==="undefined"||!Folders.forItems)return;
+  const items=[...favs.map(f=>({key:keyOf(f),name:f.name,code:f.code||"",q:f.q||""})),
+    ...Object.values(lists).flat().filter(x=>x&&!x.done).map(x=>({key:listKey(x),name:x.mq?prodLabel(x.mq.brand,x.mq.name,x.mq.qty):x.name,code:x.ean||"",q:x.q||x.name}))];
+  let l=null;if(items.length){try{l=await loadFolders()}catch(e){}}
+  dealsFor=l?Folders.forItems(l,items,myShops):[];drawDeals();renderLists();
+}
+function dealText(o){return `${esc(o.shop)}: ${esc(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`}
+function drawDeals(){
+  $("dealWrap").hidden=!dealsFor.length;
+  $("deals").innerHTML=dealsFor.slice(0,8).map(x=>`<button type="button" class="hrow" data-dk="${esc(x.key)}">${thumb((favs.find(f=>keyOf(f)===x.key)||{}).img,"")}<span><strong>${esc(x.name)}</strong><span class="sub">${x.offers.map(dealText).join("<br>")}</span></span></button>`).join("");
+}
+$("deals").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-dk]"))||e.target,k=(t.dataset||{}).dk;if(!k)return;const x=dealsFor.find(y=>y.key===k);if(!x)return;if(x.code)lookup(x.code);else lookup("",x.q||x.name)});
+const dealLine=x=>{const h=dealsFor.find(y=>y.key===listKey(x));if(!h)return "";const o=h.offers[0];return `<div class="sub dealline">In de folder bij ${esc(o.shop)}: ${esc(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}</div>`};
 let toastT=0;
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},2200)}
 function addToList(row){
@@ -4122,7 +4200,16 @@ function undoSplit(){
   lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;saveLists();renderLists();toast("Lijstjes teruggezet");
 }
 $("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="split")applySplit();else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
+/* ---------- Bespaarteller ---------- */
+let spendLog=store.get("spent",[]),spendArm=false;
+function drawSpend(){
+  if(typeof Spend==="undefined")return;
+  const t=Spend.totals(spendLog,Date.now()),f=x=>`<div class="sbig">${eur(x.spent)} uitgegeven</div><div class="ssave">${eur(x.saved)} bespaard</div><div class="mut">${x.n} product${x.n===1?"":"en"}${x.unknown?` · ${x.unknown} zonder prijs`:""}</div>`;
+  $("spendBox").hidden=!t.month.n;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
+}
+$("spendClear").addEventListener("click",()=>{if(!spendArm){spendArm=true;$("spendClear").textContent="Zeker? Tik nog een keer";return}spendArm=false;$("spendClear").textContent="Teller op nul zetten";spendLog=[];store.set("spent",spendLog);drawSpend()});
 function renderLists(){
+  drawSpend();
   const cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
   if(!listShop)listShop=[...BASESHOPS,...TANK,...customShops,...Object.keys(lists)].find(n=>(lists[n]||[]).length)||BASESHOPS[0];
   $("listShop").innerHTML=shopOptions(cnt,Object.keys(lists)||[]);
@@ -4132,7 +4219,7 @@ function renderLists(){
   const chipShops=[...new Set([...Object.keys(lists).filter(n=>(lists[n]||[]).length),listShop])];
   $("shopChips").innerHTML=chipShops.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${n===listShop}">${esc(n)}${cnt(n)?`<span class="n">${cnt(n)}</span>`:""}</button>`).join("")+`<button type="button" class="addshop" data-act="shops" aria-expanded="${!$("shopPanel").hidden}">+ winkel</button>`;
   const arr=lists[listShop]||[];
-  $("listItems").innerHTML=arr.length?arr.map(x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div><div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`).join("")
+  $("listItems").innerHTML=arr.length?arr.map(x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div>${dealLine(x)}<div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`).join("")
     :`<p class="mut" style="margin:6px 0">Nog niets op het lijstje van ${esc(listShop)}. Voeg hierboven iets toe, of kies bij een scan "Op lijstje".</p>`;
   const todo=arr.filter(x=>!x.done),unknown=todo.filter(x=>x.price==null).length;
   $("listTotal").innerHTML=arr.length?`<span>Nog te kopen</span><span>${eur(lineSum(arr))}</span>`:"";
@@ -4269,7 +4356,7 @@ $("listItems").addEventListener("click",e=>{
     if(it.hit)toast(alarmText({name:it.name,...it.hit}));else toast(`Prijsalarm gezet op ${eur(v)}`);
   }
   else if(act==="alarmOff"){delete it.tgt;delete it.hit;alarmEdit=null;toast("Prijsalarm uit")}
-  else if(act==="done")it.done=!it.done;
+  else if(act==="done"){it.done=!it.done;if(typeof Spend!=="undefined"){spendLog=it.done?Spend.record(spendLog,it,listShop,Date.now()):Spend.unrecord(spendLog,it.id,Date.now());store.set("spent",spendLog)}}
   else if(act==="inc")it.qty++;
   else if(act==="dec")it.qty=Math.max(1,it.qty-1);
   else if(act==="rm")lists[listShop]=arr.filter(x=>x.id!==id);
@@ -4356,7 +4443,7 @@ $("nameForm").addEventListener("submit",e=>{
   if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code]);return}
   lookup("",q);
 });
-drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();
+drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();$("dealWrap").hidden=true;setTimeout(refreshDeals,1200);
 if(window.addEventListener){window.addEventListener("online",updateOffline);window.addEventListener("offline",updateOffline)}$("intro").hidden=true;$("batchPanel").hidden=true;
 if(!store.get("introDone",false)&&!store.get("hist",[]).length&&!Object.keys(store.get("lists",{})).length&&!localStorage.getItem("prefs")&&!(location.hash||"").length)showIntro(0);
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
