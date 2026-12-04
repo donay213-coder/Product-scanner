@@ -92,6 +92,7 @@ details.fold{padding:0}details.fold>summary{list-style:none;cursor:pointer;displ
 details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:"▾";grid-column:2;grid-row:1/span 2;font-size:18px;color:var(--mut);transition:transform .15s}
 details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:16px;font-weight:800}.fold .fh{font-size:14px;color:var(--mut);grid-column:1;line-height:1.35}.fold .fh:empty{display:none}
 details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
+.offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
@@ -244,6 +245,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div id="importBar" class="upd" role="status" hidden></div>
 <header><h1>Prijs<span>scanner</span></h1></header>
 <div id="scanView">
+<div class="offline" id="offBanner" hidden role="status"></div>
 
 <section id="scanBox">
   <form class="ean" id="eanForm" role="search" style="margin-top:0">
@@ -645,11 +647,11 @@ async function viaServer(code,q){
   const r=await fetch("api/lookup?"+p);if(!r.ok)throw new Error("server "+r.status);return r.json();
 }
 const CJB_URLS=["https://cdn.jsdelivr.net/gh/supermarkt/checkjebon@main/data/supermarkets.json","https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json"];
-let cjb=null,cjbAt=0,cjbP=null;
+let cjb=null,cjbAt=0,cjbP=null,cjbStale=false;
 const CJB_TTL=12*3600e3;
-async function fetchCjb(){ // supermarktprijzen (Checkjebon), 12 uur bewaard op dit apparaat
-  let raw=null,err,from=0;
-  try{const c=await caches.open("cjb"),hit=await c.match("/cjb-data");if(hit&&Date.now()-store.get("cjbTs",0)<CJB_TTL){raw=await hit.json();from=store.get("cjbTs",0)}}catch(e){}
+async function fetchCjb(strict){ // supermarktprijzen (Checkjebon), 12 uur bewaard op dit apparaat; zonder internet ook ouder
+  let raw=null,err,from=0,hit=null;
+  try{const c=await caches.open("cjb");hit=await c.match("/cjb-data");if(hit&&Date.now()-store.get("cjbTs",0)<CJB_TTL){raw=await hit.json();from=store.get("cjbTs",0);hit=null}}catch(e){}
   if(!raw)for(const u of CJB_URLS){
     try{const t0=Date.now(),r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);const copy=r.clone(),txt=await r.text();raw=JSON.parse(txt);
       let net=0;try{const e=performance.getEntriesByName(u);net=e.length?e[e.length-1].transferSize||0:0}catch(e){}
@@ -657,7 +659,10 @@ async function fetchCjb(){ // supermarktprijzen (Checkjebon), 12 uur bewaard op 
       try{const c=await caches.open("cjb");await c.put("/cjb-data",copy);store.set("cjbTs",Date.now())}catch(e){}break}
     catch(e){err=e}
   }
+  // Geen verbinding: dan de laatst bewaarde prijzen, ook als ze ouder zijn dan 12 uur (met melding van wanneer)
+  if(!raw&&hit&&!strict&&!cjb){try{raw=await hit.json();from=store.get("cjbTs",0)}catch(e){}}
   if(!raw)throw err||new Error("geen data");
+  cjbStale=!!from&&Date.now()-from>=CJB_TTL;updateOffline();
   cjb=raw.filter(c=>c&&Array.isArray(c.d)).map(c=>({key:String(c.n),items:c.d.map(Match.prepareItem).filter(Boolean)}));
   cjbAt=from||Date.now();
   return cjb;
@@ -665,7 +670,7 @@ async function fetchCjb(){ // supermarktprijzen (Checkjebon), 12 uur bewaard op 
 // strict: gebruik nooit verouderde data (verversen). Zonder strict valt scannen terug op oude data als er geen verbinding is.
 function loadCjb(strict){
   if(cjb&&Date.now()-cjbAt<CJB_TTL)return Promise.resolve(cjb);
-  if(!cjbP)cjbP=fetchCjb().finally(()=>{cjbP=null});
+  if(!cjbP)cjbP=fetchCjb(strict).finally(()=>{cjbP=null});
   return cjbP.catch(e=>{if(cjb&&!strict)return cjb;throw e});
 }
 // Klaarzetten: staan de supermarktprijzen al op dit apparaat (minder dan 12 uur oud), verwerk ze dan alvast als de telefoon even niets doet.
@@ -678,6 +683,8 @@ async function warmCjb(){
   }catch(e){}
 }
 setTimeout(()=>{try{(window.requestIdleCallback||((f)=>setTimeout(f,0)))(()=>warmCjb(),{timeout:4000})}catch(e){}},1500);
+// iPhone (geen ingebouwde barcodelezer): scanner alvast op de achtergrond ophalen, dan staat hij bewaard voor als je geen bereik hebt
+setTimeout(()=>{try{if(!("BarcodeDetector" in window)&&navigator.onLine!==false&&navigator.serviceWorker)loadZXing().catch(()=>{})}catch(e){}},6000);
 /* ---------- bol live via de eigen bol-server (de geheime sleutel staat daar, niet in de app) ---------- */
 const BOL_BASE=window.BOL_BASE||"";
 const PV_BASE=/\/catalogus\/$/.test(window.CATALOG_BASE||"")?window.CATALOG_BASE.replace(/\/catalogus\/$/,"/prijsverloop/"):""; // prijsverloop: naast de webshopcatalogus op GitHub
@@ -753,9 +760,11 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     if(!elsewhere&&bolP){const {b}=await bolP;if(b&&b.found&&b.name)elsewhere=true}
     if(!elsewhere)extra=(await lookupExtra(code)).extra;
   }
+  const offOff=code&&!known&&p.status==="rejected"; // Open Food Facts onbereikbaar (geen internet)
   let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
+  if(!product&&offOff){const sv=seenGet(code);if(sv)product={...sv}} // eerder gescand: ook zonder internet bekend
   if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src,desc:extra.desc||""};
-  const prices=[],seen=new Set(),sources={standalone:true,...(extra?{product:{bron:extra.src}}:{}),openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
+  const prices=[],seen=new Set(),sources={standalone:true,...(offOff?{offline:true}:{}),...(extra?{product:{bron:extra.src}}:{}),openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
   if(pr.status==="fulfilled"&&pr.value)for(const it of pr.value.items||[]){
     if(it.price==null)continue;const L=it.location||{};const shop=L.osm_name||"Onbekende winkel",place=[L.osm_address_city,L.osm_address_country].filter(Boolean).join(", ");
     if(seen.has(shop+place))continue;seen.add(shop+place);
@@ -815,10 +824,21 @@ async function lookup(code,q){
   try{d=await fetchData(code,q)}catch(e){showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
   if(code&&names[code]&&!(d.product&&d.product.name))d.product={...(d.product||{}),name:names[code],brand:"",qty:"",img:"",nutri:"",nova:"",eco:""};
   current={code,data:d};
+  if(code&&d.product&&d.product.name&&!(d.sources&&d.sources.offline))seenPut(code,d.product);
   addHistory({code,q:code?"":(q||""),name:d.product?.name?prodLabel(d.product.brand,d.product.name,d.product.qty):(q||code)});
   render();maybeA2HS();
 }
 
+/* ---------- Zonder bereik: eerder gescande producten en bewaarde prijzen ---------- */
+function seenGet(c){const x=store.get("seen",[]).find(y=>y[0]===c);return x?x[1]:null}
+function seenPut(c,p){const keep={...p,cats:(p.cats||[]).slice(-8)};delete keep.desc;store.set("seen",[[c,keep],...store.get("seen",[]).filter(y=>y[0]!==c)].slice(0,300))}
+const whenTxt=t=>{const d=new Date(t),n=new Date(),tm=d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});return d.toDateString()===n.toDateString()?"vandaag "+tm:d.toLocaleDateString("nl-NL",{day:"numeric",month:"short"})+" "+tm};
+function updateOffline(){
+  const el=$("offBanner");if(!el)return;const off=navigator.onLine===false;
+  el.hidden=!(off||cjbStale);
+  el.innerHTML=cjbStale?`<strong>Geen internet.</strong> Je ziet bewaarde prijzen van ${esc(whenTxt(store.get("cjbTs",0)))}.`
+    :`<strong>Geen internet.</strong> Eerder gescande producten en bewaarde prijzen werken wel.`;
+}
 function collectPrices(){
   const out=[...(current.data.prices||[])];
   for(const m of store.get(mineKey(),[]))out.push({...m,cur:"EUR",source:"Jij",mine:true});
@@ -1057,7 +1077,7 @@ function pickBest(list){
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
   const best=pickBest(collectPrices()).best,pic=picTag(p.img||d.photo);
-  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
 }
 // Ster: bewaren als vaste boodschap (alleen bij een echt product of een zoekopdracht)
 const STAR='<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>';
@@ -2237,7 +2257,8 @@ $("nameForm").addEventListener("submit",e=>{
   if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code]);return}
   lookup("",q);
 });
-drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;$("intro").hidden=true;$("batchPanel").hidden=true;
+drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();
+if(window.addEventListener){window.addEventListener("online",updateOffline);window.addEventListener("offline",updateOffline)}$("intro").hidden=true;$("batchPanel").hidden=true;
 if(!store.get("introDone",false)&&!store.get("hist",[]).length&&!Object.keys(store.get("lists",{})).length&&!localStorage.getItem("prefs")&&!(location.hash||"").length)showIntro(0);
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
