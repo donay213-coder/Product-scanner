@@ -573,7 +573,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-d155552";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-ca32043";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -2692,23 +2692,43 @@ function apartM(stores, s1, s2) {
   for (const p of a) for (const q of b) best = Math.min(best, meters(p, q));
   return Math.round(best);
 }
-// Moeite van een rondje langs deze winkels, in euro's: de dichtstbijzijnde is de hoofdwinkel (0); elke extra winkel kost de drempel,
-// een derde daarvan als hij binnen 400 m van een andere winkel uit het rondje ligt, het dubbele als hij meer dan 5 km van je af ligt.
+// Een rondje langs deze winkels: eerst de dichtstbijzijnde (vestiging het dichtst bij jou); elke volgende winkel bij een
+// vestiging binnen 400 m van een winkel waar je al bent (dan "naast elkaar"), anders de vestiging het dichtst bij jou.
+// Naast elkaar telt dus alleen bij de vestigingen waar je echt heen gaat, niet ergens anders in de stad.
 const NEXT_TO = 400, FAR_KM = 5;
+function closest(points, from) {
+  let best = null;
+  for (const p of points || []) { const m = meters(from, p); if (!best || m < best.m) best = { p, m }; }
+  return best;
+}
+function route(stores, me, set) {
+  const order = [...set].sort((a, b) => (nearestKm(stores, a, me) ?? 99) - (nearestKm(stores, b, me) ?? 99));
+  const out = [];
+  for (const shop of order) {
+    const pts = stores && stores[shop], own = pts && me ? closest(pts, me) : null;
+    let next = null, pt = own ? own.p : null;
+    for (const o of out) {
+      if (!o.pt || !pts) continue;
+      const c = closest(pts, o.pt);
+      if (c && c.m <= NEXT_TO && (!next || c.m < next.m)) { next = { to: o.shop, m: Math.round(c.m) }; pt = c.p; }
+    }
+    out.push({ shop, pt, km: own ? Math.round(own.m / 10) / 100 : null, next: out.length ? next : null });
+  }
+  return out;
+}
+// Moeite van het rondje in euro's: de eerste winkel 0; elke extra winkel de drempel, een derde daarvan als hij naast een winkel
+// uit het rondje ligt, het dubbele als hij meer dan 5 km van je af ligt.
 function costFor(stores, me, threshold) {
   return (set) => {
-    const order = [...set].sort((a, b) => (nearestKm(stores, a, me) ?? 99) - (nearestKm(stores, b, me) ?? 99));
     let cost = 0;
-    order.forEach((s, i) => {
+    route(stores, me, set).forEach((r, i) => {
       if (!i) return;
-      const near = order.slice(0, i).some((o) => { const m = apartM(stores, s, o); return m != null && m <= NEXT_TO; });
-      const km = nearestKm(stores, s, me);
-      cost += near ? threshold / 3 : km != null && km > FAR_KM ? threshold * 2 : threshold;
+      cost += r.next ? threshold / 3 : r.km != null && r.km > FAR_KM ? threshold * 2 : threshold;
     });
     return Math.round(cost * 100) / 100;
   };
 }
-const API = { canonical, keyOfShop, overpassQuery, tiles, collect, toCells, cellOf, cellsAround, storesFor, nearestKm, apartM, costFor, NEXT_TO, FAR_KM, STEP };
+const API = { canonical, keyOfShop, overpassQuery, tiles, collect, toCells, cellOf, cellsAround, storesFor, nearestKm, apartM, route, costFor, NEXT_TO, FAR_KM, STEP };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Nearby = API;
 
 })();</script>
@@ -5037,7 +5057,7 @@ function planHTML(plan){
   const kmOf=s=>{const k=near?Nearby.nearestKm(near.stores,s,near.me):null;return k==null?"":k<1?` (${Math.max(10,Math.round(k*100)*10)} m)`:` (${k.toFixed(1).replace(".",",")} km)`};
   const shopsKm=o=>andList(o.shops.map(s=>s+kmOf(s)));
   // Naast elkaar (binnen 400 m): dat zeggen we erbij, want het maakt een extra winkel weinig moeite.
-  const nextTo=o=>{if(!near)return "";const out=[];for(let i=1;i<o.shops.length;i++)for(let j=0;j<i;j++){const m=Nearby.apartM(near.stores,o.shops[i],o.shops[j]);if(m!=null&&m<=Nearby.NEXT_TO){out.push(`${esc(o.shops[i])} ligt vlak bij ${esc(o.shops[j])} (${m} m)`);break}}return out.join(", ")};
+  const nextTo=o=>near?Nearby.route(near.stores,near.me,o.shops).filter(r=>r.next).map(r=>`${esc(r.shop)} ligt vlak bij ${esc(r.next.to)} (${r.next.m} m)`).join(", "):"";
   const by=(o,s)=>o.picks.filter(x=>x.shop===s).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
   const picksH=o=>o.shops.map(s=>`<div class="pick"><strong>${esc(s)}:</strong> ${by(o,s)}</div>`).join("");
   const kk=x=>x.ean||x.name.toLowerCase();
