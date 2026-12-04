@@ -548,7 +548,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-6d5ea7f";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-81b734d";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -3072,7 +3072,15 @@ function loadZXing(){
   if(window.ZXing)return Promise.resolve();
   return new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js";s.onload=res;s.onerror=()=>rej(new Error("Scanbibliotheek kon niet laden"));document.head.appendChild(s)});
 }
+// Sneller de eerste keer: wie de camera opent of gaat zoeken, heeft de supermarktprijzen zo nodig. Dan halen we ze nu al op
+// (tijdens het richten), in plaats van pas als de barcode gelezen is. Alleen de app openen kost geen data.
+// Zoekindex alleen bij zoeken: bij de camera houden we de telefoon vrij voor het lezen van de barcode.
+function prefetchCjb(forSearch){
+  if(cjb||cjbP){if(forSearch&&cjbP)cjbP.then(()=>searchIndex()).catch(()=>{});return}
+  loadCjb().then(()=>forSearch&&typeof Search!=="undefined"?searchIndex():null).catch(()=>{});
+}
 async function startCam(){
+  prefetchCjb(false);
   showErr("");
   if(!navigator.mediaDevices?.getUserMedia){showErr("Camera niet beschikbaar. Open de app via https, of gebruik 'Foto kiezen' of typ de barcode.");return}
   try{
@@ -3152,7 +3160,15 @@ async function fetchCjb(strict){ // supermarktprijzen (Checkjebon), 12 uur bewaa
   if(!raw&&hit&&!strict&&!cjb){try{raw=await hit.json();from=store.get("cjbTs",0)}catch(e){}}
   if(!raw)throw err||new Error("geen data");
   cjbStale=!!from&&Date.now()-from>=CJB_TTL;updateOffline();
-  cjb=raw.filter(c=>c&&Array.isArray(c.d)).map(c=>({key:String(c.n),items:c.d.map(Match.prepareItem).filter(Boolean)}));
+  // In stukken verwerken (ruim 100.000 producten): zo blijven camera en scherm vloeiend terwijl dit gebeurt.
+  const out=[];let n=0;
+  for(const c of raw){
+    if(!c||!Array.isArray(c.d))continue;
+    const items=[];
+    for(const p of c.d){const it=Match.prepareItem(p);if(it)items.push(it);if(++n%5000===0)await new Promise(r=>setTimeout(r,0))}
+    out.push({key:String(c.n),items});
+  }
+  cjb=out;
   cjbAt=from||Date.now();
   return cjb;
 }
@@ -4710,7 +4726,7 @@ function showTab(t){
 }
 function toTop(){try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){}}
 $("tabScan").addEventListener("click",()=>showTab("scan"));
-$("tabZoek").addEventListener("click",()=>showTab("zoek"));
+$("tabZoek").addEventListener("click",()=>{showTab("zoek");prefetchCjb(true)});
 $("tabList").addEventListener("click",()=>showTab("list"));
 $("tabMore").addEventListener("click",()=>showTab("more"));
 /* ---------- Gedeeld lijstje ontvangen (via een link met #lijst=...) ---------- */
@@ -4849,6 +4865,7 @@ $("eanForm").addEventListener("submit",e=>{
   fullSearch(q);
 });
 $("eanInput").addEventListener("input",()=>{clearTimeout(sT);sT=setTimeout(liveSearch,200)});
+$("eanInput").addEventListener("focus",()=>prefetchCjb(true));
 $("searchOut").addEventListener("click",e=>{
   const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};
   if(d.exact){exactQ=d.exact;if(lastFull)fullSearch(d.exact);else liveSearch();return}
