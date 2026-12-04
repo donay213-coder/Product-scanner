@@ -1950,9 +1950,10 @@ const localRow=(g,hits)=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(se
 function localHTML(res,err,hits,opt={groups:4,per:3,single:8}){
   if(err)return `<p class="mut">Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.</p>`;
   if(!res||!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
-  const kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(res,Aisles.byName,opt):[];
+  const good=res.filter(r=>r.score>=3),pool=good.length?good:res; // alleen een stukje middenin (aardappel bij appel) telt niet mee
+  const kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(pool,Aisles.byName,opt):[];
   if(kinds.length>1)return `<h3>In de supermarkt</h3>`+kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(g=>localRow(g,hits)).join("")).join("");
-  return `<h3>In de supermarkt</h3>`+byMinPrice(res.slice(0,opt.single)).map(g=>localRow(g,hits)).join("");
+  return `<h3>In de supermarkt</h3>`+byMinPrice(pool.slice(0,opt.single)).map(g=>localRow(g,hits)).join("");
 }
 // Weekfolders laden: één keer per 6 uur, eerst jsDelivr, dan GitHub zelf.
 const FOLDER_URLS=["https://cdn.jsdelivr.net/gh/7ucardie/folder_scraper@main/data/offers.json","https://raw.githubusercontent.com/7ucardie/folder_scraper/main/data/offers.json"];
@@ -2000,7 +2001,7 @@ async function liveSearch(){
   lastFull=false;
   const fx=await fixQuery(q,exactQ===q);if(my!==sSeq)return;
   const qq=fx.text;
-  const [{res,err},w]=await Promise.all([localSearch(qq,120),webSearch(qq,6)]);
+  const [{res,err},w]=await Promise.all([localSearch(qq,5000),webSearch(qq,6)]);
   if(my!==sSeq)return;
   const opt=w.length?{groups:3,per:2,single:5}:{groups:4,per:3,single:8}; // met webshops erbij: wat minder supermarkt
   const seen=offCache.get(qq.toLowerCase());
@@ -2033,7 +2034,7 @@ async function fullSearch(q0){
   const fx=await fixQuery(q0,exactQ===q0);if(my!==sSeq)return;
   const q=fx.text,hint=fixHint(fx,q0,"data-exact");
   const bolP=bolSearch(q);
-  const [{res,err},w]=await Promise.all([localSearch(q,120),webSearch(q,6)]);
+  const [{res,err},w]=await Promise.all([localSearch(q,5000),webSearch(q,6)]);
   if(my!==sSeq)return;
   const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits,{groups:4,per:3,single:6}):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
