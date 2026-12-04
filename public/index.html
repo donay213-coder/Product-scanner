@@ -2182,7 +2182,7 @@ function planHTML(plan){
   const kmOf=s=>{const k=near?Nearby.nearestKm(near.stores,s,near.me):null;return k==null?"":k<1?` (${Math.max(10,Math.round(k*100)*10)} m)`:` (${k.toFixed(1).replace(".",",")} km)`};
   const shopsKm=o=>andList(o.shops.map(s=>s+kmOf(s)));
   // Naast elkaar (binnen 400 m): dat zeggen we erbij, want het maakt een extra winkel weinig moeite.
-  const nextTo=o=>{if(!near)return "";const out=[];for(let i=1;i<o.shops.length;i++)for(let j=0;j<i;j++){const m=Nearby.apartM(near.stores,o.shops[i],o.shops[j]);if(m!=null&&m<=Nearby.NEXT_TO){out.push(`${esc(o.shops[i])} ligt vlak bij ${esc(o.shops[j])} (${m} m)`);break}}return out.join(", ")};
+  const nextTo=o=>near?Nearby.route(near.stores,near.me,o.shops).filter(r=>r.next).map(r=>`${esc(r.shop)} ligt vlak bij ${esc(r.next.to)} (${r.next.m} m)`).join(", "):"";
   const by=(o,s)=>o.picks.filter(x=>x.shop===s).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
   const picksH=o=>o.shops.map(s=>`<div class="pick"><strong>${esc(s)}:</strong> ${by(o,s)}</div>`).join("");
   const kk=x=>x.ean||x.name.toLowerCase();

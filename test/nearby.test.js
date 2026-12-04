@@ -62,3 +62,16 @@ test('moeite van extra winkels: naast een andere winkel goedkoop, ver weg duur',
   assert.equal(p.advice, 2, 'Dirk naast Lidl: € 1,50 is genoeg');
   assert.equal(p.options[1].need, 1);
 });
+
+test('naast elkaar telt alleen bij de vestiging waar je echt heen gaat (de dichtstbijzijnde), niet ergens anders in de stad', () => {
+  const stores = { 'Albert Heijn': [[52.0910, 5.1100], [52.1200, 5.0500]], Dirk: [[52.1206, 5.0505], [52.0700, 5.1500]] };
+  const me = [52.0900, 5.1100];
+  assert.equal(N.apartM(stores, 'Albert Heijn', 'Dirk') < 100, true, 'ergens in de stad liggen ze naast elkaar');
+  const r = N.route(stores, me, ['Albert Heijn', 'Dirk']);
+  assert.equal(r[0].shop, 'Albert Heijn');
+  assert.equal(r[1].next, null, 'maar niet bij de Albert Heijn om de hoek');
+  assert.equal(N.costFor(stores, me, 3)(['Albert Heijn', 'Dirk']), 3);
+  const stores2 = { 'Albert Heijn': [[52.0910, 5.1100]], Dirk: [[52.0915, 5.1120], [52.0700, 5.1500]] };
+  const r2 = N.route(stores2, me, ['Albert Heijn', 'Dirk']);
+  assert.deepEqual([r2[1].next.to, r2[1].next.m < 400], ['Albert Heijn', true]);
+});
