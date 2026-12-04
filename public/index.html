@@ -2069,6 +2069,10 @@ async function fullSearch(q0){
 const HAS_WORLD=typeof World!=="undefined";
 const LAND={NL:"Nederland",DE:"Duitsland",BE:"België",FR:"Frankrijk",AT:"Oostenrijk",IT:"Italië",ES:"Spanje",IE:"Ierland",LU:"Luxemburg",PL:"Polen",GB:"Verenigd Koninkrijk",US:"Verenigde Staten",CN:"China",HK:"Hongkong"};
 let zSeq=0,zFilter="alles",zLast=null,zExact="",zSeen=null,zHtml="";
+// Tijdelijk eenvoudig (4-12-2026): Alles/Nieuw/Tweedehands/Buitenland en de links naar tweedehandssites uit beeld,
+// supermarkt vanzelf per soort. De volledige versie zit er nog: bewaarde instelling zoekAlles = true zet hem terug.
+const ZOEK_SIMPEL=!store.get("zoekAlles",false),USED_LINKS=["Marktplaats","2dehands","eBay"];
+$("zoekFilter").hidden=ZOEK_SIMPEL;
 async function ebayGet(q){
   if(!BOL_BASE)return {items:[],off:true};
   try{const j=await bolGet("ebay?q="+encodeURIComponent(q.slice(0,80)),12000);if(!j)return {items:[],err:true};if(j.disabled)return {items:[],off:true};return {items:Array.isArray(j.items)?j.items:[],markets:j.markets||[],errors:j.errors||[]}}
@@ -2093,11 +2097,11 @@ async function worldSearch(raw){
   const nm=code?await nameForCode(code):{name:fx.text,bolHit:null};
   if(my!==zSeq)return;
   const name=nm.name;
-  const [loc,w,b,e,fl]=await Promise.all([name?localSearch(name,8):{res:[]},name?webSearch(name,8):[],name?bolSearch(name):[],ebayGet(code||name),name?loadFolders():null]);
+  const [loc,w,b,e,fl]=await Promise.all([name?localSearch(name,ZOEK_SIMPEL?5000:8):{res:[]},name?webSearch(name,8):[],name?bolSearch(name):[],ebayGet(code||name),name?loadFolders():null]);
   if(my!==zSeq)return;
   const bols=b.concat(nm.bolHit&&nm.bolHit.price>0&&!b.some(x=>x.ean===nm.bolHit.ean)?[{ean:nm.bolHit.ean||code,name:nm.bolHit.name,price:nm.bolHit.price,url:nm.bolHit.url,img:nm.bolHit.img}]:[]);
   const web=mergeWeb(w,bols).map(g=>{const bh=bols.find(x=>x.ean&&x.ean===g.ean);return bh&&g.shops===1&&g.cheapest==="bol"?{...g,url:bh.url,img:g.img||bh.img}:g});
-  zLast={q:name||q,code,raw:q,fx,rows:World.rows({local:loc.res,web,ebay:e.items}),e,locErr:!!loc.err,folders:fl?Folders.search(fl,name):[]};
+  zLast={q:name||q,code,raw:q,fx,rows:World.rows({local:loc.res.slice(0,8),web,ebay:e.items}),loc:loc.res,e,locErr:!!loc.err,folders:fl?Folders.search(fl,name):[]};
   drawWorld();
   if(name)loadWorldProducts(name,my);
   // Foto's bij supermarktresultaten (die hebben er zelf geen): één zoekopdracht bij Open Food Facts, dan via de barcode.
@@ -2167,15 +2171,33 @@ function worldNote(z){
   t.push("Supermarktprijzen zijn online prijzen"+(BOL_BASE?"; bol en eBay zijn net opgevraagd":"")+". Verzendkosten staan erbij als de winkel ze meegeeft. Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.");
   return t.join(" ");
 }
+// Eenvoudig: supermarkt vanzelf per soort (zoals op het scanscherm), daarna webshops op prijs.
+function simpleSuper(z){
+  const res=z.loc||[],good=res.filter(r=>r.score>=3),pool=good.length?good:res;if(!pool.length)return "";
+  const row=r=>worldRow(World.rows({local:[r]})[0]),kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(pool,Aisles.byName,{groups:4,per:3}):[];
+  return `<h3 class="zh"><span>In de supermarkt</span><span>${kinds.length>1?"per soort, laag naar hoog":"laag naar hoog"}</span></h3>`
+    +(kinds.length>1?kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(row).join("")).join(""):byMinPrice(pool.slice(0,8)).map(row).join(""));
+}
 function drawWorld(){
   const z=zLast;if(!z)return;
   const g=World.group(z.rows,z.code||z.q),n=g.nieuw.length+g.tweedehands.length+g.buitenland.length;
+  const links=`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).filter(l=>!ZOEK_SIMPEL||!USED_LINKS.includes(l.name)).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`;
+  if(ZOEK_SIMPEL){
+    const sup=simpleSuper(z),web=g.nieuw.filter(r=>r.src!=="super"),folders=z.folders&&z.folders.length;
+    let h=fixHint(z.fx,z.raw,"data-zexact")+(sup||web.length||folders?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
+      +sup+(web.length?`<h3 class="zh"><span>In webshops</span><span>laag naar hoog</span></h3>`+web.map(worldRow).join(""):"")
+      +(folders?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
+      +prodSection(z)+links
+      +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
+    if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
+    zHtml=h;$("zoekOut").innerHTML=h;$("zoekNote").textContent=worldNote(z);return;
+  }
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
   let h=fixHint(z.fx,z.raw,"data-zexact")+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
     +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
     +(z.folders&&z.folders.length&&(zFilter==="alles"||zFilter==="nieuw")?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
     +prodSection(z)
-    +`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`
+    +links
     +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
   if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
   zHtml=h;$("zoekOut").innerHTML=h;

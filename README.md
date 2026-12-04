@@ -189,6 +189,11 @@ Instellen:
 
 ## Tabblad Zoeken: alle bronnen tegelijk
 
+**Tijdelijk eenvoudig (sinds 4-12-2026):** de knoppen Alles/Nieuw/Tweedehands/Buitenland, de groepen tweedehands en buitenland
+en de knoppen naar Marktplaats, 2dehands en eBay staan uit beeld. Je ziet "In de supermarkt" vanzelf per soort (zoals de zoekbalk
+op het scanscherm), daarna webshops op prijs, de folder, de productdatabases en de overige links. De volledige versie hieronder zit
+nog in de app: zet in de browser `localStorage.zoekAlles = "true"` (of zet `ZOEK_SIMPEL` in `public/index.html` op `false`) om hem terug te krijgen.
+
 Zoek op naam of barcode in supermarkten (Checkjebon), webshopfeeds, bol en eBay tegelijk. Resultaten staan in drie groepen —
 **nieuw in Nederland**, **tweedehands** en **buitenland** (eBay in andere euro-landen) — elk van laag naar hoog, met bron, staat,
 land en verzendkosten als die bekend zijn. Alleen titels die echt bij de zoekwoorden passen; accessoires ("hoes voor …") vallen weg.

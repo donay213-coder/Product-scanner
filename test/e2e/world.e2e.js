@@ -11,7 +11,9 @@ const EBAY = { markets: ['NL', 'DE', 'BE'], errors: [], items: [
   { id: '3', title: 'Philips Airfryer XL nieuw in doos', price: 99, ship: null, cond: 'nieuw', used: false, img: '', url: 'https://www.ebay.nl/itm/3', country: 'NL', market: 'NL' },
   { id: '4', title: 'Bakpapier voor Philips Airfryer XL', price: 9.99, ship: 0, cond: 'nieuw', used: false, img: '', url: 'https://www.ebay.nl/itm/4', country: 'NL', market: 'NL' },
 ] };
+// De volledige versie van het tabblad Zoeken (Nieuw/Tweedehands/Buitenland) staat tijdelijk uit beeld; zoekAlles zet hem aan.
 const mkT = (srv) => setup({
+  ls: { zoekAlles: 'true' },
   extra: { CATALOG_BASE: 'https://cat.test/', ...(srv ? { BOL_BASE: 'https://srv.test/' } : {}) },
   routes: (u, r) => {
     if (u === 'https://cat.test/catalog.json') return r(JSON.parse(JSON.stringify(CAT)));
