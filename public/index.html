@@ -281,6 +281,26 @@ button.pri,a.btn.pri{border-color:var(--ink)}
 .fgroup{padding:0;overflow:hidden}
 .fgroup>details{border-bottom:1px solid var(--line);margin-bottom:-1px}
 .fgroup>details.more>summary{font-weight:400}
+.nmb{display:block;width:100%;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.nmb *{pointer-events:none}
+.nmb .qx{font-weight:700;color:var(--mut);white-space:nowrap}
+.liedit{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:6px}
+.liedit .qty{justify-content:flex-start}
+.li>div:last-child{justify-content:center}
+.chk{font-size:0}
+.chk::before{content:"";width:22px;height:22px;border-radius:50%;border:2px solid light-dark(#b8b2a7,#6a6a6a);box-sizing:border-box}
+.li.done .chk::before{border:0;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5 9-10' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.donefold{margin-top:4px}
+.donefold>summary{color:var(--mut);font-weight:600}
+.recbar .linkbtn{border:1.5px solid var(--line);border-radius:99px;padding:0 14px;background:var(--card);font-size:15px}
+.li{align-items:start}
+.li .lt{line-height:40px}
+.li .chk{margin-top:-2px}
+.donefold>summary,.morerows>summary,.restli>details>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.donefold>summary::-webkit-details-marker,.morerows>summary::-webkit-details-marker,.restli>details>summary::-webkit-details-marker{display:none}
+.donefold>summary::after,.morerows>summary::after,.restli>details>summary::after{content:"›";font-size:24px;line-height:1;font-weight:400;color:var(--mut);transition:transform .15s}
+.donefold[open]>summary::after,.morerows[open]>summary::after,.restli>details[open]>summary::after{transform:rotate(90deg)}
+.planalt{color:var(--mut);font-size:14px}
 details.fold>summary::after,.oth summary::after{content:"›";font-size:24px;line-height:1;color:var(--mut)}
 details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90deg)}
 </style>
@@ -2533,14 +2553,27 @@ $("rcSave").addEventListener("click",()=>{
 /* ---------- Lijstje op afdeling ---------- */
 const HAS_AISLES=typeof Aisles!=="undefined";
 let listGroup=store.get("listGroup",false),aisleFix=store.get("aisleFix",{});
-const liHtml=x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div>${dealLine(x)}<div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
+// Een product op het lijstje: naam en prijs. "per stuk" en meldingen alleen als ze iets zeggen; aantal, weghalen, afdeling,
+// prijsalarm en prijsverloop achter een tik op de naam (liOpen). Open blijft open tot je weer op de naam tikt.
+const liOpen=new Set();
+const liHtml=x=>{
+  const chg=typeof Match!=="undefined"&&Match.recentChange(x,Date.now()),warn=listWarn(x);
+  const sub=`${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${chg?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
+  const say=x.qty>1||x.price==null||chg||x.gone||x.dep||warn||x.alt,open=liOpen.has(x.id)||histOpen.has(x.id)||alarmEdit===x.id;
+  return `<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div>`
+  +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}</button>${dealLine(x)}`
+  +`<div class="sub"${say?"":" hidden"}>${sub}</div>`
+  +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>`
+  +`${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div>`
+  +`<div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
+};
 // Keuzelijst: op de iPhone opent die het draaiwiel, één tik om een product naar een andere afdeling te zetten.
 function aislePick(x){
   const cur=Aisles.of(x,aisleFix);
   return ` <label class="del amove">afdeling<select data-act="aisleSet" data-id="${esc(x.id)}" aria-label="Afdeling voor ${esc(x.name)}">${Aisles.LIST.map(a=>`<option value="${a.key}"${a.key===cur?" selected":""}>${esc(a.label)}</option>`).join("")}</select></label>`;
 }
 function listHtml(arr){
-  if(!listGroup||!HAS_AISLES)return arr.map(liHtml).join("");
+  if(!listGroup||!HAS_AISLES){const done=arr.filter(x=>x.done);return arr.filter(x=>!x.done).map(liHtml).join("")+(done.length?`<details class="donefold"><summary>${done.length} gekocht</summary>${done.map(liHtml).join("")}</details>`:"")}
   const todo=arr.filter(x=>!x.done),done=arr.filter(x=>x.done);
   return Aisles.group(todo,aisleFix).map(g=>`<h3 class="aisle">${esc(g.label)}</h3>${g.items.map(liHtml).join("")}`).join("")
     +(done.length?`<h3 class="aisle">Afgevinkt</h3>${done.map(liHtml).join("")}`:"");
@@ -2894,6 +2927,7 @@ $("listAdd").addEventListener("submit",e=>{
 $("listItems").addEventListener("click",e=>{
   const act=e.target.dataset?.act,id=e.target.dataset?.id;if(!act)return;
   const arr=lists[listShop]||[],it=arr.find(x=>x.id===id);if(!it)return;
+  if(act==="edit"){const was=liOpen.has(id)||histOpen.has(id)||alarmEdit===id;liOpen.delete(id);histOpen.delete(id);if(alarmEdit===id)alarmEdit=null;if(!was)liOpen.add(id);renderLists();return}
   if(act==="alarm"){alarmEdit=alarmEdit===id?null:id;renderLists();return}
   if(act==="hist"){if(histOpen.has(id))histOpen.delete(id);else histOpen.add(id);renderLists();return}
   if(act==="old"){oldErr="";oldLoading=true;renderLists();loadOld().catch(e=>{oldErr=oldMsg(e)}).finally(()=>{oldLoading=false;renderLists()});return}
