@@ -188,7 +188,14 @@ button.ghost{border:0;background:none;color:var(--ink)}
 #stopBtn{justify-content:center}
 .photolink{min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .backbar{display:flex;align-items:center;justify-content:space-between;margin:-4px -8px 4px}
-.backbar #newScan{font-weight:700;padding:0 8px;gap:4px}
+.backbar #newScan,.backbar #backRes{font-weight:700;padding:0 8px;gap:4px}
+#scanView{position:relative}
+#scanView[data-mode="prod"] form.ean{margin-bottom:14px}
+#eanInput::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+#scanView[data-mode="prod"] #searchOut:not(:empty){position:absolute;left:0;right:0;z-index:20;margin-top:6px;padding:2px 12px 4px;background:var(--card);border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain}
+#scanView[data-mode="prod"] #searchOut .sres{margin:4px 0 8px}
+.sr.seen{background:color-mix(in srgb,var(--tag) 22%,var(--card));border-radius:12px}
+.seenlbl{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--tag);color:#111;font-size:12px;font-weight:700;line-height:18px;vertical-align:1px}
 /* product */
 .prodcard{padding:2px 2px 0}
 .prod{grid-template-columns:64px minmax(0,1fr)}.prod img,.prod .ph{width:64px;height:64px;border-radius:12px}.prod .pimg{width:64px;height:64px}
@@ -364,13 +371,15 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <header><h1>Prijs<span>scanner</span></h1></header>
 <div id="scanView">
 <div class="offline" id="offBanner" hidden role="status"></div>
-
-<section id="scanBox">
+<div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Scannen</button><button class="ghost" id="backRes" type="button" hidden></button></div>
   <form class="ean" id="eanForm" role="search" style="margin-top:0">
     <input id="eanInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Zoek product of barcode" aria-label="Zoek een product op naam of barcode">
+    <button class="ghost sq" type="button" id="eanClear" aria-label="Zoekwoord wissen" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="pri sq" type="submit" aria-label="Zoek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   </form>
   <div id="searchOut" aria-live="polite"></div>
+
+<section id="scanBox">
   <div class="view" id="view">
     <video id="video" playsinline muted hidden></video>
     <div class="frame" id="frame" hidden></div>
@@ -396,7 +405,6 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <div class="row" style="margin:8px 0 0"><button class="pri" type="button" id="batchStop">Klaar</button><button type="button" id="batchLists">Naar je lijstje</button></div>
   </div>
 </section>
-<div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Nieuwe scan</button><button class="ghost sq" id="searchAgain" type="button" aria-label="Zoeken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 
 
 <div class="card tip" id="newsCard" hidden role="note"><strong>Nieuw in de app</strong><ul class="news" id="newsList"></ul><button type="button" id="newsOk">Begrepen</button></div>
@@ -415,6 +423,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
   <div class="card">
     <h2 class="ch">Alle winkels</h2>
     <ul class="list" id="prices"></ul>
+    <p class="mut" id="scopeHint" hidden style="margin:10px 0 0"></p>
     <div id="border" hidden></div>
     <button class="linkbtn fixname" id="fixName" type="button" hidden>Verkeerd product? Zoek op naam</button>
     <details class="srcinfo"><summary>Over deze prijzen</summary><p class="mut" id="pricesNote"></p></details>
@@ -446,6 +455,9 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
   </details>
   <details class="fold more">
     <summary><span class="ft">Meer opties</span><span class="fh">Zelf een prijs invoeren of zoeken bij de winkel</span></summary>
+    <h3>Prijzen uit</h3>
+    <div class="chips toggles" id="scopePick"></div>
+    <p class="mut" id="scopeNote" style="margin-top:6px"></p>
     <h3>Zelf een prijs invoeren</h3>
     <form class="add" id="addForm">
     <select id="shop" aria-label="Winkel"></select>
@@ -712,7 +724,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-2852d32";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-b4309b5";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -3951,7 +3963,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 // Buitenlandse prijzen komen van Open Prices (per barcode, dus precies dit product; door gebruikers ingestuurd, per vestiging).
 // Alleen landen met de euro, en alleen prijzen van het afgelopen jaar.
 (function (root) {
-  const NAMES = { NL: 'Nederland', DE: 'Duitsland', BE: 'België', LU: 'Luxemburg', FR: 'Frankrijk', AT: 'Oostenrijk' };
+  const NAMES = { NL: 'Nederland', DE: 'Duitsland', BE: 'België', LU: 'Luxemburg', FR: 'Frankrijk', AT: 'Oostenrijk', IT: 'Italië', ES: 'Spanje', PT: 'Portugal',
+    IE: 'Ierland', FI: 'Finland', GR: 'Griekenland', CH: 'Zwitserland', DK: 'Denemarken', PL: 'Polen', CZ: 'Tsjechië', SK: 'Slowakije', SI: 'Slovenië', HR: 'Kroatië',
+    EE: 'Estland', LV: 'Letland', LT: 'Litouwen', MT: 'Malta', CY: 'Cyprus', SE: 'Zweden', GB: 'Verenigd Koninkrijk', US: 'Verenigde Staten' };
   const NEIGHBORS = { NL: ['DE', 'BE', 'LU', 'FR'], DE: ['NL', 'BE', 'LU', 'FR', 'AT'] };
   const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -3964,14 +3978,24 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
     return '';
   }
 
-  function compare(rows, { home = 'NL', now = Date.now(), maxDays = 365, isDe } = {}) {
+  // Prijzen uit je eigen land (of waarvan het land onbekend is) en die uit het buitenland, elk in de volgorde waarin ze stonden.
+  // keep: prijzen die altijd bij hier horen (winkels die je zelf koos bij Mijn winkels).
+  function split(rows, { home = 'NL', isDe, keep = () => false } = {}) {
+    home = String(home).toUpperCase();
+    const out = { home: [], abroad: [] };
+    for (const x of rows || []) { const cc = countryOf(x, { isDe }); (!cc || cc === home || keep(x) ? out.home : out.abroad).push(x); }
+    return out;
+  }
+
+  // all: alle landen (anders alleen de buurlanden).
+  function compare(rows, { home = 'NL', now = Date.now(), maxDays = 365, isDe, all = false } = {}) {
     home = String(home).toUpperCase();
     const want = new Set([home, ...(NEIGHBORS[home] || [])]), best = new Map();
     for (const x of rows || []) {
       if (!x || (x.cur && x.cur !== 'EUR') || !(Number(x.price) > 0)) continue;
       if (x.date && now - new Date(x.date).getTime() > maxDays * 864e5) continue;
       const cc = countryOf(x, { isDe });
-      if (!want.has(cc)) continue;
+      if (!cc || (!all && !want.has(cc))) continue;
       const b = best.get(cc);
       if (!b || x.price < b.price) best.set(cc, { cc, name: NAMES[cc] || cc, price: r2(Number(x.price)), shop: x.shop || '', place: x.place || '', date: x.date || '', source: x.source || '' });
     }
@@ -3980,7 +4004,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
     return others.length ? { home: h, homeName: NAMES[home] || home, others } : null;
   }
 
-  const API = { countryOf, compare, NAMES, NEIGHBORS };
+  const API = { countryOf, split, compare, NAMES, NEIGHBORS };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Border = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -4479,6 +4503,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Zoek in de supermarkt", "Search in the supermarket"],
   ["Zoek in supermarkten, webshops, bol en eBay tegelijk. Je ziet alleen echte prijzen, van laag naar hoog.", "Search supermarkets, web shops, bol and eBay at once. You only see real prices, from low to high."],
   ["Zoek product of barcode", "Search product or barcode"],
+  ["Zoek een ander product", "Search for another product"],
+  ["Zoekwoord wissen", "Clear search"],
+  ["⟨n⟩ resultaten", "⟨1⟩ results"],
+  ["⟨n⟩ resultaat", "⟨1⟩ result"],
+  ["Resultaten", "Results"],
+  ["net bekeken", "just viewed"],
   ["Zoek producten", "Find products"],
   ["Zoek tankstations bij mij", "Find petrol stations near me"],
   ["Zoeken", "Search"],
@@ -4668,6 +4698,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Meer winkels is niet goedkoper.", "More shops is not cheaper."],
   ["Met één tik op je lijstje; daarna kies je waar je het haalt. Thuis de kast langs? Gebruik “Achter elkaar scannen”.", "One tap puts it on your list; then you choose where to buy it. Going through the cupboard at home? Use “Scan one after another”."],
   ["Eén lijstje:", "One list:"],
+  ["Verder zoeken:", "Keep searching:"],
+  ["bij een product staat het zoekveld bovenaan. Typ meteen iets nieuws, of ga met ‹ terug naar je resultaten.", "the search field stays at the top of a product. Type something new right away, or use ‹ to go back to your results."],
   ["alles staat op één lijstje; daarna kies je waar je het haalt, of verdeel het over goedkopere winkels.", "everything is on one list; then you choose where to buy it, or split it over cheaper shops."],
   ["NOVA-groep: hoe sterk een product is bewerkt", "NOVA group: how heavily a product is processed"],
   ["Nederlandse supermarktprijzen, statiegeld volgens de Nederlandse regels. Ga je in Duitsland boodschappen doen, kies dan Duitsland.", "Dutch supermarket prices, deposit according to the Dutch rules. If you shop in Germany, choose Germany."],
@@ -5000,6 +5032,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Op je lijstje", "Add to your list"],
   ["Verdeeld", "Split"],
   ["Waar haal je het?", "Where will you buy it?"],
+  ["Prijzen uit", "Prices from"],
+  ["Alleen Nederland:", "Only the Netherlands:"],
+  ["standaard zie je alleen winkels in Nederland. Bij Meer opties kies je Alle landen; die prijzen staan dan apart.", "by default you only see shops in the Netherlands. Under More options choose All countries; those prices are then listed separately."],
+  ["Alleen Nederland", "Only the Netherlands"],
+  ["Alleen Duitsland", "Only Germany"],
+  ["Alle landen", "All countries"],
+  ["Andere landen", "Other countries"],
+  ["Je ziet alleen winkels in Nederland.", "You only see shops in the Netherlands."],
+  ["Je ziet alleen winkels in Duitsland.", "You only see shops in Germany."],
+  ["Prijzen uit andere landen staan apart onder “Andere landen”, niet tussen de winkels in Nederland.", "Prices from other countries are listed separately under “Other countries”, not between the shops in the Netherlands."],
+  ["Prijzen uit andere landen staan apart onder “Andere landen”, niet tussen de winkels in Duitsland.", "Prices from other countries are listed separately under “Other countries”, not between the shops in Germany."],
+  ["Alleen prijzen uit ⟨x⟩: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.", "Only prices from ⟨1⟩: 1 price from abroad hidden. Turn it on under More options."],
+  ["Alleen prijzen uit ⟨x⟩: ⟨n⟩ prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.", "Only prices from ⟨1⟩: ⟨2⟩ prices from abroad hidden. Turn them on under More options."],
+  ["Italië", "Italy"], ["Spanje", "Spain"], ["Ierland", "Ireland"], ["Griekenland", "Greece"], ["Zwitserland", "Switzerland"], ["Denemarken", "Denmark"],
+  ["Polen", "Poland"], ["Tsjechië", "Czechia"], ["Slowakije", "Slovakia"], ["Slovenië", "Slovenia"], ["Kroatië", "Croatia"], ["Estland", "Estonia"],
+  ["Letland", "Latvia"], ["Litouwen", "Lithuania"], ["Cyprus", "Cyprus"], ["Zweden", "Sweden"], ["Verenigd Koninkrijk", "United Kingdom"], ["Verenigde Staten", "United States"],
   ["Andere winkel zoeken", "Find another shop"],
   ["Vorige keuze terugzetten", "Restore previous choice"],
   ["Goedkoopst", "Cheapest"],
@@ -5067,6 +5115,9 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 let stream=null,scanning=false,zx=null,current=null,lastCode="",lastAt=0;
 let myShops=store.get("myShops",[]),favs=store.get("favs",[]),batch=null; // Mijn winkels, Vaste boodschappen, Achter elkaar scannen
 let country=store.get("country","nl")==="de"?"de":"nl"; // Duitsland-stand
+// Prijzen uit: standaard alleen je eigen land (Land bij Meer); "Alle landen" (bij Meer opties op het productscherm) toont prijzen
+// uit het buitenland apart onder "Andere landen", nooit tussen de winkels van hier.
+let priceScope=store.get("priceScope","home")==="all"?"all":"home";
 // Jouw winkels: zelf gekozen, anders in Duitsland alle Duitse winkels plus prijzen uit Duitsland (Open Prices).
 const mineShops=()=>myShops.length?myShops:country==="de"&&typeof Shops!=="undefined"&&Shops.DE_SHOPS?Shops.DE_SHOPS.map(x=>x.name):[];
 const mineOpts=()=>country==="de"&&!myShops.length?{country:"DE"}:{};
@@ -5370,11 +5421,16 @@ async function fetchData(code,q,strict,known){ // opzoeken zonder iets te tekene
     return viaBrowser(code,q,strict,known);
   }
 }
-async function lookup(code,q){
+// back: waar de knop terug naar de resultaten heen gaat. Leeg = een scan of iets anders dan een zoekopdracht (dan terug naar Scannen),
+// true = houden (doorklikken op het productscherm), een object = nieuw (tik op een zoekresultaat, zie backToResults).
+let backTo=null;
+async function lookup(code,q,back){
   code=code||"";
   if(!q&&!/^\d{6,14}$/.test(code)){showErr("Dat lijkt geen geldige barcode.");return}
   if(code&&!q&&names[code])q=names[code];
-  showErr("");$("eanInput").value=code;$("result").hidden=false;
+  if(back!==true)backTo=back||null;
+  showErr("");$("eanInput").value=backTo?backTo.q:"";$("result").hidden=false;onProd(true);
+  if($("eanInput").blur)$("eanInput").blur(); // toetsenbord weg: het veld blijft op het productscherm staan
   if(batch)stopBatch();
   if(stream)stopCam();$("scanBox").hidden=true;$("backBar").hidden=false;$("nameForm").hidden=true;$("fixName").hidden=true;
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
@@ -5398,6 +5454,15 @@ function updateOffline(){
   el.hidden=!(off||cjbStale);
   el.innerHTML=cjbStale?`<strong>Geen internet.</strong> Je ziet bewaarde prijzen van ${esc(whenTxt(store.get("cjbTs",0)))}.`
     :`<strong>Geen internet.</strong> Eerder gescande producten en bewaarde prijzen werken wel.`;
+}
+const homeCC=()=>country==="de"?"DE":"NL",isDeShop=n=>typeof Shops!=="undefined"&&!!Shops.isDe&&Shops.isDe(n);
+const splitHome=rows=>{const mine=new Set(myShops.map(x=>x.toLowerCase()));return typeof Border!=="undefined"&&Border.split?Border.split(rows,{home:homeCC(),isDe:isDeShop,keep:x=>mine.has(String(x.shop).toLowerCase())}):{home:rows,abroad:[]}};
+const homePrices=()=>splitHome(collectPrices()).home;
+function drawScope(){
+  const de=country==="de";
+  $("scopePick").innerHTML=`<button type="button" data-scope="home" aria-pressed="${priceScope==="home"}">${de?"Alleen Duitsland":"Alleen Nederland"}</button><button type="button" data-scope="all" aria-pressed="${priceScope==="all"}">Alle landen</button>`;
+  $("scopeNote").textContent=priceScope==="all"?(de?"Prijzen uit andere landen staan apart onder \u201cAndere landen\u201d, niet tussen de winkels in Duitsland.":"Prijzen uit andere landen staan apart onder \u201cAndere landen\u201d, niet tussen de winkels in Nederland.")
+    :(de?"Je ziet alleen winkels in Duitsland.":"Je ziet alleen winkels in Nederland.");
 }
 function collectPrices(){
   const out=[...(current.data.prices||[])];
@@ -5469,7 +5534,7 @@ function othersHTML(o,noSame,tip){
     +(openSize?`<p class="mut">Geen exact zelfde product gevonden. Kies hieronder een grootte.</p>`:"")
     +sec("size","Andere groottes en verpakkingen",o.size,openSize)+sec("variant","Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
 }
-$("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
+$("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q,true)});
 $("others").addEventListener("toggle",onOpen,true);
 function othersOf(d){const same=(d.prices||[]).filter(x=>x.source==="Checkjebon");return othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(same,d.others):null)}
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
@@ -5600,7 +5665,7 @@ async function renderHouse(d,same){
     d.houseItems=h;$("house").innerHTML=houseHTML(d);if(current&&current.data===d)$("saveHint").textContent=saveHintText(d);
   }catch(e){}
 }
-$("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
+$("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q,true)});
 $("house").addEventListener("toggle",onOpen,true);
 function houseHTML(d){
   const h=d.houseItems||[],cat=d.altCat;if(!h.length)return "";
@@ -5637,7 +5702,7 @@ function pickBest(list){
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
   const best=pickBest(collectPrices()).best,pic=picTag(p.img||d.photo);
-  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name||d.query&&!current.code&&collectPrices().length?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
 }
 // Ster: bewaren als vaste boodschap (alleen bij een echt product of een zoekopdracht)
 const STAR='<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>';
@@ -5667,13 +5732,13 @@ function saveHintText(d){
 const HAS_DEP=typeof Deposit!=="undefined";
 // Nederland of Duitsland (Pfand): naar de winkel. Zijn al je winkels Duits (Mijn winkels), dan Duitse regels.
 const countryOf=shop=>typeof Shops!=="undefined"&&Shops.isDe&&shop&&Shops.isDe(shop)?"de":"nl";
-// Buurlanden: laagste prijs per buurland naast je eigen land (Open Prices kent het land van elke winkel).
+// Andere landen (alleen met "Alle landen" bij Meer opties): laagste prijs per land naast je eigen land (Open Prices kent het land van elke winkel).
 function drawBorder(rows){
-  const el=$("border"),r=typeof Border!=="undefined"?Border.compare(rows,{home:country==="de"?"DE":"NL",isDe:n=>typeof Shops!=="undefined"&&Shops.isDe(n)}):null;
+  const el=$("border"),r=priceScope==="all"&&typeof Border!=="undefined"?Border.compare(rows,{home:homeCC(),isDe:isDeShop,all:true}):null;
   if(!r){el.innerHTML="";el.hidden=true;return}
   const yr=new Date().getFullYear(),day=d=>{if(!d)return "";const t=new Date(d);return t.toLocaleDateString(LOC,{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
   const row=o=>`<li><div><strong>${esc(o.name)}</strong><div class="sub">${esc([[o.shop,(o.place||"").split(",")[0]].filter(Boolean).join(", "),day(o.date)].filter(Boolean).join(" · "))}</div></div><div><div class="p">${eur(o.price)}</div>${o.diff!=null?`<div class="diff ${o.diff<0?"down":o.diff>0?"up":"best"}">${o.diff<0?eur(-o.diff)+" goedkoper":o.diff>0?eur(o.diff)+" duurder":"even duur"}</div>`:""}</div></li>`;
-  el.innerHTML=`<h3 class="ch" style="margin-top:14px">Buurlanden</h3><ul class="list">${r.others.map(row).join("")}</ul>`
+  el.innerHTML=`<h3 class="ch" style="margin-top:14px">Andere landen</h3><ul class="list">${r.others.map(row).join("")}</ul>`
     +`<p class="mut" style="margin:6px 0 0">${r.home?`${esc(r.homeName)}: ${eur(r.home.price)} bij ${esc(r.home.shop)}.`:`In ${esc(r.homeName)} nog geen prijs bekend.`} Prijzen buiten Nederland komen van Open Prices: door mensen ingestuurd, per winkel en soms wat ouder (hooguit een jaar). Statiegeld of Pfand zit er niet in.</p>`;
   el.hidden=false;
 }
@@ -5704,7 +5769,7 @@ function render(){
   const foodOk=!!foodSrc(d);if(foodOk&&d.foodOpen&&d.food)drawFood(d);else if(!d.foodOpen)$("foodOut").innerHTML="";
   $("nameInput").value=d.query&&d.query!==current.code?d.query:"";
   $("grades").innerHTML=p.nonfood?"":gradesHTML(d.product);
-  const list=collectPrices();
+  const allRows=collectPrices(),{home:list,abroad}=splitHome(allRows);
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
   const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
   current.best=best;current.dep=depOf(d,list,depCountry(best));
@@ -5713,8 +5778,11 @@ function render(){
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",hasMine()&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
   $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${verdictLine(verdict)}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
-  current.rows=list;drawBorder(list);
-  const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
+  current.rows=list;drawBorder(allRows);
+  const hide=priceScope==="home"&&abroad.length,hn=country==="de"?"Duitsland":"Nederland";$("scopeHint").hidden=!hide;
+  $("scopeHint").textContent=!hide?"":abroad.length===1?`Alleen prijzen uit ${hn}: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.`:`Alleen prijzen uit ${hn}: ${abroad.length} prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.`;
+  // Bekend: een naam (of op naam geopend) én prijzen. Dan geen tweede zoekveld, alleen "Verkeerd product?".
+  const known=(!!p.name||!!(d.query&&!current.code))&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
   // Prijsbalkje: hoeveel duurder dan de goedkoopste, de duurste = volle lengte (alleen euro's, minstens twee verschillende prijzen)
   const c2=n=>Math.round(n*100)/100,maxD=best?Math.max(0,...list.filter(x=>x.cur==="EUR").map(x=>c2(x.price-best.price))):0;
@@ -5868,8 +5936,11 @@ function renderCountry(){
     ?"Duitse winkels tellen als jouw winkels (tenzij je hieronder zelf winkels kiest), net als prijzen die mensen in Duitsland hebben ingestuurd. Statiegeld heet Pfand en volgt de Duitse regels, je eerste lijstje is bij een Duitse winkel en de kassabon wordt ook in het Duits gelezen. Nederlandse supermarktprijzen blijven zichtbaar onder Andere winkels."
     :"Nederlandse supermarktprijzen, statiegeld volgens de Nederlandse regels. Ga je in Duitsland boodschappen doen, kies dan Duitsland.";
 }
+$("scopePick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-scope]"))||e.target,k=(t.dataset||{}).scope;if(k!=="home"&&k!=="all"||k===priceScope)return;
+  priceScope=k;store.set("priceScope",k);drawScope();if(current&&!$("result").hidden)render()});
+drawScope();
 $("countryPick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-country]"))||e.target,k=(t.dataset||{}).country;if(k!=="nl"&&k!=="de"||k===country)return;
-  country=k;store.set("country",k);renderCountry();renderMyShops();fillShopSelect();renderLists();if(current&&!$("result").hidden)render();refreshDeals()});
+  country=k;store.set("country",k);renderCountry();renderMyShops();drawScope();fillShopSelect();renderLists();if(current&&!$("result").hidden)render();refreshDeals()});
 renderCountry();
 // Taal kiezen: opnieuw laden, zodat de pagina in één keer in de nieuwe taal staat.
 $("langVal").textContent=LANG==="en"?"English":"Nederlands";
@@ -5887,7 +5958,7 @@ async function batchAdd(code){
   const b=batch;if(!b)return;const r={code,state:"busy"};b.items.unshift(r);drawBatch();
   let d;try{d=await fetchData(code,names[code]||undefined)}catch(e){r.state="fail";if(batch===b)drawBatch();return}
   const p=d.product||{};
-  const eurs=[...(d.prices||[]),...store.get("mine:"+code,[]).map(m=>({...m,cur:"EUR"}))].filter(x=>x.cur==="EUR"&&x.price>0).sort((a,c)=>a.price-c.price);
+  const eurs=splitHome([...(d.prices||[]),...store.get("mine:"+code,[]).map(m=>({...m,cur:"EUR",source:"Jij"}))]).home.filter(x=>x.cur==="EUR"&&x.price>0).sort((a,c)=>a.price-c.price);
   if(!p.name&&!names[code]&&!eurs.length){r.state="unknown";if(batch===b)drawBatch();return}
   const name=p.name?prodLabel(p.brand,p.name,p.qty):(names[code]||"EAN "+code);
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
@@ -5905,11 +5976,12 @@ function maybeA2HS(){
 }
 $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsDone",true)});
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
-const NEWS={id:"2026-12-04b",items:[
+const NEWS={id:"2026-12-04c",items:[
+  ["Verder zoeken:","bij een product staat het zoekveld bovenaan. Typ meteen iets nieuws, of ga met ‹ terug naar je resultaten."],
   ["Eén lijstje:","alles staat op één lijstje; daarna kies je waar je het haalt, of verdeel het over goedkopere winkels."],
   ["Duitsland:","kies bij Meer je land, dan zie je Duitse winkels en Pfand."],
   ["Openingstijden:","bij winkels in de buurt zie je of ze nu open zijn."],
-  ["Buurlanden:","bij een product zie je of het in een buurland goedkoper is."],
+  ["Alleen Nederland:","standaard zie je alleen winkels in Nederland. Bij Meer opties kies je Alle landen; die prijzen staan dan apart."],
   ["Winkel zoeken:","tik bij Lijstje op Waar haal je het? en zoek een winkel, ook een buurtwinkel."],
   ["English:","kies bij Meer de taal van de app."],
   ["Bestellen:","kies eerst: alles bij één winkel of verdeeld over goedkopere winkels."]]};
@@ -6112,7 +6184,7 @@ async function findAlternatives(){
   }finally{altBusy=false;$("altBtn").disabled=false}
 }
 $("altBtn").addEventListener("click",findAlternatives);
-$("altOut").addEventListener("click",e=>{const c=e.target.dataset&&e.target.dataset.alt;if(c)lookup(c)});
+$("altOut").addEventListener("click",e=>{const c=e.target.dataset&&e.target.dataset.alt;if(c)lookup(c,undefined,true)});
 initPrefs();
 
 /* ---------- Testknop: werkt alles? ---------- */
@@ -6208,7 +6280,25 @@ $("diagCopy").addEventListener("click",async()=>{
 const SEARCH=HEALTH&&typeof Search!=="undefined";
 let sIndex=null,sIndexFor=null,sT=0,sSeq=0;const offCache=new Map();
 async function searchIndex(){const ch=await loadCjb();if(sIndexFor!==ch){sIndex=Search.buildIndex(ch,k=>Shops.chainInfo(k).name);sIndexFor=ch}return sIndex}
-function clearSearch(){sSeq++;clearTimeout(sT);$("searchOut").innerHTML=""}
+function clearSearch(){sSeq++;clearTimeout(sT);setOut("")}
+// De lijst zoals de app hem tekende (voor terug naar de resultaten), met het aantal resultaten en het net bekeken product.
+let sHtml="";
+function setOut(h){sHtml=h;$("searchOut").innerHTML=h}
+const nRes=h=>(String(h).match(/class="sr wt/g)||[]).length;
+function markSeen(h,attr,val){
+  const i=h.indexOf(`data-${attr}="${esc(val)}"`);if(i<0)return h;
+  const st=h.lastIndexOf("<",i),end=h.indexOf(">",i)+1,open=h.slice(st,end).replace(/class="([^"]*)"/,'class="$1 seen"');
+  let rest=h.slice(end);const k=rest.indexOf("</strong>");
+  if(k>=0)rest=rest.slice(0,k)+'<span class="seenlbl">net bekeken</span>'+rest.slice(k);
+  return h.slice(0,st)+open+rest;
+}
+function scrollSeen(id){try{const el=document.querySelector&&document.querySelector("#"+id+" .seen");if(el)el.scrollIntoView({block:"center"})}catch(e){}}
+function backToResults(){
+  const b=backTo;if(!b)return;
+  if(b.kind==="zoek"){zSeen={attr:b.attr,val:b.val};drawWorld();showTab("zoek");scrollSeen("zoekOut");return}
+  onProd(false);$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;
+  $("eanInput").value=b.q;setClear();lastFull=!!b.full;setOut(markSeen(b.html,b.attr,b.val));scrollSeen("searchOut");
+}
 const pickHint=`<p class="mut" style="margin:8px 0 0">Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.</p>`;
 // Zoekresultaten: eerst de best passende kiezen, dan tonen van laag naar hoog (zonder prijs achteraan).
 const byMinPrice=a=>[...a].sort((x,y)=>(x.minPrice??Infinity)-(y.minPrice??Infinity));
@@ -6260,7 +6350,7 @@ async function webSearch(q,max){try{const cat=await loadCatalog();return cat?Cat
 const webHTML=w=>w.length?`<h3>In webshops</h3>`+byMinPrice(w).map(g=>`<button class="sr wt" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}>${thumb(g.img||"",g.cheapest)}<span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
 async function liveSearch(){
   const q=$("eanInput").value.trim(),my=++sSeq;
-  if(!SEARCH||q.length<2||/^\d+$/.test(q)){$("searchOut").innerHTML="";return}
+  if(!SEARCH||q.length<2||/^\d+$/.test(q)){setOut("");return}
   lastFull=false;
   const fx=await fixQuery(q,exactQ===q);if(my!==sSeq)return;
   const qq=fx.text;
@@ -6268,7 +6358,7 @@ async function liveSearch(){
   if(my!==sSeq)return;
   const top=w.length?res.slice(0,5):res;
   const seen=offCache.get(qq.toLowerCase());
-  $("searchOut").innerHTML=`<div class="sres">${fixHint(fx,q,"data-exact")}${top.length||!w.length?localHTML(top,err,seen&&seen.items):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`;
+  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${top.length||!w.length?localHTML(top,err,seen&&seen.items):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`);
 }
 // Open Food Facts op naam: eerst de nieuwe zoekdienst, bij een fout of niets gevonden de oude. Alleen geslaagde zoekopdrachten worden bewaard.
 // Werkt de nieuwe dienst niet en de oude wel, dan slaat de app de nieuwe de rest van de sessie over (scheelt een verloren verzoek per zoekopdracht).
@@ -6302,7 +6392,7 @@ async function fullSearch(q0){
   const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
-  $("searchOut").innerHTML=head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp;
+  setOut(head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp);
   const [r,b]=await Promise.all([offNameSearch(q),bolP]);
   if(my!==sSeq)return;
   head=headOf(b,r.error?null:r.items);
@@ -6311,7 +6401,7 @@ async function fullSearch(q0){
   else if(!r.items.length)body=`<p class="mut">Niets gevonden bij Open Food Facts.</p>`;
   let shown=[];
   if(!r.error&&r.items.length){shown=Search.rankForPrefs(r.items,prefsOn()?prefs:null).slice(0,10);body=()=>shown.map(offRow).join("")+`<p class="mut" style="margin:6px 0 0">Uit Open Food Facts, door vrijwilligers ingevuld. Tik op een product voor prijzen, Nutri-Score en allergenen.</p>`;}
-  const draw=()=>{$("searchOut").innerHTML=headOf(b,r.error?null:r.items)+(typeof body==="function"?body():body)+cmp};
+  const draw=()=>setOut(headOf(b,r.error?null:r.items)+(typeof body==="function"?body():body)+cmp);
   draw();
   // Foto's die de zoekdienst niet meegeeft: via de barcode ophalen en dan opnieuw tekenen.
   if(r.error||!HAS_PIC)return;
@@ -6327,7 +6417,7 @@ async function fullSearch(q0){
 // Sites zonder open koppeling (Marktplaats, Amazon …) krijgen alleen een link naar hun eigen zoekresultaten.
 const HAS_WORLD=typeof World!=="undefined";
 const LAND={NL:"Nederland",DE:"Duitsland",BE:"België",FR:"Frankrijk",AT:"Oostenrijk",IT:"Italië",ES:"Spanje",IE:"Ierland",LU:"Luxemburg",PL:"Polen",GB:"Verenigd Koninkrijk",US:"Verenigde Staten",CN:"China",HK:"Hongkong"};
-let zSeq=0,zFilter="alles",zLast=null,zExact="";
+let zSeq=0,zFilter="alles",zLast=null,zExact="",zSeen=null,zHtml="";
 async function ebayGet(q){
   if(!BOL_BASE)return {items:[],off:true};
   try{const j=await bolGet("ebay?q="+encodeURIComponent(q.slice(0,80)),12000);if(!j)return {items:[],err:true};if(j.disabled)return {items:[],off:true};return {items:Array.isArray(j.items)?j.items:[],markets:j.markets||[],errors:j.errors||[]}}
@@ -6343,7 +6433,7 @@ async function nameForCode(code){
 }
 async function worldSearch(raw){
   if(!HAS_WORLD)return;
-  const q=String(raw||"").trim().replace(/\s+/g," "),my=++zSeq;
+  const q=String(raw||"").trim().replace(/\s+/g," "),my=++zSeq;zSeen=null;
   if(q.length<2){$("zoekOut").innerHTML=`<p class="mut">Typ minstens 2 letters of een barcode.</p>`;return}
   $("zoekOut").innerHTML=`<p class="mut">Zoeken in alle bronnen…</p>`;$("zoekNote").textContent="";
   const code=/^\d{8,14}$/.test(q)?q:"";
@@ -6430,17 +6520,19 @@ function drawWorld(){
   const z=zLast;if(!z)return;
   const g=World.group(z.rows,z.code||z.q),n=g.nieuw.length+g.tweedehands.length+g.buitenland.length;
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
-  $("zoekOut").innerHTML=fixHint(z.fx,z.raw,"data-zexact")+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
+  let h=fixHint(z.fx,z.raw,"data-zexact")+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
     +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
     +(z.folders&&z.folders.length&&(zFilter==="alles"||zFilter==="nieuw")?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
     +prodSection(z)
     +`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`
     +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
+  if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
+  zHtml=h;$("zoekOut").innerHTML=h;
   $("zoekNote").textContent=worldNote(z);
 }
 $("zoekForm").addEventListener("submit",e=>{e.preventDefault();worldSearch($("zoekInput").value)});
 $("zoekFilter").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,f=b.dataset&&b.dataset.f;if(!f)return;zFilter=f;for(const x of document.querySelectorAll?document.querySelectorAll("#zoekFilter button"):[])x.setAttribute("aria-pressed",String(x.dataset.f===f));drawWorld()});
-$("zoekOut").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};if(d.zexact){zExact=d.zexact;worldSearch(d.zexact);return}if(d.sq)lookup("",d.sq);else if(d.code)lookup(d.code)});
+$("zoekOut").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};if(d.zexact){zExact=d.zexact;worldSearch(d.zexact);return}const zb=attr=>({kind:"zoek",q:$("zoekInput").value.trim(),n:nRes(zHtml),attr,val:d[attr]});if(d.sq)lookup("",d.sq,zb("sq"));else if(d.code)lookup(d.code,undefined,zb("code"))});
 
 /* ---------- Prijsverloop afgelopen jaar (pas bij openklappen) ---------- */
 // GitHub maakt elke week per product een prijsreeks (elke twee weken gemeten) en zet die op de tak 'prijsverloop',
@@ -6654,7 +6746,7 @@ function addToList(row,to){
   if(!row)return;
   const d=current.data,p=d.product||{},byRow=to===undefined;
   const name=(p.name?[p.brand&&!p.name.toLowerCase().includes(p.brand.toLowerCase())?p.brand:"",p.name]:[d.query]).filter(Boolean).join(" ")||current.code;
-  const eurs=collectPrices().filter(x=>x.cur==="EUR"),best=eurs[0];
+  const eurs=homePrices().filter(x=>x.cur==="EUR"),best=eurs[0];
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
   const same=x=>(current.code&&x.ean===current.code)||(!x.ean&&x.name.toLowerCase()===name.toLowerCase());
   const found=Object.entries(lists).map(([s,a])=>[s,(a||[]).find(x=>same(x)&&!x.done)]).find(([,x])=>x)||Object.entries(lists).map(([s,a])=>[s,(a||[]).find(same)]).find(([,x])=>x);
@@ -7487,9 +7579,20 @@ $("orderBtn").addEventListener("click",showOrder);
 
 $("shop").addEventListener("change",()=>{const n=$("shop").value==="__new";$("newShop").hidden=!n;if(n)$("newShop").focus()});
 $("startBtn").addEventListener("click",()=>{unlockAudio();startCam()});
-function newScan(focus){$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;$("eanInput").value="";$("searchOut").innerHTML="";toTop();if(focus)$("eanInput").focus()}
+function newScan(focus){backTo=null;onProd(false);$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;$("eanInput").value="";clearSearch();setClear();toTop();if(focus)$("eanInput").focus()}
+// Productscherm: de zoekbalk blijft staan (om een ander product te zoeken), met erboven terug naar Scannen of naar de resultaten.
+function onProd(on){
+  const BACKSVG='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  $("scanView").dataset.mode=on?"prod":"";$("eanInput").placeholder=on?"Zoek een ander product":"Zoek product of barcode";setClear();
+  const n=backTo&&backTo.n;$("backRes").hidden=!(on&&backTo);$("newScan").hidden=!!(on&&backTo);
+  if(on&&backTo)$("backRes").innerHTML=`${BACKSVG} ${n?`${n} ${n===1?"resultaat":"resultaten"}`:"Resultaten"}`;
+}
+function setClear(){$("eanClear").hidden=!$("eanInput").value}
+$("eanClear").addEventListener("click",()=>{$("eanInput").value="";clearSearch();setClear();$("eanInput").focus()});
 $("newScan").addEventListener("click",()=>newScan(false));
-$("searchAgain").addEventListener("click",()=>newScan(true));
+$("backRes").addEventListener("click",backToResults);
+// Op het productscherm liggen de zoekresultaten over het product; een tik op het product sluit ze (het zoekwoord blijft).
+$("result").addEventListener("click",()=>{if($("scanView").dataset.mode==="prod"&&sHtml)setOut("")});
 $("fixName").addEventListener("click",()=>{$("nameForm").hidden=false;$("fixName").hidden=true;$("nameInput").focus()});
 $("stopBtn").addEventListener("click",stopCam);
 $("photo").addEventListener("change",e=>{const f=e.target.files[0];if(f)scanPhoto(f);e.target.value=""});
@@ -7500,18 +7603,20 @@ $("eanForm").addEventListener("submit",e=>{
   if(!SEARCH){lookup("",q);return}
   fullSearch(q);
 });
-$("eanInput").addEventListener("input",()=>{clearTimeout(sT);sT=setTimeout(liveSearch,200)});
+$("eanInput").addEventListener("input",()=>{setClear();clearTimeout(sT);sT=setTimeout(liveSearch,200)});
 $("eanInput").addEventListener("focus",()=>prefetchCjb(true));
 $("searchOut").addEventListener("click",e=>{
   const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};
   if(d.exact){exactQ=d.exact;if(lastFull)fullSearch(d.exact);else liveSearch();return}
-  if(d.sq){clearSearch();lookup("",d.sq)}else if(d.code){clearSearch();lookup(d.code)}else if(d.q){clearSearch();lookup("",d.q)}
+  const attr=d.sq?"sq":d.code?"code":d.q?"q":"";if(!attr)return;
+  const back={kind:"scan",q:$("eanInput").value.trim(),html:sHtml,n:nRes(sHtml),attr,val:d[attr],full:lastFull};
+  clearSearch();if(attr==="code")lookup(d.code,undefined,back);else lookup("",d[attr],back);
 });
 $("nameForm").addEventListener("submit",e=>{
   e.preventDefault();const q=$("nameInput").value.trim();if(!q)return;
   const code=current&&current.code;
-  if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code]);return}
-  lookup("",q);
+  if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code],true);return}
+  lookup("",q,true);
 });
 drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();$("dealWrap").hidden=true;setTimeout(refreshDeals,1200);
 if(window.addEventListener){window.addEventListener("online",updateOffline);window.addEventListener("offline",updateOffline)}$("intro").hidden=true;$("batchPanel").hidden=true;
