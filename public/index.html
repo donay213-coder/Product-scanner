@@ -364,13 +364,15 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <header><h1>Prijs<span>scanner</span></h1></header>
 <div id="scanView">
 <div class="offline" id="offBanner" hidden role="status"></div>
-
-<section id="scanBox">
+<div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Scannen</button><button class="ghost" id="backRes" type="button" hidden></button></div>
   <form class="ean" id="eanForm" role="search" style="margin-top:0">
     <input id="eanInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Zoek product of barcode" aria-label="Zoek een product op naam of barcode">
+    <button class="ghost sq" type="button" id="eanClear" aria-label="Zoekwoord wissen" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="pri sq" type="submit" aria-label="Zoek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   </form>
   <div id="searchOut" aria-live="polite"></div>
+
+<section id="scanBox">
   <div class="view" id="view">
     <video id="video" playsinline muted hidden></video>
     <div class="frame" id="frame" hidden></div>
@@ -396,7 +398,6 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <div class="row" style="margin:8px 0 0"><button class="pri" type="button" id="batchStop">Klaar</button><button type="button" id="batchLists">Naar je lijstje</button></div>
   </div>
 </section>
-<div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Nieuwe scan</button><button class="ghost sq" id="searchAgain" type="button" aria-label="Zoeken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
 
 
 <div class="card tip" id="newsCard" hidden role="note"><strong>Nieuw in de app</strong><ul class="news" id="newsList"></ul><button type="button" id="newsOk">Begrepen</button></div>
@@ -1053,11 +1054,15 @@ async function fetchData(code,q,strict,known){ // opzoeken zonder iets te tekene
     return viaBrowser(code,q,strict,known);
   }
 }
-async function lookup(code,q){
+// back: waar de knop terug naar de resultaten heen gaat. Leeg = een scan of iets anders dan een zoekopdracht (dan terug naar Scannen),
+// true = houden (doorklikken op het productscherm), een object = nieuw (tik op een zoekresultaat, zie backToResults).
+let backTo=null;
+async function lookup(code,q,back){
   code=code||"";
   if(!q&&!/^\d{6,14}$/.test(code)){showErr("Dat lijkt geen geldige barcode.");return}
   if(code&&!q&&names[code])q=names[code];
-  showErr("");$("eanInput").value=code;$("result").hidden=false;
+  if(back!==true)backTo=back||null;
+  showErr("");$("eanInput").value=backTo?backTo.q:"";$("result").hidden=false;onProd(true);
   if(batch)stopBatch();
   if(stream)stopCam();$("scanBox").hidden=true;$("backBar").hidden=false;$("nameForm").hidden=true;$("fixName").hidden=true;
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
@@ -3184,9 +3189,17 @@ $("orderBtn").addEventListener("click",showOrder);
 
 $("shop").addEventListener("change",()=>{const n=$("shop").value==="__new";$("newShop").hidden=!n;if(n)$("newShop").focus()});
 $("startBtn").addEventListener("click",()=>{unlockAudio();startCam()});
-function newScan(focus){$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;$("eanInput").value="";$("searchOut").innerHTML="";toTop();if(focus)$("eanInput").focus()}
+function newScan(focus){backTo=null;onProd(false);$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;$("eanInput").value="";clearSearch();setClear();toTop();if(focus)$("eanInput").focus()}
+// Productscherm: de zoekbalk blijft staan (om een ander product te zoeken), met erboven terug naar Scannen of naar de resultaten.
+function onProd(on){
+  const BACKSVG='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  $("scanView").dataset.mode=on?"prod":"";$("eanInput").placeholder=on?"Zoek een ander product":"Zoek product of barcode";setClear();
+  const n=backTo&&backTo.n;$("backRes").hidden=!(on&&backTo);$("newScan").hidden=!!(on&&backTo);
+  if(on&&backTo)$("backRes").innerHTML=`${BACKSVG} ${n?`${n} ${n===1?"resultaat":"resultaten"}`:"Resultaten"}`;
+}
+function setClear(){$("eanClear").hidden=!$("eanInput").value}
+$("eanClear").addEventListener("click",()=>{$("eanInput").value="";clearSearch();setClear();$("eanInput").focus()});
 $("newScan").addEventListener("click",()=>newScan(false));
-$("searchAgain").addEventListener("click",()=>newScan(true));
 $("fixName").addEventListener("click",()=>{$("nameForm").hidden=false;$("fixName").hidden=true;$("nameInput").focus()});
 $("stopBtn").addEventListener("click",stopCam);
 $("photo").addEventListener("change",e=>{const f=e.target.files[0];if(f)scanPhoto(f);e.target.value=""});
@@ -3197,7 +3210,7 @@ $("eanForm").addEventListener("submit",e=>{
   if(!SEARCH){lookup("",q);return}
   fullSearch(q);
 });
-$("eanInput").addEventListener("input",()=>{clearTimeout(sT);sT=setTimeout(liveSearch,200)});
+$("eanInput").addEventListener("input",()=>{setClear();clearTimeout(sT);sT=setTimeout(liveSearch,200)});
 $("eanInput").addEventListener("focus",()=>prefetchCjb(true));
 $("searchOut").addEventListener("click",e=>{
   const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};
