@@ -95,7 +95,7 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
 .asub.dep{color:var(--mut)}.asub.pvv{font-weight:600}.asub.pvv.ok{color:var(--ok)}.asub.pvv.hi{color:var(--red)}.depl{white-space:nowrap}
-.recbar{margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.recbar{margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 20px}.pershop{margin-top:10px}.pershop>summary{font-weight:700}
 .rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .rcrow .sub{display:block;color:var(--mut);font-size:14px}.rcrow input{min-height:40px;font-size:16px;text-align:right;padding:4px 8px;width:100%;box-sizing:border-box}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
@@ -104,9 +104,11 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .live .lt1{margin:0 0 4px;font-weight:800;font-size:18px}.live .mut{margin:0 0 10px}
 .planalt{margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:15px}.planalt .morerows{margin-top:4px}.planmin{margin:10px 0 0}.planmin select{min-height:36px;font:inherit;font-size:16px;margin-left:4px}
+.zoomrow{display:flex;align-items:center;gap:8px;flex:1;min-width:160px;font-size:15px}.zoomrow input{flex:1;min-height:0}#torchBtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
 .amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.sbud{margin:10px 0 0;font-weight:600}.sbud .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:0 0 6px}.sbud .bar span{display:block;height:100%;background:var(--ok)}.sbud.over{color:var(--red)}.sbud.over .bar span{background:var(--red)}
 .spend .srow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spend .sbig{font-size:20px;font-weight:800}.spend .sbig span{font-size:14px;font-weight:500;color:var(--mut)}.spend .ssave{color:var(--ok);font-weight:700}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
@@ -191,7 +193,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .alg{margin-top:8px;font-size:14px}
 .fixname{font-size:14px;color:var(--mut);margin-top:4px!important}
 .answer{background:var(--tag);color:#111;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.arow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.arow{display:flex;justify-content:space-between;align-items:flex-end;gap:4px 12px;flex-wrap:wrap}.arow .where{min-width:0;overflow-wrap:anywhere}
 .alab{font-size:14px;font-weight:600}
 .answer .where{font-size:26px;font-weight:800;line-height:1.1}.answer .place{display:block;font-size:13px;font-weight:600}
 .answer .big{font-size:clamp(34px,10vw,44px);font-weight:900;letter-spacing:-1px;line-height:1;white-space:nowrap}
@@ -279,6 +281,8 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   <div class="scanrow">
     <button class="scanbtn" id="startBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg> Scan een product</button>
     <button id="stopBtn" hidden>Stoppen</button>
+    <button id="torchBtn" type="button" hidden aria-pressed="false">Lamp aan</button>
+    <label id="zoomRow" class="zoomrow" hidden>Inzoomen <input type="range" id="zoomIn" min="1" max="5" step="0.1" value="1" aria-label="Inzoomen"></label>
     <button type="button" id="batchBtn" class="batchbtn">Achter elkaar scannen</button>
     <label class="photolink" for="photo">of kies een foto van de barcode</label>
     <input type="file" id="photo" accept="image/*" capture="environment" hidden>
@@ -390,6 +394,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   <div class="vhead"><h2>Lijstjes</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
   <div class="card spend" id="spendBox" hidden>
     <div class="srow"><div><div class="mut">Deze week</div><div id="spendWeek"></div></div><div><div class="mut">Deze maand</div><div id="spendMonth"></div></div></div>
+    <div id="spendBudget"></div>
     <details class="srcinfo"><summary>Hoe tellen we?</summary><p class="mut">Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.</p><button class="linkbtn" type="button" id="spendClear">Teller op nul zetten</button></details>
   </div>
   <div class="schips" id="shopChips"></div>
@@ -407,7 +412,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <input id="liPrice" inputmode="decimal" placeholder="€ prijs" aria-label="Prijs in euro">
     <button class="pri sq" type="submit" aria-label="Toevoegen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
-  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Ingrediënten van een recept plakken</button><label class="linkbtn" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden></div>
+  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Recept plakken</button><label class="linkbtn" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden></div>
   <div class="card" id="rcPanel" hidden>
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Kassabon</p>
     <p class="mut" id="rcStatus" aria-live="polite" style="margin:0 0 8px"></p>
@@ -475,6 +480,10 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <ul class="list tanklist" id="tankOut" aria-live="polite"></ul>
     <p class="mut" id="tankSrc" hidden>Bron: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, met gegevens van de Markttransparenzstelle für Kraftstoffe (licentie CC BY 4.0).</p>
   </details>
+  <div class="card"><label class="setting" style="display:flex;align-items:center;gap:10px;justify-content:space-between">Weekbudget voor boodschappen <input id="budgetIn" inputmode="decimal" placeholder="bijv. 80" aria-label="Weekbudget in euro" style="max-width:120px;text-align:right"></label><p class="mut" style="margin:6px 0 0">De bespaarteller laat zien hoeveel er deze week nog over is, en bij je lijstje of het erin past. Leeg = geen budget.</p></div>
+  <div class="card"><p class="setting" style="margin:0 0 8px;font-weight:700">Vaste boodschappen vanzelf op je lijstje</p>
+    <div class="row" style="gap:8px"><select id="favEvery" aria-label="Hoe vaak"><option value="0">Nooit</option><option value="7">Elke week</option><option value="14">Om de week</option></select><select id="favDay" aria-label="Op welke dag"><option value="1">maandag</option><option value="2">dinsdag</option><option value="3">woensdag</option><option value="4">donderdag</option><option value="5">vrijdag</option><option value="6">zaterdag</option><option value="0">zondag</option></select></div>
+    <p class="mut" id="favAutoInfo" style="margin:8px 0 0"></p></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound" style="width:22px;min-height:22px"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh" style="width:22px;min-height:22px"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
   <div class="card" id="diagCard" hidden>
@@ -564,7 +573,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-e1f702b";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-d155552";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1655,7 +1664,27 @@ function toggleFav(favs, e, max = 50) {
 // Verschil tussen de laatst bekende prijs en de prijs bij toevoegen (negatief = goedkoper geworden)
 const change = (f) => (f && f.price != null && f.p0 != null ? Math.round((f.price - f.p0) * 100) / 100 : null);
 
-const API = { keyOf, add, patch, has, toggleFav, change };
+// Vaste boodschappen automatisch op je lijstje: op een vaste dag (0 = zondag … 6 = zaterdag), elke week of om de week.
+// occurrence: het laatste begin (0:00) van die dag; favDue: dat begin als het weer tijd is, anders null.
+const DAY = 864e5;
+function occurrence(now, day) {
+  const d = new Date(now); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() - day + 7) % 7));
+  return d.getTime();
+}
+function favDue(now, cfg, lastOcc) {
+  if (!cfg || !(cfg.every > 0)) return null;
+  const occ = occurrence(now, cfg.day);
+  if (lastOcc == null) return occ;
+  return Math.round((occ - lastOcc) / DAY) >= cfg.every ? occ : null;
+}
+function nextOcc(now, cfg, lastOcc) {
+  if (!cfg || !(cfg.every > 0)) return null;
+  const base = lastOcc == null ? occurrence(now, cfg.day) : lastOcc, d = new Date(base);
+  d.setDate(d.getDate() + cfg.every);
+  return d.getTime();
+}
+const API = { keyOf, add, patch, has, toggleFav, change , occurrence, favDue, nextOcc };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Recent = API;
 
 })();</script>
@@ -1830,7 +1859,7 @@ function has(list, ws) {
 
 function packOf(ws, tags) {
   const t = (tags || []).map(String);
-  const nameCan = ws.some((w) => /^(blik|blikje|blikjes|blikken|can|cans)$/.test(w));
+  const nameCan = ws.some((w) => /^(blik|blikje|blikjes|blikken|can|cans|dose|dosen)$/.test(w));
   const namePet = ws.some((w) => /^(pet|petfles|petflesje|petflessen)$/.test(w));
   const nameGlass = ws.some((w) => /^(glas|glazen|glass)$/.test(w));
   const canTag = t.some((x) => /^[a-z]{2}:(?:[a-z0-9-]+-)?cans?$/.test(x));
@@ -1846,8 +1875,34 @@ function packOf(ws, tags) {
   return null;
 }
 
-function of(p) {
+// Duitsland (Pfand, Verpackungsgesetz): € 0,25 op elke wegwerpfles van plastic en elk blikje, ongeacht de drank
+// (sinds 2022; melk en melkdranken in plastic flessen sinds 2024). Glas (Mehrweg 8 of 15 cent, of zonder Pfand) en karton
+// laten we weg: dat is aan de verpakking niet zeker te zien.
+const DE_PFAND = 0.25;
+const DRINK_CATS = ['en:beverages', 'en:waters', 'en:sodas', 'en:juices', 'en:fruit-juices', 'en:nectars', 'en:milks', 'en:dairy-drinks', 'en:beers', 'en:energy-drinks', 'en:iced-teas', 'en:smoothies', 'en:plant-milks'];
+const DRINK = [...SOFT, ...BEER, 'wasser', 'saft', 'schorle', 'limo', 'limonade', 'eistee', 'milch', 'kakao', 'kaffee', 'smoothie', 'nektar', 'juice', 'sap', 'melk', 'drink', 'drank', 'haferdrink', 'sojadrink', 'buttermilch', 'kefir', 'ayran'];
+const NOT_DRINK = ['siroop', 'sirup', 'konzentrat', 'ranja', 'schokolade', 'pulver', 'bohnen', 'pads', 'kapseln'];
+function ofDe(p) {
+  const ws = words(p.name), cats = new Set(p.cats || []);
+  if (has(NOT_DRINK, ws)) return null;
+  if (!(DRINK_CATS.some((c) => cats.has(c)) || has(DRINK, ws))) return null;
+  const pack = packOf(ws, p.pack);
+  if (!pack) return null;
+  const it = M.prepareItem({ n: p.name, s: p.qty || '', p: 1 });
+  const n = it.pack > 1 ? it.pack : 1, round = (x) => Math.round(x * 100) / 100;
+  if (pack === 'can') {
+    const many = n === 1 && ((it.size && it.size.unit === 'ml' && it.size.amount > 1000) || ws.some((w) => /^(dosen|blikjes|blikken|cans|multipack|tray)$/.test(w)));
+    return many ? { each: DE_PFAND, n: 0, total: null, kind: 'blikje' } : { each: DE_PFAND, n, total: round(DE_PFAND * n), kind: 'blikje' };
+  }
+  if (!it.size || it.size.unit !== 'ml') return null;
+  const ml = it.size.amount / n;
+  if (ml < 100 || ml > 3000) return null;
+  return { each: DE_PFAND, n, total: round(DE_PFAND * n), kind: 'fles' };
+}
+
+function of(p, opts = {}) {
   if (!p || !p.name) return null;
+  if (opts.country === 'de') return ofDe(p);
   const ws = words(p.name), cats = new Set(p.cats || []);
   if (has(NO, ws) || NO_CATS.some((c) => cats.has(c))) return null;
   const beer = cats.has('en:beers') || has(BEER, ws);
@@ -1875,7 +1930,7 @@ function of(p) {
 const eur = (x) => '€ ' + x.toFixed(2).replace('.', ',');
 function label(d) {
   if (!d) return '';
-  const many = { blikje: 'blikjes', 'kleine fles': 'kleine flessen', 'grote fles': 'grote flessen' }[d.kind];
+  const many = { blikje: 'blikjes', fles: 'flessen', 'kleine fles': 'kleine flessen', 'grote fles': 'grote flessen' }[d.kind];
   if (!d.n) return `${eur(d.each)} per ${d.kind}`;
   return d.n > 1 ? `${d.n} ${many} × ${eur(d.each)}` : d.kind;
 }
@@ -1958,6 +2013,8 @@ const CHECK = {
   listGroup: (v) => typeof v === 'boolean', scanSound: (v) => typeof v === 'boolean', tankType: isStr,
   aisleFix: (v) => isObj(v) && Object.values(v).every(isStr),
   live: (v) => isObj(v) && Object.values(v).every((x) => isObj(x) && isStr(x.id)),
+  budget: (v) => typeof v === 'number' && v >= 0, splitMin: (v) => typeof v === 'number' && v > 0,
+  favAuto: (v) => isObj(v) && typeof v.every === 'number', favAutoLast: (v) => typeof v === 'number',
 };
 const MINE = (v) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.shop) && typeof x.price === 'number' && x.price > 0);
 const checker = (k) => (k.startsWith('mine:') ? MINE : CHECK[k]);
@@ -2450,12 +2507,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 // Werkt voor de gewone opzet van Nederlandse bonnen (Albert Heijn, Jumbo, Lidl, Plus …): naam links, bedrag rechts,
 // "2 X" ervoor of "2 x 1,29" op de regel eronder, bonus/korting als minbedrag onder het product, statiegeld apart.
 // Alles na (sub)totaal is betalen en btw en wordt overgeslagen. Je controleert de uitkomst altijd zelf voor het opslaan.
-const SHOPS = [[/albert\s*heijn/, 'Albert Heijn'], [/\bjumbo\b/, 'Jumbo'], [/\blidl\b/, 'Lidl'], [/\baldi\b/, 'Aldi'], [/\bplus\b/, 'Plus'],
+const SHOPS = [[/albert\s*heijn/, 'Albert Heijn'], [/\bjumbo\b/, 'Jumbo'], [/\brewe\b/, 'REWE'], [/\bedeka\b/, 'EDEKA'], [/\blidl\b/, 'Lidl'],
+  [/\baldi\s*sud\b/, 'Aldi Süd'], [/\baldi\s*nord\b/, 'Aldi Nord'], [/\baldi\b/, 'Aldi'], [/kaufland/, 'Kaufland'], [/\bpenny\b/, 'Penny'], [/rossmann/, 'Rossmann'], [/\bplus\b/, 'Plus'],
   [/\bdirk\b/, 'Dirk'], [/hoogvliet/, 'Hoogvliet'], [/\bvomar\b/, 'Vomar'], [/dekamarkt|deka\s*markt/, 'DekaMarkt'], [/\bcoop\b/, 'Coop'],
-  [/\bspar\b/, 'Spar'], [/kruidvat/, 'Kruidvat'], [/\betos\b/, 'Etos'], [/\baction\b/, 'Action']];
+  [/\bspar\b/, 'Spar'], [/kruidvat/, 'Kruidvat'], [/\betos\b/, 'Etos'], [/\baction\b/, 'Action'], [/\bnetto\b/, 'Netto'], [/\bdm\b/, 'dm']];
+const GERMAN = /\b(summe|zu zahlen|mwst|steuer|pfand|leergut|stk)\b/; // een Duitse bon
 const STORE = new Set(['ah', 'jumbo', 'lidl', 'aldi', 'plus', 'dirk', 'spar', 'coop', 'vomar', 'hoogvliet', 'dekamarkt', 'poiesz']);
 const PRICE = /(-\s*)?(\d{1,4})[,.]\s?([0-9Oo]{2})\s*(-)?\s*(?:[A-Za-z]{1,2}|\*)?\s*$/;
-const QTYLINE = /^\s*(\d{1,3})\s*[xX×]\s*(\d{1,4}[,.]\d{2})(?:\s+(\d{1,4}[,.]\d{2}))?\s*[A-Za-z]?\s*$/;
+const QTYLINE = /^\s*(\d{1,3})\s*(?:stk\.?|st\.?)?\s*[xX×]\s*(\d{1,4}[,.]\d{2})(?:\s+(\d{1,4}[,.]\d{2}))?\s*[A-Za-z]?\s*$/i;
 const r2 = (x) => Math.round(x * 100) / 100;
 const num = (s) => Number(String(s).replace(',', '.'));
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -2476,7 +2535,7 @@ function dateOf(text) {
 }
 function shopOf(lines, text) {
   const head = norm(lines.slice(0, 5).join(' ')), all = norm(text);
-  for (const [rx, name] of SHOPS) if (rx.test(head)) return name;
+  for (const [rx, name] of SHOPS) if (rx.test(head)) return name === 'Lidl' && GERMAN.test(all) ? 'Lidl Duitsland' : name;
   if (/albert\s*heijn/.test(all)) return 'Albert Heijn';
   return '';
 }
@@ -2486,10 +2545,11 @@ function parse(text) {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const items = [];
   let deposit = 0, total = null, pending = null;
-  for (const l of lines) { const n = norm(l); if (/^totaal\b|^te betalen\b/.test(n)) { const m = PRICE.exec(l); if (m) total = r2(Number(m[2] + '.' + m[3].replace(/[Oo]/g, '0'))); break; } }
+  const TOTAL = /^totaal\b|^te betalen\b|^summe\b|^zu zahlen\b|^gesamt(betrag)?\b/, STOP = /^(sub\s*)?totaal\b|^te betalen\b|^(zwischen\s*)?summe\b|^zu zahlen\b|^gesamt(betrag)?\b/;
+  for (const l of lines) { const n = norm(l); if (TOTAL.test(n)) { const m = PRICE.exec(l); if (m) total = r2(Number(m[2] + '.' + m[3].replace(/[Oo]/g, '0'))); break; } }
   for (const line of lines) {
     const n = norm(line);
-    if (/^(sub\s*)?totaal\b|^te betalen\b/.test(n)) break; // daarna: betalen en btw
+    if (STOP.test(n)) break; // daarna: betalen en btw
     if (/\bkg\b.*[x×]|eur\s*\/\s*kg|€\s*\/\s*kg|\/\s*kg\b/i.test(line)) continue; // gewogen: info, het bedrag staat op de productregel
     const q = QTYLINE.exec(line);
     if (q) {
@@ -2503,8 +2563,8 @@ function parse(text) {
     if (m[1] || m[4]) amount = -amount;
     let name = line.slice(0, m.index).trim();
     if (!/[A-Za-z]{2}/.test(name)) continue;
-    if (/omschrijving|bedrag|bonuskaart|klantenkaart|kassa|filiaal|btw|pin(nen)?$/i.test(name)) continue;
-    if (/statiegeld|emballage|leeggoed/i.test(name)) { deposit = r2(deposit + amount); continue; }
+    if (/omschrijving|bedrag|bonuskaart|klantenkaart|kassa|filiaal|btw|pin(nen)?$|mwst|steuer|ec-cash|girocard|kartenzahlung/i.test(name)) continue;
+    if (/statiegeld|emballage|leeggoed|pfand|leergut/i.test(name)) { deposit = r2(deposit + amount); continue; }
     if (amount < 0) { const prev = items[items.length - 1]; if (prev) prev.disc = r2(prev.disc + -amount); continue; } // bonus/korting
     let qty = 1, unit = null;
     const pre = /^(\d{1,2})\s*[xX×]\s+/.exec(name);
@@ -2568,10 +2628,19 @@ function canonical(brand, name) {
   return null;
 }
 const keyOfShop = (name) => canonical(name, '') || norm(name);
-// Overpass-vraag voor een heel land (alleen voor de wekelijkse taak).
-function overpassQuery(iso) {
-  const rx = [...KEYS, ...Object.keys(ALIAS)].map((k) => k.replace(/ /g, '.?')).join('|');
-  return `[out:json][timeout:900];area["ISO3166-1"="${iso}"]["admin_level"="2"]->.a;(nwr["shop"~"^(supermarket|convenience|chemist|variety_store|discount|department_store)$"]["brand"~"^(${rx})",i](area.a);nwr["shop"~"^(supermarket|convenience|chemist|variety_store|discount)$"][!"brand"]["name"~"^(${rx})",i](area.a););out center tags;`;
+// Overpass-vraag voor een vak [zuid, west, noord, oost] (alleen voor de wekelijkse taak; een heel land in één keer is te zwaar).
+function overpassQuery(bbox) {
+  const rx = [...KEYS, ...Object.keys(ALIAS)].map((k) => k.replace(/ /g, '.?')).join('|'), b = bbox.join(',');
+  return `[out:json][timeout:300];(nwr["shop"~"^(supermarket|convenience|chemist|variety_store|discount|department_store)$"]["brand"~"^(${rx})",i](${b});nwr["shop"~"^(supermarket|convenience|chemist|variety_store|discount)$"][!"brand"]["name"~"^(${rx})",i](${b}););out center tags;`;
+}
+// Een gebied in rijen × kolommen vakken.
+function tiles([s, w, n, e], rows, cols) {
+  const out = [];
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+    const r = (x) => Math.round(x * 1000) / 1000;
+    out.push([r(s + ((n - s) * i) / rows), r(w + ((e - w) * j) / cols), r(s + ((n - s) * (i + 1)) / rows), r(w + ((e - w) * (j + 1)) / cols)]);
+  }
+  return out;
 }
 function collect(json, into = {}) {
   for (const e of (json && json.elements) || []) {
@@ -2639,7 +2708,7 @@ function costFor(stores, me, threshold) {
     return Math.round(cost * 100) / 100;
   };
 }
-const API = { canonical, keyOfShop, overpassQuery, collect, toCells, cellOf, cellsAround, storesFor, nearestKm, apartM, costFor, NEXT_TO, FAR_KM, STEP };
+const API = { canonical, keyOfShop, overpassQuery, tiles, collect, toCells, cellOf, cellsAround, storesFor, nearestKm, apartM, costFor, NEXT_TO, FAR_KM, STEP };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Nearby = API;
 
 })();</script>
@@ -3439,7 +3508,7 @@ async function startCam(){
   }catch(e){showErr("Geen toegang tot de camera ("+e.name+"). Geef toestemming in je browser, of gebruik 'Foto kiezen'.");return}
   const v=$("video");v.srcObject=stream;await v.play();
   v.hidden=false;$("frame").hidden=false;$("idle").hidden=true;$("startBtn").hidden=true;$("stopBtn").hidden=false;
-  scanning=true;
+  scanning=true;camControls();
   const det=await nativeDetector();
   if(det){
     const tick=async()=>{if(!scanning)return;try{const r=await det.detect(v);if(r[0])onCode(r[0].rawValue)}catch(e){}setTimeout(tick,180)};tick();
@@ -3454,8 +3523,25 @@ async function startCam(){
       setTimeout(tick,220)};tick();
   }
 }
+// Zaklamp en inzoomen: alleen als de camera het kan (Android meestal wel, de iPhone in de browser vaak niet).
+let torchOn=false;
+const camTrack=()=>{try{return stream&&stream.getVideoTracks?stream.getVideoTracks()[0]:null}catch(e){return null}};
+function camControls(){
+  const tr=camTrack();let caps={};
+  try{caps=tr&&tr.getCapabilities?tr.getCapabilities()||{}:{}}catch(e){}
+  torchOn=false;$("torchBtn").hidden=!caps.torch;$("torchBtn").textContent="Lamp aan";$("torchBtn").setAttribute("aria-pressed","false");
+  const z=caps.zoom,ok=!!(z&&z.max>z.min);$("zoomRow").hidden=!ok;
+  if(ok){let cur=z.min;try{cur=(tr.getSettings&&tr.getSettings().zoom)||z.min}catch(e){}
+    $("zoomIn").min=String(z.min);$("zoomIn").max=String(Math.min(z.max,z.min*8));$("zoomIn").step=String(z.step||0.1);$("zoomIn").value=String(cur)}
+}
+$("torchBtn").addEventListener("click",async()=>{
+  const tr=camTrack();if(!tr)return;torchOn=!torchOn;
+  try{await tr.applyConstraints({advanced:[{torch:torchOn}]})}catch(e){torchOn=!torchOn;toast("De lamp gaat op deze telefoon niet aan vanuit de browser")}
+  $("torchBtn").textContent=torchOn?"Lamp uit":"Lamp aan";$("torchBtn").setAttribute("aria-pressed",String(torchOn));
+});
+$("zoomIn").addEventListener("input",e=>{const tr=camTrack(),v=Number((e.target&&e.target.value)??$("zoomIn").value);if(tr&&v>0)tr.applyConstraints({advanced:[{zoom:v}]}).catch(()=>{})});
 function stopCam(){
-  scanning=false;stream?.getTracks().forEach(t=>t.stop());stream=null;
+  scanning=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$("torchBtn").hidden=true;$("zoomRow").hidden=true;torchOn=false;
   $("video").hidden=true;$("frame").hidden=true;$("idle").hidden=false;$("startBtn").hidden=false;$("stopBtn").hidden=true;
 }
 function onCode(code){
@@ -3961,11 +4047,15 @@ function saveHintText(d){
 // Alleen als het zeker is (zie lib/deposit.js). Eerst het product zelf (Open Food Facts), anders de naam bij de supermarkt;
 // zeggen die winkels iets anders (blik en fles), dan tonen we niets.
 const HAS_DEP=typeof Deposit!=="undefined";
-function depOf(d,rows){
+// Nederland of Duitsland (Pfand): naar de winkel. Zijn al je winkels Duits (Mijn winkels), dan Duitse regels.
+const countryOf=shop=>typeof Shops!=="undefined"&&Shops.isDe&&shop&&Shops.isDe(shop)?"de":"nl";
+const depCountry=best=>myShops.length&&typeof Shops!=="undefined"&&Shops.isDe&&myShops.every(x=>Shops.isDe(x))?"de":countryOf(best&&best.shop);
+function depOf(d,rows,country){
   if(!HAS_DEP)return null;
-  const p=d.product||{};
-  const own=p.name?Deposit.of({name:[p.brand,p.name].filter(Boolean).join(" "),qty:p.qty,cats:p.cats,pack:p.pack}):d.query?Deposit.of({name:d.query}):null;
-  if(own)return own;
+  const p=d.product||{},o={country:country||"nl"};
+  const own=p.name?Deposit.of({name:[p.brand,p.name].filter(Boolean).join(" "),qty:p.qty,cats:p.cats,pack:p.pack},o):d.query?Deposit.of({name:d.query},o):null;
+  if(own)return {...own,country:o.country};
+  if(o.country==="de")return null; // namen bij de supermarkt zijn Nederlands: zeggen niets over Duits Pfand
   const found=(rows||[]).filter(r=>r.source==="Checkjebon"&&r.matchedName).map(r=>Deposit.of({name:r.matchedName,qty:r.size||""})).filter(Boolean);
   if(!found.length)return null;
   return found.every(x=>x.kind===found[0].kind&&x.n===found[0].n)?found[0]:null;
@@ -3974,9 +4064,11 @@ const depTotal=(dep,qty=1)=>dep&&dep.total!=null?Math.round(dep.total*qty*100)/1
 function depLine(dep){
   if(!dep)return "";
   const what=dep.n?Deposit.label(dep):"";
-  return dep.n?`+ ${eur(dep.total)} statiegeld (${what})`:`+ ${eur(dep.each)} statiegeld per blikje`;
+  const word=dep.country==="de"?"Pfand (Duitsland)":"statiegeld";
+  return dep.n?`+ ${eur(dep.total)} ${word} (${what})`:`+ ${eur(dep.each)} ${word} per blikje`;
 }
-const depStore=dep=>dep?{each:dep.each,n:dep.n,total:dep.total,kind:dep.kind}:null;
+const depForName=(name,shop)=>{if(!HAS_DEP)return null;const c=countryOf(shop),d=Deposit.of({name},{country:c});return d?{...d,country:c}:null};
+const depStore=dep=>dep?{each:dep.each,n:dep.n,total:dep.total,kind:dep.kind,...(dep.country==="de"?{country:"de"}:{})}:null;
 function render(){
   const d=current.data,p=d.product||{};
   renderProd();loadDesc(d);
@@ -3987,7 +4079,7 @@ function render(){
   const list=collectPrices();
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
   const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
-  current.best=best;current.dep=depOf(d,list);
+  current.best=best;current.dep=depOf(d,list,depCountry(best));
   if(!d.pv&&!d.pvTried&&best&&pvRows(d).length&&PV_BASE){d.pvTried=true;pvFetch(d).then(pv=>{if(pv&&current&&current.data===d)render()}).catch(()=>{})}
   const verdict=verdictOf(d,best);
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
@@ -4068,6 +4160,37 @@ function drawFavs(){
   $("favs").innerHTML=favs.map(f=>{const k=keyOf(f),ch=typeof Recent!=="undefined"?Recent.change(f):null;
     return `<div class="favline"><button type="button" class="hrow" data-fopen="${esc(k)}">${thumb(f.img,"")}<span><strong>${esc(f.name)}</strong><span class="sub">${priceSub(f)||"prijs nog onbekend"}${ch?` <span class="diff ${ch<0?"down":"up"}">${ch<0?"▼":"▲"} ${eur(Math.abs(ch))} sinds toevoegen</span>`:""}</span></span></button><button type="button" class="favadd" data-fadd="${esc(k)}" aria-label="Op lijstje ${esc(f.shop||listShop||"")}">${PLUSSVG} Lijstje</button></div>`}).join("");
 }
+/* ---------- Vaste boodschappen vanzelf op je lijstje ---------- */
+// Op de gekozen dag (elke week of om de week) gaan je vaste boodschappen op het lijstje van hun winkel; wat er al op staat blijft.
+const favCfg=()=>store.get("favAuto",{every:0,day:6});
+function drawFavAuto(){
+  const c=favCfg();$("favEvery").value=String(c.every);$("favDay").value=String(c.day);
+  const nx=typeof Recent!=="undefined"?Recent.nextOcc(Date.now(),c,store.get("favAutoLast",null)):null;
+  $("favAutoInfo").textContent=!c.every?"Je vaste boodschappen (ster op de productkaart) gaan dan vanzelf op het lijstje van hun winkel.":!favs.length?"Je hebt nog geen vaste boodschappen: tik op de ster bij een product.":`Volgende keer: ${new Date(nx).toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"})} (${favs.length} vaste ${favs.length===1?"boodschap":"boodschappen"}).`;
+}
+function favAutoRun(){
+  const c=favCfg();if(!c.every||!favs.length||typeof Recent==="undefined")return;
+  const occ=Recent.favDue(Date.now(),c,store.get("favAutoLast",null));if(occ==null)return;
+  let n=0;
+  for(const f of favs){
+    const shop=f.shop||listShop||BASESHOPS[0],arr=lists[shop]||[];
+    const ex=arr.find(x=>(f.code&&x.ean===f.code)||(!f.code&&String(x.name).toLowerCase()===String(f.name).toLowerCase()));
+    if(ex&&!ex.done)continue;
+    if(ex){ex.done=false;n++;continue}
+    addSimple(shop,{ean:f.code||"",name:f.name,price:f.price??null,q:f.q||"",img:f.img||""});n++;
+  }
+  store.set("favAutoLast",occ);saveLists();renderLists();drawFavAuto();
+  if(n)toast(`${n} vaste ${n===1?"boodschap":"boodschappen"} op je lijstje gezet`);
+}
+function favAutoSet(){
+  const old=favCfg(),every=Number($("favEvery").value)||0,day=Number($("favDay").value);
+  store.set("favAuto",{every,day:Number.isFinite(day)?day:6});
+  // Aanzetten of andere dag: de eerste keer op de eerstvolgende gekozen dag (niet meteen).
+  if(every&&(old.every!==every||old.day!==day)&&typeof Recent!=="undefined"){const occ=Recent.occurrence(Date.now(),day);store.set("favAutoLast",occ-(every-7)*864e5)}
+  drawFavAuto();
+}
+$("favEvery").addEventListener("change",e=>{if(e&&e.target&&e.target.value!=null)$("favEvery").value=e.target.value;favAutoSet()});
+$("favDay").addEventListener("change",e=>{if(e&&e.target&&e.target.value!=null)$("favDay").value=e.target.value;favAutoSet()});
 $("favs").addEventListener("click",e=>{
   const t=(e.target.closest&&e.target.closest("[data-fadd],[data-fopen]"))||e.target,ds=t.dataset||{},k=ds.fadd||ds.fopen;if(!k)return;
   const f=favs.find(x=>keyOf(x)===k);if(!f)return;
@@ -4085,7 +4208,7 @@ function addSimple(shop,{ean="",name,price=null,q="",img="",pm=null,mq=null}){
   const arr=lists[shop]=lists[shop]||[];
   const ex=arr.find(x=>(ean&&x.ean===ean)||(!ean&&!x.ean&&x.name.toLowerCase()===String(name).toLowerCase()));
   if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(pm)ex.pm=pm;if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;if(HAS_MATCH&&price!=null)ex.ph=Match.recordPrice(ex.ph,Date.now(),price)}
-  else{const dep=HAS_DEP?depStore(Deposit.of({name})):null;arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})})}
+  else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})})}
   saveLists();renderLists();
 }
 /* ---------- Mijn winkels ---------- */
@@ -4405,7 +4528,7 @@ async function checkUpdate(){
     if(v&&v!==window.APP_VERSION){$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
   }catch(e){}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
@@ -4867,7 +4990,7 @@ function addToList(row){
   const ex=arr.find(x=>(current.code&&x.ean===current.code)||(!x.ean&&x.name.toLowerCase()===name.toLowerCase()));
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
   const q=!current.code&&d.query?d.query:"",mq=current.code&&p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null;
-  const al=alOf(p),img=p.img||d.photo||"",ac=HAS_AISLES?Aisles.byCats(p.cats):null,dep=depStore(current.dep);
+  const al=alOf(p),img=p.img||d.photo||"",ac=HAS_AISLES?Aisles.byCats(p.cats):null,dep=depStore(current.dep&&current.dep.country===countryOf(shop)?current.dep:depOf(d,collectPrices(),countryOf(shop)));
   if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;if(price!=null)ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;delete ex.chg;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(ac)ex.ac=ac;if(dep)ex.dep=dep;if(HAS_MATCH)ex.ph=Match.recordPrice(ex.ph,Date.now(),ex.price)}
   else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(ac?{ac}:{}),...(dep?{dep}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
   listShop=shop;store.set("listShop",listShop);saveLists();renderLists();
@@ -4936,7 +5059,7 @@ function planHTML(plan){
   for(const o of alts.filter(o=>o.n>rec.n)){
     const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n,need=Math.round((o.need-rec.need)*100)/100,nt=nextTo(o);
     const why=near&&Math.abs(need-thr*extra)>0.005?(nt?` (${nt})`:` (een winkel ligt verder dan ${Nearby.FAR_KM} km)`):extra>1?` (${eur(thr)} per extra winkel)`:"";
-    h+=`<div class="planalt"><div>${o.n} winkels (${esc(shopsKm(o))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, dus volgens je drempel de moeite niet waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
+    h+=`<div class="planalt"><div>${o.n} winkels (${esc(shopsKm(o))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, niet de moeite waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
   }
   if(alts.length===0&&rec.n===1)h+=`<p class="mut" style="margin:6px 0 0">Meer winkels is niet goedkoper.</p>`;
   h+=`<p class="mut planmin">Extra winkel de moeite waard vanaf <select data-act="splitmin" aria-label="Drempel voor een extra winkel">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===thr?" selected":""}>${eur(v)}</option>`).join("")}</select>${plan.mine==="used"?" · Alleen jouw winkels (Mijn winkels).":plan.mine==="none"?" · Geen prijzen van jouw winkels: alle winkels vergeleken.":""}</p>`;
@@ -4958,6 +5081,8 @@ function renderBasket(){
   h+=r.rows.slice(0,4).map(rowH).join("")+(r.rows.length>4?`<details class="morerows"><summary>Nog ${r.rows.slice(4,10).length} ${r.rows.slice(4,10).length===1?"winkel":"winkels"}</summary>${r.rows.slice(4,10).map(rowH).join("")}</details>`:"");
   const plan=typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,planOpts()):null,pairH=plan?planHTML(plan):"";
   const last=plan&&plan.options.length?plan.options[plan.options.length-1]:null;
+  // Met een advies erboven staat de vergelijking per winkel ingeklapt (rustiger); zonder advies open.
+  if(pairH)h=`<details class="morerows pershop"><summary>Prijs per winkel (${r.rows.length})</summary>${h}</details>`;
   h+=undoLine;
   if(r.mix.shops.length>1&&!(last&&(r.mix.shops.length<=last.n||r.mix.total>=last.total-0.005)))h+=`<div class="sav">Elk product bij de goedkoopste winkel: <strong>${eur(r.mix.total)}</strong> (${r.mix.shops.length} winkels)${r.saving>=0.01?`, dat scheelt ${eur(r.saving)} met de beste enkele winkel`:""}.</div><details><summary>Wat koop je waar</summary>${r.mix.picks.map(x=>`<div class="br"><div>${x.qty>1?x.qty+"x ":""}${esc(x.name)}</div><div class="p">${esc(x.shop)} · ${eur(x.price)}</div></div>`).join("")}</details>`;
   const upds=bi.filter(x=>x.pm&&Object.keys(x.pm).length&&x.upd).map(x=>x.upd);
@@ -5001,11 +5126,16 @@ $("basket").addEventListener("change",e=>{const d=e.target.dataset||{};if(d.act=
 $("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="nearby"){loadNearby();return}if(a==="nearbyOff"){try{localStorage.removeItem("nearby")}catch(err){}renderBasket();return}if(a==="split")applySplit(d.n);else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
 /* ---------- Bespaarteller ---------- */
 let spendLog=store.get("spent",[]),spendArm=false;
+const budget=()=>{const v=Number(store.get("budget",0));return v>0?v:0};
 function drawSpend(){
   if(typeof Spend==="undefined")return;
+  const bud=budget(),wk=Spend.totals(spendLog,Date.now()).week,left=Math.round((bud-wk.spent)*100)/100;
+  $("spendBudget").innerHTML=bud?`<div class="sbud${left<0?" over":""}"><div class="bar"><span style="width:${Math.min(100,Math.round(wk.spent/bud*100))}%"></span></div>${left>=0?`Weekbudget ${eur(bud)}: nog ${eur(left)}`:`${eur(-left)} over je weekbudget van ${eur(bud)}`}</div>`:"";
   const t=Spend.totals(spendLog,Date.now()),f=x=>`<div class="sbig">${eur(x.spent)} <span>uitgegeven</span></div><div class="ssave">${eur(x.saved)} bespaard</div><div class="mut">${x.n} product${x.n===1?"":"en"}${x.unknown?` · ${x.unknown} zonder prijs`:""}</div>`;
-  $("spendBox").hidden=!t.month.n;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
+  $("spendBox").hidden=!t.month.n&&!bud;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
 }
+$("budgetIn").value=budget()?String(budget()).replace(".",","):"";
+$("budgetIn").addEventListener("change",e=>{const raw=String((e.target&&e.target.value)??$("budgetIn").value).trim(),v=raw?parseEur(raw):0;if(raw&&v==null){toast("Vul een bedrag in, bijvoorbeeld 80");return}store.set("budget",v||0);renderLists();if(v)toast(`Weekbudget: ${eur(v)}`)});
 $("spendClear").addEventListener("click",()=>{if(!spendArm){spendArm=true;$("spendClear").textContent="Zeker? Tik nog een keer";return}spendArm=false;$("spendClear").textContent="Teller op nul zetten";spendLog=[];store.set("spent",spendLog);drawSpend()});
 /* ---------- Recept naar lijstje ---------- */
 // Alleen de supermarktdata op de telefoon wordt doorzocht (geen recepten-sites: plakken is genoeg en er gaat niets naar buiten).
@@ -5071,7 +5201,7 @@ async function shrink(file){
   }catch(e){return file}
 }
 function rcShops(sel){
-  const all=[...new Set([sel,...BASESHOPS,...customShops,...Object.keys(lists)].filter(Boolean))];
+  const all=[...new Set([sel,...BASESHOPS,...DE_NAMES,...customShops,...Object.keys(lists)].filter(Boolean))];
   return all.map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("");
 }
 function drawRc(){
@@ -5095,7 +5225,9 @@ $("rcFile").addEventListener("change",async e=>{
   let text="";
   try{
     const T=await loadTess(),img=await shrink(f);
-    const w=await T.createWorker("nld",1,{logger:m=>{if(m&&m.status==="recognizing text")$("rcStatus").textContent=`Bon lezen… ${Math.round((m.progress||0)*100)}%`}});
+    // Duitse winkels in gebruik: ook Duits lezen (bonnen van REWE, Aldi, Lidl in Duitsland).
+    const lang=typeof Shops!=="undefined"&&Shops.isDe&&[...myShops,...Object.keys(lists)].some(x=>Shops.isDe(x))?"deu+nld":"nld";
+    const w=await T.createWorker(lang,1,{logger:m=>{if(m&&m.status==="recognizing text")$("rcStatus").textContent=`Bon lezen… ${Math.round((m.progress||0)*100)}%`}});
     try{text=(await w.recognize(img)).data.text||""}finally{try{await w.terminate()}catch(e){}}
   }catch(err){$("rcStatus").textContent=`Lezen lukte niet (${err.message}). Controleer je verbinding en probeer het opnieuw.`;return}
   finally{try{$("rcFile").value=""}catch(e){}}
@@ -5131,7 +5263,7 @@ $("rcSave").addEventListener("click",()=>{
 /* ---------- Lijstje op afdeling ---------- */
 const HAS_AISLES=typeof Aisles!=="undefined";
 let listGroup=store.get("listGroup",false),aisleFix=store.get("aisleFix",{});
-const liHtml=x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div>${dealLine(x)}<div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} statiegeld`:`${eur(x.dep.each)} statiegeld per blikje`}</span>`:""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
+const liHtml=x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div>${dealLine(x)}<div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
 // Keuzelijst: op de iPhone opent die het draaiwiel, één tik om een product naar een andere afdeling te zetten.
 function aislePick(x){
   const cur=Aisles.of(x,aisleFix);
@@ -5166,8 +5298,14 @@ function renderLists(){
   const todo=arr.filter(x=>!x.done),unknown=todo.filter(x=>x.price==null).length;
   $("listTotal").innerHTML=arr.length?`<span>Nog te kopen</span><span>${eur(lineSum(arr))}</span>`:"";
   const depSum=Math.round(todo.reduce((t,x)=>t+(depTotal(x.dep,x.qty)||0),0)*100)/100,depOpen=todo.filter(x=>x.dep&&x.dep.total==null).length;
-  const depNote=depSum||depOpen?`Bij de kassa komt er ${depSum?`${eur(depSum)} statiegeld`:"statiegeld"} bij${depOpen?`${depSum?", plus":":"} € 0,15 per blikje bij ${depOpen} product${depOpen>1?"en":""}`:""}; dat krijg je terug als je ze inlevert.`:"";
-  $("listNote").textContent=[unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
+  const depWord=countryOf(listShop)==="de"?"Pfand":"statiegeld";
+  const depNote=depSum||depOpen?`Bij de kassa komt er ${depSum?`${eur(depSum)} ${depWord}`:depWord} bij${depOpen?`${depSum?", plus":":"} € 0,15 per blikje bij ${depOpen} product${depOpen>1?"en":""}`:""}; dat krijg je terug als je ze inlevert.`:"";
+  let budNote="";
+  if(budget()&&typeof Spend!=="undefined"&&todo.length){
+    const left=Math.round((budget()-Spend.totals(spendLog,Date.now()).week.spent)*100)/100,sum=Math.round(lineSum(arr)*100)/100;
+    budNote=sum>left?`Dit lijstje (${eur(sum)}) is ${eur(Math.round((sum-left)*100)/100)} meer dan je nog over hebt van je weekbudget (${eur(Math.max(0,left))}).`:`Past in je weekbudget: nog ${eur(left)}, na dit lijstje ${eur(Math.round((left-sum)*100)/100)}.`;
+  }
+  $("listNote").textContent=[budNote,unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
   const n=countAll();$("listCount").textContent=n?String(n):"";
   renderBasket();renderRefresh();
 }
@@ -5377,7 +5515,7 @@ $("importBar").addEventListener("click",e=>{
   incoming=null;$("importBar").hidden=true;$("importBar").innerHTML="";clearHash();
 });
 checkIncoming();window.addEventListener?.("hashchange",checkIncoming);
-liveTick();
+liveTick();drawFavAuto();favAutoRun();
 // Eén keer per dag vragen of de eigen server samen bijhouden kan (KV-opslag gekoppeld); zo niet, dan geen knop.
 (async()=>{
   if(!HAS_SYNC)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5)return;
@@ -5400,7 +5538,7 @@ $("listAdd").addEventListener("submit",e=>{
   e.preventDefault();const name=$("liName").value.trim();if(!name)return;
   const raw=$("liPrice").value.replace(/[€\s]/g,"").replace(",","."),v=raw?parseFloat(raw):null;
   const arr=lists[listShop]=lists[listShop]||[];
-  const dep=HAS_DEP?depStore(Deposit.of({name})):null;
+  const dep=depStore(depForName(name,listShop));
   arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:"",name,price:v>0?v:null,qty:1,done:false,alt:null,pm:v>0?{[listShop]:v}:null,...(dep?{dep}:{})});
   $("liName").value="";$("liPrice").value="";saveLists();renderLists();
 });
