@@ -95,7 +95,10 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
 .asub.dep{color:var(--mut)}.depl{white-space:nowrap}
-.recbar{margin:-4px 0 8px}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.recbar{margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.rcrow .sub{display:block;color:var(--mut);font-size:14px}.rcrow input{min-height:40px;font-size:16px;text-align:right;padding:4px 8px;width:100%;box-sizing:border-box}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .recrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;color:inherit;font:inherit;min-height:0}
 .recrow .rc{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
@@ -403,7 +406,15 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <input id="liPrice" inputmode="decimal" placeholder="€ prijs" aria-label="Prijs in euro">
     <button class="pri sq" type="submit" aria-label="Toevoegen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
-  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Ingrediënten van een recept plakken</button></div>
+  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Ingrediënten van een recept plakken</button><label class="linkbtn" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden></div>
+  <div class="card" id="rcPanel" hidden>
+    <p style="margin:0 0 4px;font-weight:800;font-size:18px">Kassabon</p>
+    <p class="mut" id="rcStatus" aria-live="polite" style="margin:0 0 8px"></p>
+    <label class="mut" id="rcShopRow" hidden>Winkel <select id="rcShop" aria-label="Winkel van de bon"></select></label>
+    <div id="rcOut"></div>
+    <p id="rcSum" style="margin:10px 0 0"></p>
+    <div class="row" style="margin-top:10px"><button type="button" class="pri" id="rcSave" hidden>Opslaan</button><button type="button" id="rcCancel">Sluiten</button></div>
+  </div>
   <div class="card" id="recPanel" hidden>
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Recept naar lijstje</p>
     <p class="mut" style="margin:0 0 8px">Plak de ingrediënten, één per regel. Per ingrediënt zoeken we het product bij <span id="recShop"></span>; jij kiest wat erop komt.</p>
@@ -513,6 +524,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
+          <li>bij "Kassabon fotograferen": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;</li>
           <li>productfoto's van Open Food Facts.</li>
         </ul>
         Deze diensten zien, zoals elke website, je IP-adres. De app wordt gehost op GitHub Pages; ook GitHub ziet je IP-adres als je de app opent.</li>
@@ -2157,6 +2169,84 @@ $("recAdd").addEventListener("click",()=>{
   }
   recItems=[];$("recText").value="";$("recOut").innerHTML="";$("recAdd").hidden=true;$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false");
   toast(`${n} ${n===1?"product":"producten"} op je lijstje van ${sh}`);
+});
+/* ---------- Kassabon fotograferen ---------- */
+// De foto wordt op de telefoon gelezen (Tesseract, in de browser); daarna controleer je de regels en sla je op:
+// producten op je lijstje worden afgevinkt met de prijs van de bon, die prijs wordt jouw prijs, en alles telt mee bij uitgaven.
+const HAS_RECEIPT=typeof Receipt!=="undefined";
+const TESS="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+let rc=null;
+function loadTess(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  return new Promise((res,rej)=>{const s=document.createElement("script");s.src=TESS;s.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error("tekstherkenning niet geladen"));s.onerror=()=>rej(new Error("tekstherkenning niet bereikbaar"));document.head.appendChild(s)});
+}
+// Grote foto's eerst kleiner (sneller lezen, minder geheugen); lukt dat niet, dan de foto zelf.
+async function shrink(file){
+  try{
+    if(typeof createImageBitmap!=="function")return file;
+    const b=await createImageBitmap(file),k=Math.min(1,2200/Math.max(b.width,b.height));
+    if(k>=1)return file;
+    const c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(x=>r(x||file),"image/jpeg",0.9));
+  }catch(e){return file}
+}
+function rcShops(sel){
+  const all=[...new Set([sel,...BASESHOPS,...customShops,...Object.keys(lists)].filter(Boolean))];
+  return all.map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("");
+}
+function drawRc(){
+  if(!rc)return;
+  const shop=$("rcShop").value||rc.shop,arr=lists[shop]||[];
+  rc.match=Receipt.match(rc.items,arr);
+  $("rcOut").innerHTML=rc.items.map((x,i)=>{
+    const it=rc.match[i]?arr.find(y=>y.id===rc.match[i]):null;
+    return `<div class="rcrow"><button type="button" class="rck" data-ri="${i}" aria-pressed="${x.on}" aria-label="${x.on?"Niet opslaan":"Wel opslaan"}: ${esc(x.name)}">${x.on?"✓":""}</button><div><b>${esc(x.name)}</b><span class="sub">${x.qty>1?`${x.qty} stuks · `:""}${it?`op je lijstje: ${esc(it.name)}`:"niet op je lijstje: telt mee bij je uitgaven"}</span></div><input data-rp="${i}" inputmode="decimal" aria-label="Betaald voor ${esc(x.name)}" value="${String(x.paid.toFixed(2)).replace(".",",")}"></div>`;
+  }).join("")||`<p class="mut">Geen producten met een prijs gevonden. Maak de foto recht van boven, met de hele bon in beeld en goed licht.</p>`;
+  const sum=Math.round((rc.items.reduce((a,x)=>a+(x.on?x.paid:0),0)+rc.deposit)*100)/100;
+  $("rcSum").innerHTML=rc.total==null?`Gelezen: ${eur(sum)}${rc.deposit?` (met ${eur(rc.deposit)} statiegeld)`:""}. Geen totaal op de bon gevonden: controleer de bedragen.`
+    :Math.abs(sum-rc.total)<0.02?`Totaal op de bon ${eur(rc.total)}: klopt ✓`
+    :`<span style="color:var(--red)">Gelezen ${eur(sum)}, op de bon ${eur(rc.total)}: controleer de bedragen.</span>`;
+  $("rcSave").hidden=!rc.items.length;
+}
+$("rcFile").addEventListener("change",async e=>{
+  const f=(e.target&&e.target.files&&e.target.files[0])||($("rcFile").files||[])[0];if(!f||!HAS_RECEIPT)return;
+  rc=null;$("rcPanel").hidden=false;$("rcOut").innerHTML="";$("rcSum").innerHTML="";$("rcSave").hidden=true;$("rcShopRow").hidden=true;
+  $("rcStatus").textContent="Bon lezen… De eerste keer haalt de app eenmalig de tekstherkenning op (enkele MB).";
+  let text="";
+  try{
+    const T=await loadTess(),img=await shrink(f);
+    const w=await T.createWorker("nld",1,{logger:m=>{if(m&&m.status==="recognizing text")$("rcStatus").textContent=`Bon lezen… ${Math.round((m.progress||0)*100)}%`}});
+    try{text=(await w.recognize(img)).data.text||""}finally{try{await w.terminate()}catch(e){}}
+  }catch(err){$("rcStatus").textContent=`Lezen lukte niet (${err.message}). Controleer je verbinding en probeer het opnieuw.`;return}
+  finally{try{$("rcFile").value=""}catch(e){}}
+  const r=Receipt.parse(text);
+  rc={...r,items:r.items.map(x=>({...x,on:true})),shop:r.shop||listShop};
+  $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString("nl-NL")})`:""}. Controleer de regels en bedragen.`;
+  $("rcShop").innerHTML=rcShops(rc.shop);$("rcShop").value=rc.shop;$("rcShopRow").hidden=false;
+  drawRc();
+});
+$("rcShop").addEventListener("change",drawRc);
+$("rcOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,i=(t.dataset||{}).ri;if(!rc||i==null)return;const x=rc.items[+i];if(x){x.on=!x.on;drawRc()}});
+$("rcOut").addEventListener("change",e=>{const d=e.target.dataset||{};if(!rc||d.rp==null)return;const x=rc.items[+d.rp],v=parseEur(e.target.value);if(x&&v!=null&&v>=0){x.paid=v;drawRc()}});
+$("rcCancel").addEventListener("click",()=>{rc=null;$("rcPanel").hidden=true});
+$("rcSave").addEventListener("click",()=>{
+  if(!rc)return;
+  const shop=$("rcShop").value||rc.shop,arr=lists[shop]||[],m=Receipt.match(rc.items,arr);
+  const now=Date.now(),day=rc.date?Date.parse(rc.date+"T12:00:00"):NaN,t=Number.isFinite(day)&&day<now&&now-day<60*864e5&&new Date(day).toDateString()!==new Date(now).toDateString()?day:now;
+  const date=new Date(t).toISOString().slice(0,10);let ticked=0,extra=0;
+  rc.items.forEach((x,i)=>{
+    if(!x.on)return;
+    const unit=Math.round(x.paid/x.qty*100)/100,it=m[i]?arr.find(y=>y.id===m[i]):null;
+    if(it){
+      it.price=unit;if(!it.done)ticked++;it.done=true;it.upd=now;
+      if(HAS_MATCH)it.ph=Match.recordPrice(it.ph,now,unit);
+      const k=it.ean||it.q;
+      if(k){const mine=store.get("mine:"+k,[]),j=mine.findIndex(y=>y.shop===shop),row={id:now.toString(36)+i,shop,price:unit,date};if(j>=0)mine[j]=row;else mine.push(row);store.set("mine:"+k,mine)}
+      if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{...it,qty:x.qty},shop,t);
+    }else{extra++;if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{id:"bon"+now.toString(36)+i,name:x.name,price:unit,qty:x.qty,pm:{}},shop,t)}
+  });
+  store.set("spent",spendLog);saveLists();rc=null;$("rcPanel").hidden=true;renderLists();
+  toast(`Kassabon opgeslagen: ${ticked} afgevinkt op je lijstje${extra?`, ${extra} extra bij je uitgaven`:""}`);
 });
 /* ---------- Lijstje op afdeling ---------- */
 const HAS_AISLES=typeof Aisles!=="undefined";

@@ -72,6 +72,15 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Goedkoper huismerk: bij een A-merk per winkel het eigen merk van hetzelfde soort product en dezelfde smaak (AH, Jumbo, PLUS, SPAR, 1 de Beste, G'woon, Lidl), met besparing per liter of kilo
 - Tip "beste koop": een andere grootte of verpakking die per liter of kilo minstens 10% goedkoper is
 - Lijstje delen als tekst met een link; wie de link opent, kan het lijstje in zijn eigen app zetten (het lijstje zit in de link zelf, er is geen server)
+- Lijstje samen bijhouden (alleen met de eigen server, zie hieronder): deel een link; wat de een toevoegt, afvinkt of weghaalt, ziet de ander binnen een paar seconden. Tegelijk wijzigen gaat niet verloren (per product wint de nieuwste wijziging). Op de server staan alleen naam, aantal, afgevinkt en prijs; prijsverloop en alarmen blijven op je telefoon
+- Lijstje op afdeling (knop "Op afdeling"): groente, brood, vlees, kaas, zuivel … in de volgorde van een gewone looproute; afgevinkt gaat naar onderen. Afdeling uit de categorie van de scan of uit de naam; zelf aanpassen kan en wordt per product onthouden
+- Bespaarteller bovenaan Lijstjes: wat je afvinkt telt als gekocht; uitgegeven en bespaard deze week en maand (bespaard = verschil met het gemiddelde van de andere winkels)
+- Statiegeld: bij blikjes en plastic flessen water en frisdrank (€ 0,15 onder 1 liter en per blikje, € 0,25 voor 1 tot 3 liter; sap en zuivel niet), alleen als verpakking, soort en grootte zeker zijn; bij het goedkoopste, per product in je lijstje en opgeteld onder het totaal
+- Recept naar lijstje: plak de ingrediënten, per ingrediënt kiest de app het basisproduct bij jouw winkel (zelfde woord, zelfde afdeling, genoeg erin), jij vinkt aan wat erop moet; zout, peper en olie staan standaard uit
+- Kassabon fotograferen: de tekst wordt op je telefoon gelezen (Tesseract, eenmalig enkele MB downloaden); jij controleert de regels en bedragen; daarna worden producten op je lijstje afgevinkt met de prijs van de bon, die prijs wordt jouw prijs en alles telt mee in de bespaarteller
+- Aanbiedingen voor jouw boodschappen: vaste boodschappen en lijstjes naast de folders van deze week
+- Werkt zonder bereik: bewaarde supermarktprijzen (ook als ze ouder zijn, met de datum erbij), eerder gescande producten en de scanner zelf
+- Sneller de eerste keer: de supermarktprijzen worden al opgehaald zodra je de camera opent of gaat zoeken
 - Melding "Er is een nieuwe versie" als een open tabblad na een tijdje terugkomt
 - Prijzen verversen (knop en automatisch), prijsgeschiedenis en prijsalarm met richtprijs
 - Prijsverloop per product op aanvraag, en "Prijzen van een maand geleden" uit de bewaarde dagelijkse versies van Checkjebon op GitHub (eenmalig ~2 MB)
@@ -146,7 +155,12 @@ Instellen:
 3. Voor eBay: maak een gratis account op developer.ebay.com, maak bij *Application Keys* een **Production**-keyset en zet
    `EBAY_CLIENT_ID` (App ID) en `EBAY_CLIENT_SECRET` (Cert ID) als Secret. Voor een vergoeding: meld je aan bij eBay Partner Network
    en zet je campagne-ID in `EBAY_CAMPAIGN_ID`; de resultaten krijgen dan partnerlinks.
-4. Bouw de app met het adres van de Worker: `BOL_BASE=https://<naam>.<account>.workers.dev/ python3 build-static.py`.
+4. Lijstje samen bijhouden (optioneel): maak bij Cloudflare onder *Storage & Databases → KV* een opslag (bijvoorbeeld `prijsscanner-lijstjes`)
+   en koppel die bij de Worker onder *Settings → Bindings → KV namespace* met de naam `LISTS`. `/status` meldt dan `"lists": true`.
+   Wie de link heeft, kan het lijstje zien en wijzigen (er zijn geen accounts); een lijstje verdwijnt 90 dagen na de laatste wijziging.
+   Gratis KV: 1000 wijzigingen per dag voor je hele account, ruim genoeg voor een paar huishoudens. Plak na een update van
+   `worker/bol-worker.mjs` de nieuwe inhoud opnieuw in de Worker.
+5. Bouw de app met het adres van de Worker: `BOL_BASE=https://<naam>.<account>.workers.dev/ python3 build-static.py`.
    Zonder `BOL_BASE` doet de app geen verzoeken naar de server (dan geen bol en geen UPCitemdb; MusicBrainz alleen rechtstreeks).
 
 ## Duitsland: winkels en tankprijzen

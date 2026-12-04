@@ -29,3 +29,13 @@ test('totalen: deze week (vanaf maandag) en deze maand; zonder prijs apart getel
   assert.deepStrictEqual(S.totals(l, T(10)), { week: { spent: 4.98, saved: 1.78, n: 2, unknown: 1 }, month: { spent: 9.98, saved: 2.78, n: 3, unknown: 1 } });
   assert.deepStrictEqual(S.totals([], T(10)).week, { spent: 0, saved: 0, n: 0, unknown: 0 });
 });
+
+test('kassabon: een eerder afgevinkt product krijgt de prijs van de bon (niet dubbel geteld)', () => {
+  const Sx = require('../lib/spend.js');
+  let log = Sx.record([], { id: 'a', name: 'Melk', price: 1.19, qty: 1 }, 'AH', 1000);
+  log = Sx.replace(log, { id: 'a', name: 'Melk', price: 1.05, qty: 1 }, 'AH', 5e9);
+  assert.equal(log.length, 1);
+  assert.deepEqual([log[0].price, log[0].t], [1.05, 1000], 'zelfde moment als het afvinken, prijs van de bon');
+  log = Sx.replace(log, { id: 'r1', name: 'Brood', price: 2.19, qty: 1 }, 'AH', 6e9);
+  assert.equal(log.length, 2, 'nieuw product van de bon');
+});
