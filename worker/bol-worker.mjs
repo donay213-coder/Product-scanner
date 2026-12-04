@@ -16,6 +16,7 @@
 //   EBAY_CAMPAIGN_ID   campagne-ID uit eBay Partner Network (voor de vergoeding)          (Text, optioneel)
 //   EBAY_MARKETS       welke eBay-landen (standaard EBAY_NL,EBAY_DE,EBAY_BE; alleen euro-landen)  (Text, optioneel)
 //   ALLOWED_ORIGINS    websites die deze server mogen gebruiken (standaard https://donay213-coder.github.io)
+//   LISTS              KV-opslag (Storage & Databases → KV) gekoppeld onder de naam LISTS: lijstje samen bijhouden (optioneel)
 //
 // Adressen:
 //   /ean/<barcode>   product + prijs bij bol
@@ -24,6 +25,7 @@
 //   /mb/<barcode>    MusicBrainz-uitgaven met deze barcode (antwoord van MusicBrainz ongewijzigd)
 //   /upc/<barcode>   UPCitemdb (antwoord ongewijzigd; gratis 100 per dag, daarom lang bewaard)
 //   /ebay?q=<tekst>  eBay-aanbiedingen (Kopen-direct) in euro: prijs, verzendkosten, nieuw of gebruikt
+//   /lijst           POST: nieuw gedeeld lijstje; /lijst/<id> GET ophalen, PUT bijwerken (met versie). Alleen met LISTS.
 
 const API = 'https://api.bol.com/marketing/catalog/v1';
 const TOKEN_URL = 'https://login.bol.com/token?grant_type=client_credentials';
@@ -36,7 +38,7 @@ const hasBol = (env) => !!(env.BOL_CLIENT_ID && env.BOL_CLIENT_SECRET);
 let token = null, tokenUntil = 0;
 
 const origins = (env) => String(env.ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
-const cors = (origin) => ({ 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '86400', vary: 'Origin' });
+const cors = (origin) => ({ 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'Origin' });
 function json(body, status, origin, extra = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -215,13 +217,63 @@ async function withCache(ctx, key, origin, build) {
   return res;
 }
 
+// ---------- Lijstje samen bijhouden (KV) ----------
+// Wie de link heeft (een willekeurige id van 128 bits), kan het lijstje zien en wijzigen. Geen accounts, geen namen.
+// Alleen de velden die de app nodig heeft worden bewaard; 90 dagen na de laatste wijziging verdwijnt het lijstje vanzelf.
+// KV is niet overal meteen gelijk (tot een minuut tussen verre locaties); de app voegt per product samen, dus er raakt niets kwijt.
+const LIST_TTL = 90 * DAY, MAX_ITEMS = 300, MAX_BODY = 96 * 1024;
+const listId = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
+function cleanList(b) {
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, MAX_ITEMS).filter((x) => x && typeof x === 'object' && x.id).map((x) => {
+    const o = { id: cut(x.id, 40), name: cut(x.name, 120), qty: Math.max(1, Math.min(999, Math.round(Number(x.qty) || 1))), done: !!x.done, su: Number(x.su) || 0 };
+    if (x.ean) o.ean = cut(x.ean, 14);
+    if (x.q) o.q = cut(x.q, 160);
+    if (typeof x.price === 'number' && x.price > 0 && x.price < 10000) o.price = Math.round(x.price * 100) / 100;
+    if (typeof x.img === 'string' && /^https:\/\//.test(x.img) && x.img.length <= 300) o.img = x.img;
+    return o;
+  });
+  const tomb = {};
+  for (const [k, v] of Object.entries(b.tomb && typeof b.tomb === 'object' ? b.tomb : {}).slice(0, 1000)) if (Number(v)) tomb[cut(k, 40)] = Number(v);
+  return { shop: cut(b.shop, 60), items, tomb };
+}
+async function listRoute(request, env, u, origin) {
+  const nostore = { 'cache-control': 'no-store' };
+  if (!env.LISTS) return json({ error: 'samen bijhouden staat niet aan op deze server', disabled: true }, 503, origin, nostore);
+  const m = /^\/lijst(?:\/([^/]+))?$/.exec(u.pathname), id = m && m[1];
+  if (!m || (id != null && !/^[A-Za-z0-9_-]{22}$/.test(id))) return json({ error: 'ongeldig adres' }, 400, origin, nostore);
+  const method = request.method;
+  if (!((id == null && method === 'POST') || (id != null && (method === 'GET' || method === 'PUT')))) return json({ error: 'niet toegestaan' }, 405, origin, nostore);
+  if (method === 'GET') {
+    const cur = await env.LISTS.get('l:' + id, 'json');
+    return cur ? json(cur, 200, origin, nostore) : json({ error: 'lijstje niet gevonden (of verlopen)' }, 404, origin, nostore);
+  }
+  const text = await request.text();
+  if (text.length > MAX_BODY) return json({ error: 'te groot' }, 413, origin, nostore);
+  let b; try { b = JSON.parse(text); } catch (e) { b = null; }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ error: 'ongeldige inhoud' }, 400, origin, nostore);
+  const clean = cleanList(b);
+  if (method === 'POST') {
+    const nid = listId(), doc = { v: 1, t: Date.now(), ...clean };
+    await env.LISTS.put('l:' + nid, JSON.stringify(doc), { expirationTtl: LIST_TTL });
+    return json({ id: nid, v: 1 }, 200, origin, nostore);
+  }
+  const cur = await env.LISTS.get('l:' + id, 'json');
+  if (!cur) return json({ error: 'lijstje niet gevonden (of verlopen)' }, 404, origin, nostore);
+  if (Number(b.base) !== cur.v) return json(cur, 409, origin, nostore); // iemand anders was eerder: app voegt samen en probeert opnieuw
+  const doc = { v: cur.v + 1, t: Date.now(), ...clean };
+  await env.LISTS.put('l:' + id, JSON.stringify(doc), { expirationTtl: LIST_TTL });
+  return json({ v: doc.v }, 200, origin, nostore);
+}
+
 export default {
   async fetch(request, env = {}, ctx = { waitUntil() {} }) {
     const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
     if (!origin || !origins(env).includes(origin)) return json({ error: 'niet toegestaan' }, 403, null);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
-    if (request.method !== 'GET') return json({ error: 'alleen GET' }, 405, origin);
     const u = new URL(request.url);
+    if (u.pathname === '/lijst' || u.pathname.startsWith('/lijst/')) return await listRoute(request, env, u, origin);
+    if (request.method !== 'GET') return json({ error: 'alleen GET' }, 405, origin);
     try {
       let m;
       if (u.pathname === '/status') {
@@ -231,6 +283,7 @@ export default {
         out.ebay = false;
         if (hasEbay(env)) { try { await getEbayToken(env); out.ebay = true; } catch (e) { out.ebayError = e.message; } }
         out.tank = hasTank(env); // zonder opvraging: de bron staat maar 1 verzoek per minuut toe
+        out.lists = !!env.LISTS;
         return json(out, 200, origin, { 'cache-control': 'no-store' });
       }
       if (u.pathname === '/tank') {

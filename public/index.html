@@ -99,6 +99,7 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .recrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;color:inherit;font:inherit;min-height:0}
 .recrow .rc{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.live .lt1{margin:0 0 4px;font-weight:800;font-size:18px}.live .mut{margin:0 0 10px}
 .lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
 .amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
@@ -417,6 +418,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   </div>
   <div class="card"><div class="lhead" id="listHead" hidden><button type="button" class="ghost tog" id="listGroupBtn" aria-pressed="false">Op afdeling</button></div><div id="listItems"></div><div class="tot" id="listTotal"></div><p class="mut" id="listNote"></p></div>
 
+  <div class="card live" id="liveCard" hidden style="margin-top:12px" aria-live="polite"></div>
   <div class="card" id="basketCard" hidden style="margin-top:12px">
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Waar is je lijstje het goedkoopst?</p>
     <label class="mut" style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="basketAll" style="width:22px;min-height:22px"> Alle lijstjes samen vergelijken</label>
@@ -1592,7 +1594,7 @@ async function checkUpdate(){
     if(v&&v!==window.APP_VERSION){$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
   }catch(e){}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick()}});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
@@ -1999,7 +2001,7 @@ let lists=store.get("lists",{}),listShop=store.get("listShop",""),alarmEdit=null
 const HAS_MATCH=typeof Match!=="undefined";
 const parseEur=t=>{const v=parseFloat(String(t||"").replace(/[€\s]/g,"").replace(",","."));return v>0?Math.round(v*100)/100:null};
 const alarmText=a=>`🔔 Richtprijs gehaald: ${a.name} ${eur(a.price)} bij ${a.shop}`;
-const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800)};
+const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800);if(typeof livePushSoon==="function")livePushSoon()};
 /* ---------- Aanbiedingen voor jouw boodschappen (folders van deze week) ---------- */
 let dealsFor=[],dealT=0;
 const listKey=x=>x.ean?"c:"+x.ean:"n:"+String(x.name||"").toLowerCase();
@@ -2178,7 +2180,7 @@ $("listItems").addEventListener("change",e=>{
   it.ai=k;aisleFix[Aisles.fixKey(it.name)]=k;store.set("aisleFix",aisleFix);saveLists();renderLists();toast(`${it.name}: ${Aisles.label(k)}`);
 });
 function renderLists(){
-  drawSpend();
+  drawSpend();if(typeof drawLive==="function")drawLive();
   const cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
   if(!listShop)listShop=[...BASESHOPS,...TANK,...customShops,...Object.keys(lists)].find(n=>(lists[n]||[]).length)||BASESHOPS[0];
   $("listShop").innerHTML=shopOptions(cnt,Object.keys(lists)||[]);
@@ -2269,11 +2271,119 @@ $("tabScan").addEventListener("click",()=>showTab("scan"));
 $("tabZoek").addEventListener("click",()=>{showTab("zoek");prefetchCjb(true)});
 $("tabList").addEventListener("click",()=>showTab("list"));
 $("tabMore").addEventListener("click",()=>showTab("more"));
+/* ---------- Lijstje samen bijhouden (eigen server) ---------- */
+// Werkt alleen met een eigen server (BOL_BASE) waarop KV-opslag LISTS staat. Op de server staan alleen namen, aantallen,
+// afgevinkt en een prijs; wie de link heeft kan meekijken en wijzigen. Elke 8 seconden kijken we of er iets veranderd is
+// (alleen als de app open is en Lijstjes zichtbaar; anders elke 30 seconden), en wat jij wijzigt gaat na ruim een seconde mee.
+const HAS_SYNC=typeof Sync!=="undefined"&&!!BOL_BASE;
+let live=store.get("live",{}),incomingLive=null,livePT=0,liveLoop=0,liveBusy=false,liveAgain=false;
+const saveLive=()=>store.set("live",live);
+const unref=t=>{try{t&&t.unref&&t.unref()}catch(e){}return t};
+async function liveReq(method,path,body){
+  const r=await withTimeout(fetch(BOL_BASE+path,body?{method,headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{method}),10000);
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,j};
+}
+const liveLink=id=>`${location.origin||""}${location.pathname||"/"}#samen=${id}`;
+async function liveShare(shop){
+  const st=live[shop];if(!st)return;
+  const link=liveLink(st.id),text=`Houd samen met mij het boodschappenlijstje van ${shop} bij: ${link}`;
+  try{if(navigator.share){await navigator.share({title:`Boodschappen ${shop}`,text});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(link);toast("Link gekopieerd: stuur hem naar wie meedoet")}catch(e){toast("Kopiëren lukt niet op dit apparaat")}
+}
+function drawLive(){
+  if(!HAS_SYNC){$("liveCard").hidden=true;return}
+  const st=live[listShop],arr=lists[listShop]||[],srv=store.get("liveSrv",null);
+  $("liveCard").hidden=!st&&(!arr.length||(srv&&srv.ok===false));
+  if(!st){$("liveCard").innerHTML=`<p class="lt1">Samen bijhouden</p><p class="mut">Deel dit lijstje met een link. Wat jij of de ander toevoegt of afvinkt, zie je allebei binnen een paar seconden. Iedereen met de link kan het lijstje zien en wijzigen.</p><button type="button" data-act="liveStart">Samen bijhouden</button>`;return}
+  const tm=st.at?new Date(st.at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):"";
+  const when=st.err==="gone"?"Het gedeelde lijstje bestaat niet meer op de server (90 dagen niet gebruikt?). Stop en start opnieuw.":st.err?"Even geen verbinding met je server; wordt bijgewerkt zodra het weer kan.":tm?`Bijgewerkt om ${tm}.`:"";
+  $("liveCard").innerHTML=`<p class="lt1">Samen bijgehouden</p><p class="mut">${when}</p><div class="row"><button type="button" data-act="liveLink">Link delen</button><button type="button" data-act="liveStop">Stoppen op deze telefoon</button></div>`;
+}
+// Wat er op de telefoon veranderd is naar de server; bij een botsing samenvoegen en opnieuw (zie lib/sync.js).
+async function livePush(shop){
+  const st=live[shop];if(!st||st.err==="gone")return;
+  let mine=Sync.mark(st.base,lists[shop]||[],Date.now());
+  if(Sync.same(mine,st.base))return;
+  for(let i=0;i<4;i++){
+    const r=await liveReq("PUT","lijst/"+st.id,{base:st.v,shop,items:mine.items,tomb:mine.tomb});
+    if(r.status===200&&r.j){st.v=r.j.v;st.base=mine;st.at=Date.now();st.err="";saveLive();return}
+    if(r.status===404){st.err="gone";saveLive();return}
+    if(r.status!==409||!r.j)throw new Error(String(r.status));
+    liveTake(shop,r.j);mine=Sync.mark(st.base,lists[shop]||[],Date.now());
+    if(Sync.same(mine,st.base)){st.at=Date.now();saveLive();return}
+  }
+}
+// Stand van de server verwerken: samenvoegen met wat hier (nog) anders is.
+function liveTake(shop,doc){
+  const st=live[shop],server={items:doc.items||[],tomb:doc.tomb||{}};
+  const mine=Sync.mark(st.base,lists[shop]||[],Date.now());
+  lists[shop]=Sync.apply(lists[shop]||[],Sync.merge(mine,server,Date.now()));
+  st.v=doc.v;st.base=server;st.at=Date.now();st.err="";
+  store.set("lists",lists);saveLive();
+}
+async function livePull(shop){
+  const st=live[shop];if(!st)return;
+  const r=await liveReq("GET","lijst/"+st.id);
+  if(r.status===404){st.err="gone";saveLive();return}
+  if(r.status!==200||!r.j)throw new Error(String(r.status));
+  if(r.j.v===st.v){st.at=Date.now();st.err="";saveLive();return}
+  liveTake(shop,r.j);
+}
+async function liveSync(pull){
+  if(liveBusy){liveAgain=true;return}
+  liveBusy=true;
+  try{
+    for(const shop of Object.keys(live)){
+      try{await livePush(shop);if(pull)await livePull(shop);await livePush(shop)}catch(e){live[shop].err="net";saveLive()}
+    }
+  }finally{liveBusy=false;renderLists()}
+  if(liveAgain){liveAgain=false;liveSync(false)}
+}
+function livePushSoon(){if(!HAS_SYNC||!Object.keys(live).length)return;clearTimeout(livePT);livePT=unref(setTimeout(()=>liveSync(false),1200))}
+function liveTick(){
+  if(!HAS_SYNC||!Object.keys(live).length)return;
+  clearTimeout(liveLoop);
+  if(document.visibilityState!=="hidden")liveSync(true);
+  liveLoop=unref(setTimeout(liveTick,$("listView").hidden?30000:8000));
+}
+async function liveStart(shop){
+  const mine=Sync.mark({items:[],tomb:{}},lists[shop]||[],Date.now());
+  let r;try{r=await liveReq("POST","lijst",{shop,items:mine.items,tomb:mine.tomb})}catch(e){toast("Je server is niet bereikbaar. Probeer het zo nog eens.");return}
+  if(r.status===503){toast("Samen bijhouden staat nog niet aan op je eigen server (KV-opslag LISTS, zie de uitleg).");return}
+  if(r.status!==200||!r.j||!Sync.validId(r.j.id)){toast("Dat lukte niet. Probeer het zo nog eens.");return}
+  live[shop]={id:r.j.id,v:r.j.v,base:mine,at:Date.now(),err:""};saveLive();drawLive();liveTick();
+  await liveShare(shop);
+}
+async function liveIncoming(id){
+  if(!HAS_SYNC||!Sync.validId(id)){clearHash();return}
+  let r;try{r=await liveReq("GET","lijst/"+id)}catch(e){toast("Het gedeelde lijstje is nu niet bereikbaar.");return}
+  if(r.status!==200||!r.j){toast(r.status===404?"Dit gedeelde lijstje bestaat niet (meer).":"Het gedeelde lijstje is nu niet bereikbaar.");clearHash();return}
+  incomingLive={id,doc:r.j};
+  const shop=r.j.shop||"Gedeeld lijstje",n=(r.j.items||[]).length;
+  $("importBar").innerHTML=`<span>Gedeeld lijstje van ${esc(shop)} (${n} ${n===1?"product":"producten"}): samen bijhouden?</span><span style="display:flex;gap:6px"><button data-act="join">Doe mee</button><button data-act="skip">Negeren</button></span>`;
+  $("importBar").hidden=false;
+}
+function liveJoin(id,doc){
+  const shop=doc.shop||"Gedeeld lijstje";
+  live[shop]={id,v:0,base:{items:[],tomb:{}},at:0,err:""};
+  liveTake(shop,doc);
+  listShop=shop;store.set("listShop",listShop);renderLists();showTab("list");liveTick();
+  toast(`Je houdt nu samen het lijstje van ${shop} bij`);
+}
+$("liveCard").addEventListener("click",e=>{
+  const t=(e.target.closest&&e.target.closest("[data-act]"))||e.target,a=(t.dataset||{}).act;if(!a)return;
+  if(a==="liveStart")liveStart(listShop);
+  else if(a==="liveLink")liveShare(listShop);
+  else if(a==="liveStop"){delete live[listShop];saveLive();drawLive();toast("Deze telefoon houdt dit lijstje niet meer samen bij")}
+});
 /* ---------- Gedeeld lijstje ontvangen (via een link met #lijst=...) ---------- */
 let incoming=null;
 function clearHash(){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 function checkIncoming(){
-  const h=location.hash||"";if(!h.startsWith("#lijst=")||typeof Deals==="undefined")return;
+  const h=location.hash||"";
+  if(h.startsWith("#samen=")){liveIncoming(h.slice(7));return}
+  if(!h.startsWith("#lijst=")||typeof Deals==="undefined")return;
   incoming=Deals.decodeList(h.slice(7));
   if(!incoming){clearHash();return}
   const n=incoming.items.length;
@@ -2281,7 +2391,9 @@ function checkIncoming(){
   $("importBar").hidden=false;
 }
 $("importBar").addEventListener("click",e=>{
-  const a=e.target.dataset?.act;if(!a||!incoming)return;
+  const a=e.target.dataset?.act;
+  if(a&&incomingLive){const x=incomingLive;incomingLive=null;$("importBar").hidden=true;$("importBar").innerHTML="";clearHash();if(a==="join")liveJoin(x.id,x.doc);return}
+  if(!a||!incoming)return;
   if(a==="import"){
     const arr=lists[incoming.shop]=lists[incoming.shop]||[],k=x=>x.ean||x.name.toLowerCase();
     for(const it of incoming.items){
@@ -2295,6 +2407,12 @@ $("importBar").addEventListener("click",e=>{
   incoming=null;$("importBar").hidden=true;$("importBar").innerHTML="";clearHash();
 });
 checkIncoming();window.addEventListener?.("hashchange",checkIncoming);
+liveTick();
+// Eén keer per dag vragen of de eigen server samen bijhouden kan (KV-opslag gekoppeld); zo niet, dan geen knop.
+(async()=>{
+  if(!HAS_SYNC)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5)return;
+  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,at:Date.now()});drawLive()}}catch(e){}
+})();
 $("basketAll").checked=!!store.get("basketAll",false);
 $("basketAll").addEventListener("change",()=>{store.set("basketAll",$("basketAll").checked);renderBasket()});
 $("shopAdd").addEventListener("submit",e=>{
