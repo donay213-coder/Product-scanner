@@ -24,7 +24,8 @@ test('ketens herkennen op merk of naam; AH to go en onbekende winkels tellen nie
   assert.equal(N.canonical('', 'Buurtsuper'), null);
   assert.equal(N.keyOfShop('Lidl Duitsland'), 'lidl');
   assert.equal(N.keyOfShop('SPAR'), 'spar');
-  assert.match(N.overpassQuery('NL'), /ISO3166-1"="NL"/);
+  assert.match(N.overpassQuery([50.7, 3.3, 53.6, 7.3]), /\(50\.7,3\.3,53\.6,7\.3\)/);
+  assert.deepEqual(N.tiles([50, 3, 52, 7], 2, 2), [[50, 3, 51, 5], [50, 5, 51, 7], [51, 3, 52, 5], [51, 5, 52, 7]]);
 });
 
 test('vakken van 0,25°: wekelijks gemaakt, de app haalt alleen de vakken rond je plek', () => {

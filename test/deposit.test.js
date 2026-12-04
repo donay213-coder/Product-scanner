@@ -51,3 +51,19 @@ test('tekst voor de app', () => {
   assert.equal(D.label(D.of({ name: 'Cola 6 x 330 ml blik' })), '6 blikjes × € 0,15');
   assert.equal(D.label(D.of({ name: 'Pepsi PET 1,5 liter' })), 'grote fles');
 });
+
+test('Duitsland (Pfand): € 0,25 per wegwerpfles van plastic en per blikje, ook sap en melk; glas en karton niet', () => {
+  const de = { country: 'de' };
+  const pet = ['en:bottle', 'en:plastic'];
+  assert.deepEqual(amt(D.of({ name: 'Coca-Cola', qty: '1,5 l', cats: ['en:sodas'], pack: pet }, de)), { each: 0.25, n: 1, total: 0.25, kind: 'fles' });
+  assert.deepEqual(amt(D.of({ name: 'Coca-Cola', qty: '330 ml', cats: ['en:sodas'], pack: ['en:can'] }, de)), { each: 0.25, n: 1, total: 0.25, kind: 'blikje' });
+  assert.deepEqual(amt(D.of({ name: 'Apfelsaft', qty: '1 l', cats: ['en:beverages', 'en:juices'], pack: pet }, de)), { each: 0.25, n: 1, total: 0.25, kind: 'fles' }, 'sap ook');
+  assert.deepEqual(amt(D.of({ name: 'H-Milch', qty: '1 l', cats: ['en:dairies', 'en:milks'], pack: pet }, de)), { each: 0.25, n: 1, total: 0.25, kind: 'fles' }, 'melk in plastic fles sinds 2024 ook');
+  assert.deepEqual(amt(D.of({ name: 'Mineralwasser 6 x 1,5 l PET' }, de)), { each: 0.25, n: 6, total: 1.5, kind: 'fles' });
+  assert.deepEqual(amt(D.of({ name: 'Red Bull Dose 250 ml' }, de)), { each: 0.25, n: 1, total: 0.25, kind: 'blikje' });
+  assert.equal(D.of({ name: 'Bier 0,5 l', cats: ['en:beers'], pack: ['en:bottle', 'en:glass'] }, de), null, 'glas: statiegeld hangt af van mehrweg, niet zeker');
+  assert.equal(D.of({ name: 'Milch', qty: '1 l', cats: ['en:milks'], pack: ['en:carton', 'en:tetra-pak'] }, de), null, 'karton: geen Pfand');
+  assert.equal(D.of({ name: 'Sirup Himbeere', qty: '700 ml', pack: pet }, de), null, 'siroop is geen drank om zo te drinken');
+  assert.equal(D.of({ name: 'Mineralwasser', qty: '5 l', cats: ['en:waters'], pack: pet }, de), null, 'groter dan 3 liter niet');
+  assert.equal(D.label(D.of({ name: 'Mineralwasser 6 x 1,5 l PET' }, de)), '6 flessen × € 0,25');
+});

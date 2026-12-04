@@ -78,3 +78,40 @@ test('regels koppelen aan je lijstje (afkortingen op de bon)', () => {
   assert.deepEqual(m, ['a', 'b', 'c']);
   assert.deepEqual(R.match([{ name: 'Wc papier' }, { name: 'Melk' }], [{ id: 'x', name: 'Halfvolle melk' }, { id: 'y', name: 'Volle melk' }]), [null, 'x'], 'elk product één keer; onbekend: niets');
 });
+
+const REWE = `REWE Markt GmbH
+Hauptstr. 1, 10115 Berlin
+EUR
+JA! H-MILCH 1,5%       1,05 B
+COCA COLA 1,0L         1,49 A
+PFAND 0,25 EURO        0,25 A
+BROETCHEN              1,58 B
+2 Stk x 0,79
+LEERGUT               -0,75 A
+--------------------------------
+SUMME           EUR    3,62
+Geg. EC-Cash    EUR    3,62
+Steuer   %   Netto   Steuer   Brutto
+A= 19,0%   1,46    0,28    1,74
+04.12.2026 18:02`;
+const LIDLDE = `Lidl
+Milch 3,5%                 0,99 A
+Bananen                    1,29 A
+ 0,964 kg x 1,34 EUR/kg
+Pfand                      0,25 B
+zu zahlen                  2,53`;
+
+test('Duitse bonnen: SUMME / zu zahlen, Pfand en Leergut apart, "2 Stk x", winkelnaam zoals in de app', () => {
+  const r = R.parse(REWE);
+  assert.equal(r.shop, 'REWE');
+  assert.deepEqual(r.items.map((x) => [x.name, x.qty, x.price]), [['Ja! h-milch 1,5%', 1, 1.05], ['Coca cola 1,0l', 1, 1.49], ['Broetchen', 2, 0.79]]);
+  assert.equal(r.deposit, -0.5, 'Pfand 0,25 min Leergut 0,75');
+  assert.equal(r.total, 3.62);
+  assert.equal(r.ok, true);
+  assert.equal(r.date, '2026-12-04');
+  const l = R.parse(LIDLDE);
+  assert.equal(l.shop, 'Lidl Duitsland', 'Lidl met een Duitse bon');
+  assert.deepEqual(l.items.map((x) => x.name), ['Milch 3,5%', 'Bananen']);
+  assert.equal(l.ok, true);
+  assert.equal(R.parse('ALDI SÜD\nMilch 0,99\nSumme 0,99').shop, 'Aldi Süd');
+});

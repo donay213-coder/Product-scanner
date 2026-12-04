@@ -7,37 +7,40 @@ const path = require('path');
 const N = require('../../lib/nearby');
 
 const OUT = process.argv[2] || 'out';
-const URL = 'https://overpass-api.de/api/interpreter';
+// Meerdere openbare Overpass-servers: is de eerste druk (502/504/429), dan de volgende.
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const UA = 'Prijsscanner/1.0 (weekly store list; https://github.com/donay213-coder/Product-scanner)';
+// Gebied per land (met een randje over de grens: winkels net over de grens tellen ook mee) en in hoeveel vakken.
+const AREAS = { NL: { bbox: [50.70, 3.30, 53.60, 7.30], rows: 2, cols: 2 }, DE: { bbox: [47.20, 5.80, 55.10, 15.10], rows: 4, cols: 3 } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Minimaal verwacht (anders niet publiceren: liever de oude lijst dan een lege).
 const MIN = { NL: { 'albert heijn': 800, jumbo: 500, lidl: 350 }, DE: { rewe: 2500, edeka: 2500, lidl: 2500 } };
 
-async function country(iso) {
+async function fetchTile(bbox) {
   let last;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const url = SERVERS[attempt % SERVERS.length];
     try {
-      const r = await fetch(URL, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, body: 'data=' + encodeURIComponent(N.overpassQuery(iso)) });
-      if (r.status === 429 || r.status >= 500) throw new Error('Overpass ' + r.status);
-      if (!r.ok) throw new Error('Overpass ' + r.status);
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, body: 'data=' + encodeURIComponent(N.overpassQuery(bbox)) });
+      if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
       return await r.json();
-    } catch (e) { last = e; console.log(`${iso}: poging ${attempt} mislukt (${e.message}), even wachten`); await sleep(60000 * attempt); }
+    } catch (e) { last = e; console.log(`vak ${bbox.join(',')}: poging ${attempt + 1} mislukt (${e.message})`); await sleep(15000 * (attempt + 1)); }
   }
   throw last;
 }
-
 (async () => {
   const counts = {};
   const all = {};
-  for (const iso of ['NL', 'DE']) {
-    const json = await country(iso);
-    const byKey = N.collect(json);
+  for (const [iso, area] of Object.entries(AREAS)) {
+    const byKey = {};
+    for (const bbox of N.tiles(area.bbox, area.rows, area.cols)) { N.collect(await fetchTile(bbox), byKey); await sleep(5000); } // rustig aan
     counts[iso] = Object.fromEntries(Object.entries(byKey).map(([k, v]) => [k, v.length]).sort());
     for (const [k, n] of Object.entries(MIN[iso])) if ((byKey[k] || []).length < n) throw new Error(`${iso}: maar ${(byKey[k] || []).length} vestigingen van ${k} (verwacht minstens ${n}); niet gepubliceerd`);
     for (const [k, pts] of Object.entries(byKey)) (all[k] = all[k] || []).push(...pts);
     console.log(iso, JSON.stringify(counts[iso]));
-    await sleep(20000); // rustig aan met de openbare dienst
   }
+  // Dubbel (vakken overlappen aan de rand, NL en DE overlappen aan de grens): één keer per plek.
+  for (const k of Object.keys(all)) all[k] = [...new Map(all[k].map((p) => [p.join(','), p])).values()];
   const cells = N.toCells(all);
   fs.mkdirSync(path.join(OUT, 'c'), { recursive: true });
   for (const [id, doc] of Object.entries(cells)) fs.writeFileSync(path.join(OUT, 'c', id + '.json'), JSON.stringify(doc));
