@@ -4,7 +4,7 @@ import os, re, shutil, hashlib, datetime
 root = os.path.dirname(os.path.abspath(__file__))
 rd = lambda *p: open(os.path.join(root, *p), encoding='utf-8').read()
 html = rd('public', 'index.html')
-libs = ''.join(f"<script>(function(){{\n{rd('lib', n)}\n}})();</script>\n" for n in ('match.js', 'shops.js', 'health.js', 'food.js', 'recent.js', 'spend.js', 'aisles.js', 'deposit.js', 'diag.js', 'backup.js', 'search.js', 'recipe.js', 'sync.js', 'receipt.js', 'nearby.js', 'history.js', 'order.js', 'deals.js', 'catalog.js', 'barcodes.js', 'world.js', 'folders.js', 'shopfind.js'))
+libs = ''.join(f"<script>(function(){{\n{rd('lib', n)}\n}})();</script>\n" for n in ('match.js', 'shops.js', 'health.js', 'food.js', 'recent.js', 'spend.js', 'aisles.js', 'deposit.js', 'diag.js', 'backup.js', 'search.js', 'recipe.js', 'sync.js', 'receipt.js', 'nearby.js', 'history.js', 'order.js', 'deals.js', 'catalog.js', 'barcodes.js', 'world.js', 'folders.js', 'shopfind.js', 'hours.js'))
 i = html.rindex('<script>')
 ver = datetime.datetime.now().strftime('%Y-%m-%d') + '-' + hashlib.sha1((html + libs).encode()).hexdigest()[:7]
 cat = os.environ.get('CATALOG_BASE', '')  # waar de dagelijkse webshopcatalogus staat (leeg = geen)

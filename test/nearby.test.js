@@ -10,7 +10,9 @@ const OSM = { elements: [
   { type: 'node', lat: 52.1300, lon: 5.0500, tags: { shop: 'supermarket', brand: 'Albert Heijn', name: 'Albert Heijn' } },
   { type: 'node', lat: 52.0915, lon: 5.1200, tags: { shop: 'convenience', brand: 'Albert Heijn', name: 'AH to go' } },
   { type: 'node', lat: 52.0950, lon: 5.1300, tags: { shop: 'supermarket', name: 'PLUS Jansen' } },
-  { type: 'node', lat: 52.2, lon: 5.3, tags: { shop: 'supermarket', name: 'Buurtsuper' } },
+  { type: 'node', lat: 52.2, lon: 5.3, tags: { shop: 'supermarket', name: 'Buurtsuper', opening_hours: 'Mo-Sa 08:00-20:00' } },
+  { type: 'node', lat: 52.0920, lon: 5.1220, tags: { shop: 'convenience', name: 'Toko Lim' } },
+  { type: 'node', lat: 52.0921, lon: 5.1221, tags: { shop: 'convenience' } },
 ] };
 const SHOPS = ['Albert Heijn', 'Jumbo', 'Lidl', 'Dirk', 'Plus'];
 
@@ -30,13 +32,33 @@ test('ketens herkennen op merk of naam; AH to go en onbekende winkels tellen nie
 
 test('vakken van 0,25°: wekelijks gemaakt, de app haalt alleen de vakken rond je plek', () => {
   const cells = N.toCells(N.collect(OSM));
-  assert.deepEqual(Object.keys(cells).sort(), ['52.00_5.00'], 'de buurtsuper is geen keten: niet bewaard');
+  assert.deepEqual(Object.keys(cells).sort(), ['52.00_5.00', '52.00_5.25']);
   assert.deepEqual(cells['52.00_5.00'].lidl, [[52.091, 5.121]]);
+  assert.deepEqual(cells['52.00_5.00']._, [[52.092, 5.122, 'Toko Lim']], 'winkels zonder keten met naam apart (zonder naam niet)');
+  assert.deepEqual(cells['52.00_5.25']._, [[52.2, 5.3, 'Buurtsuper', 'Mo-Sa 08:00-20:00']], 'met openingstijden');
   assert.deepEqual(N.cellsAround(52.09, 5.12, 6), ['52.00_5.00']);
   assert.deepEqual(N.cellsAround(52.24, 5.12, 6), ['52.00_5.00', '52.25_5.00'], 'vlak bij de rand: ook het buurvak');
   const s = N.storesFor(Object.values(cells), SHOPS);
   assert.deepEqual(Object.keys(s).sort(), ['Albert Heijn', 'Dirk', 'Lidl', 'Plus']);
   assert.equal(s['Albert Heijn'].length, 1, 'AH to go telt niet');
+});
+
+test('openingstijden en winkels zonder keten', () => {
+  const osm = { elements: [{ type: 'node', lat: 52.0910, lon: 5.1210, tags: { shop: 'supermarket', brand: 'Lidl', opening_hours: 'Mo-Sa 08:00-21:00; Su 10:00-18:00' } },
+    { type: 'node', lat: 52.0911, lon: 5.1211, tags: { shop: 'supermarket', brand: 'Lidl', opening_hours: 'x'.repeat(300) } }] };
+  const c = N.collect(osm);
+  assert.deepEqual(c.lidl[0], [52.091, 5.121, 'Mo-Sa 08:00-21:00; Su 10:00-18:00'], 'openingstijden als derde waarde');
+  assert.deepEqual(c.lidl[1], [52.0911, 5.1211], 'te lange openingstijden weggelaten');
+  assert.match(N.overpassQuery([50, 3, 51, 4]), /nwr\["shop"~"\^\(supermarket\|convenience\)\$"\]\["name"\]\(50,3,51,4\)/, 'ook supermarkten zonder keten met een naam');
+  const cells = Object.values(N.toCells(N.collect(OSM)));
+  const s = N.storesFor(cells, ['Toko Lim', 'Buurtsuper', 'Onbekend']);
+  assert.deepEqual(s, { 'Toko Lim': [[52.092, 5.122]], Buurtsuper: [[52.2, 5.3, 'Mo-Sa 08:00-20:00']] }, 'eigen winkel op naam gevonden');
+  const me = [52.0907, 5.1214];
+  const loc = N.localFor(cells, me, 6);
+  assert.deepEqual(loc.map((x) => x.name), ['Toko Lim'], 'binnen 6 km, de Buurtsuper (15 km) niet');
+  assert.ok(loc[0].m > 100 && loc[0].m < 200 && loc[0].pt[0] === 52.092);
+  assert.deepEqual(N.nearest({ Lidl: [[52.2, 5.3], [52.0910, 5.1210, 'Mo-Fr 08:00-20:00']] }, 'Lidl', me), { km: 0.04, hours: 'Mo-Fr 08:00-20:00' });
+  assert.strictEqual(N.nearest({}, 'Lidl', me), null);
 });
 
 test('afstand: dichtstbijzijnde vestiging per winkel; liggen twee winkels naast elkaar?', () => {

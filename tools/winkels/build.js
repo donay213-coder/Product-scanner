@@ -1,4 +1,5 @@
-// Winkels in de buurt: één keer per week alle vestigingen van de ketens in Nederland en Duitsland uit OpenStreetMap (Overpass),
+// Winkels in de buurt: één keer per week alle vestigingen van de ketens (met openingstijden) en alle supermarkten en buurtwinkels
+// met een naam in Nederland en Duitsland uit OpenStreetMap (Overpass),
 // per vak van 0,25° in een klein bestand. De app haalt alleen het vak rond je plek op (zie lib/nearby.js).
 // Gebruik: node tools/winkels/build.js <uitvoermap>
 'use strict';
@@ -40,7 +41,8 @@ async function fetchTile(bbox) {
     console.log(iso, JSON.stringify(counts[iso]));
   }
   // Dubbel (vakken overlappen aan de rand, NL en DE overlappen aan de grens): één keer per plek.
-  for (const k of Object.keys(all)) all[k] = [...new Map(all[k].map((p) => [p.join(','), p])).values()];
+  // (winkels zonder keten: plek + naam; ketens: alleen de plek)
+  for (const k of Object.keys(all)) all[k] = [...new Map(all[k].map((p) => [p.slice(0, k === '_' ? 3 : 2).join(','), p])).values()];
   const cells = N.toCells(all);
   fs.mkdirSync(path.join(OUT, 'c'), { recursive: true });
   for (const [id, doc] of Object.entries(cells)) fs.writeFileSync(path.join(OUT, 'c', id + '.json'), JSON.stringify(doc));

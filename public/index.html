@@ -405,6 +405,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <details class="srcinfo"><summary>Hoe tellen we?</summary><p class="mut">Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.</p><button class="linkbtn" type="button" id="spendClear">Teller op nul zetten</button></details>
   </div>
   <div class="schips" id="shopChips"></div>
+  <p class="mut" id="shopNear" hidden style="margin:6px 2px 0"></p>
   <div class="card" id="shopPanel" hidden>
     <form class="ean" id="shopAdd">
       <input id="shopName" placeholder="Zoek een winkel of typ een nieuwe" aria-label="Winkel zoeken of toevoegen" maxlength="40" autocomplete="off">
@@ -549,7 +550,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
           <li>bij Lijstjes, als je een winkel kiest of toevoegt waarvan de app geen supermarktprijzen heeft: de naam van die winkel naar Open Prices, om de prijzen op te halen die gebruikers bij winkels met die naam hebben ingestuurd (één keer per winkel);</li>
-          <li>bij "Afstand meetellen": de lijst met winkels van je regio (een vak van ongeveer 25 km) van GitHub, gemaakt uit OpenStreetMap. Je locatie zelf gaat nergens heen; de afstanden rekent je telefoon uit;</li>
+          <li>bij "Afstand meetellen" en "Ook winkels bij mij in de buurt": de lijst met winkels van je regio (een vak van ongeveer 25 km) van GitHub, gemaakt uit OpenStreetMap. Je locatie zelf gaat nergens heen; de afstanden rekent je telefoon uit;</li>
           <li>bij "Kassabon fotograferen": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;</li>
           <li>productfoto's van Open Food Facts.</li>
         </ul>
@@ -2203,15 +2204,31 @@ async function loadNearby(){
   try{
     const docs=await Promise.all(Nearby.cellsAround(me[0],me[1],6).map(async id=>{const r=await withTimeout(fetch(WINKELS_BASE+"c/"+id+".json"),15000);if(r.status===404)return {};if(!r.ok)throw new Error(r.status);return r.json()}));
     const names=[...new Set([...BASESHOPS,...DE_NAMES,...customShops,...myShops,...Object.values(typeof Shops!=="undefined"?Shops.CHAINS:{}).map(c=>c.name)])];
-    store.set("nearby",{at:Date.now(),me,stores:Nearby.storesFor(docs,names)});
+    store.set("nearby",{at:Date.now(),me,stores:Nearby.storesFor(docs,names),local:Nearby.localFor?Nearby.localFor(docs,me,6,300):[]});
   }catch(e){toast("Winkels in de buurt ophalen lukt nu niet. Probeer het later nog eens.");return}
   renderBasket();toast("Afstand tot de winkels wordt meegeteld");
 }
 const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" en "+a[a.length-1];
+// Afstand tot de dichtstbijzijnde vestiging en of die nu open is (openingstijden uit OpenStreetMap).
+const kmText=k=>k<1?`${Math.max(10,Math.round(k*100)*10)} m`:`${k.toFixed(1).replace(".",",")} km`;
+function nearTxt(near,shop){
+  const r=near&&Nearby.nearest?Nearby.nearest(near.stores,shop,near.me):null;
+  return r?{km:kmText(r.km),hrs:typeof Hours!=="undefined"&&r.hours?Hours.label(Hours.status(r.hours,new Date())):""}:{km:"",hrs:""};
+}
+function drawShopNear(){
+  const t=nearTxt(nearInfo(),listShop),el=$("shopNear");
+  el.textContent=t.km?`Dichtstbijzijnde ${listShop}: ${t.km}${t.hrs?" · "+t.hrs:""}`:"";el.hidden=!t.km;
+}
+// Een buurtwinkel uit OpenStreetMap als eigen winkel: zijn plek (en tijden) bij de afstanden zetten.
+function addNearStore(name){
+  const n=store.get("nearby",null);if(!n||!n.local||typeof ShopFind==="undefined")return;
+  const pts=n.local.filter(x=>ShopFind.norm(x.name)===ShopFind.norm(name)).map(x=>x.hours?[...x.pt,x.hours]:x.pt);
+  if(pts.length){n.stores=n.stores||{};n.stores[name]=pts;store.set("nearby",n)}
+}
 function planHTML(plan){
   if(!plan.options.length)return "";
   const rec=plan.options.find(o=>o.n===plan.advice),one=plan.options[0],thr=plan.threshold,n=plan.priced,near=nearInfo();
-  const kmOf=s=>{const k=near?Nearby.nearestKm(near.stores,s,near.me):null;return k==null?"":k<1?` (${Math.max(10,Math.round(k*100)*10)} m)`:` (${k.toFixed(1).replace(".",",")} km)`};
+  const kmOf=s=>{const t=nearTxt(near,s);return t.km?` (${[t.km,t.hrs].filter(Boolean).join(", ")})`:""};
   const shopsKm=o=>andList(o.shops.map(s=>s+kmOf(s)));
   // Naast elkaar (binnen 400 m): dat zeggen we erbij, want het maakt een extra winkel weinig moeite.
   const nextTo=o=>near?Nearby.route(near.stores,near.me,o.shops).filter(r=>r.next).map(r=>`${esc(r.shop)} ligt vlak bij ${esc(r.next.to)} (${r.next.m} m)`).join(", "):"";
@@ -2222,7 +2239,7 @@ function planHTML(plan){
   const btn=(o,label)=>o.n<2?"":already(o)?`<p class="mut" style="margin:4px 0 0">Je lijstjes staan al zo verdeeld.</p>`:`<button class="abtn" data-act="split" data-n="${o.n}">${label}</button>`;
   const cover=o=>o.have<n?` (${o.have} van ${n} producten)`:"";
   let h=`<div class="answer pairans"><div class="alab">Advies</div>`;
-  if(rec.n===1)h+=`<div class="arow"><div class="where">Alles bij ${esc(rec.shops[0])}${kmOf(rec.shops[0])?`<span class="place">${esc(kmOf(rec.shops[0]).trim().replace(/[()]/g,""))} van je</span>`:""}</div><div class="big">${eur(rec.total)}</div></div>${rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:""}`;
+  if(rec.n===1){const t=nearTxt(near,rec.shops[0]);h+=`<div class="arow"><div class="where">Alles bij ${esc(rec.shops[0])}${t.km?`<span class="place">${esc(t.km)} van je${t.hrs?" · "+esc(t.hrs):""}</span>`:""}</div><div class="big">${eur(rec.total)}</div></div>${rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:""}`}
   else{
     h+=`<div class="arow"><div class="where">${rec.n} winkels</div><div class="big">${eur(rec.total)}</div></div>`;
     h+=`<div class="asub"><strong>${esc(shopsKm(rec))}</strong>${nextTo(rec)?` · ${nextTo(rec)}`:""} · ${plan.reason==="complete"?`Geen ${plan.mine==="used"?"van jouw winkels":"winkel"} heeft alles; zo heb je ${rec.have} van ${n} producten`:`${eur(one.total-rec.total)} goedkoper dan alles bij ${esc(one.shops[0])} (${eur(one.total)})`}</div>`;
@@ -2496,6 +2513,7 @@ function renderLists(){
   $("listNote").textContent=[budNote,unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
   const n=countAll();$("listCount").textContent=n?String(n):"";
   if(typeof drawShopFound==="function"&&HAS_SF)drawShopFound();
+  if(typeof drawShopNear==="function"&&HAS_NEAR)drawShopNear();
   renderBasket();renderRefresh();
 }
 /* ---------- Prijzen verversen ---------- */
@@ -2720,15 +2738,22 @@ function saveFinds(){const ks=Object.keys(shopFinds).sort((a,b)=>shopFinds[b].t-
 function drawShopHits(){
   if(!HAS_SF)return;
   const q=$("shopName").value.trim(),{hits,exact}=ShopFind.matchShops(q,allShopNames(),8),nq=ShopFind.norm(q);
-  const canNew=nq.length>=2&&!exact&&!hits.some(n=>ShopFind.norm(n).startsWith(nq));
-  $("shopHits").innerHTML=hits.map(n=>`<button type="button" data-pick="${esc(n)}">${esc(n)}</button>`).join("")+(canNew?`<button type="button" class="addshop" data-new="${esc(q.slice(0,40))}">+ ${esc(q.slice(0,40))} toevoegen</button>`:"");
-  return {hits,exact,canNew};
+  // Winkels bij jou in de buurt (OpenStreetMap), als je locatie al eens is gebruikt; bekende namen niet dubbel.
+  const near=HAS_NEAR?nearInfo():null,known=new Set(hits.map(ShopFind.norm)),loc=near&&near.local||[];
+  const lh=nq?ShopFind.matchShops(q,loc.map(x=>x.name),5).hits.filter(n=>!known.has(ShopFind.norm(n))&&!allShopNames().some(a=>ShopFind.norm(a)===ShopFind.norm(n))):[];
+  const mOf=n=>{const x=loc.find(y=>y.name===n);return x?kmText(x.m/1000):""};
+  const canNew=nq.length>=2&&!exact&&![...hits,...lh].some(n=>ShopFind.norm(n).startsWith(nq));
+  $("shopHits").innerHTML=hits.map(n=>`<button type="button" data-pick="${esc(n)}">${esc(n)}</button>`).join("")
+    +lh.map(n=>`<button type="button" data-local="${esc(n)}">${esc(n)} <span class="mut">${esc(mOf(n))}</span></button>`).join("")
+    +(canNew?`<button type="button" class="addshop" data-new="${esc(q.slice(0,40))}">+ ${esc(q.slice(0,40))} toevoegen</button>`:"")
+    +(nq.length>=2&&HAS_NEAR&&!near?`<button type="button" class="linkbtn" data-near="1">Ook winkels bij mij in de buurt</button>`:"");
+  return {hits:[...hits,...lh],exact,canNew,local:lh};
 }
 function pickShop(n){
   listShop=n;store.set("listShop",n);$("shopName").value="";$("shopHits").innerHTML="";$("shopPanel").hidden=true;shopFoundAll=false;renderLists();
   if(HAS_SF&&!hasShopData(n)&&!shopFinds[n])findForShop(n);
 }
-function newShop(name){const n=addCustomShop(name);if(!n)return;fillShopSelect();toast(`${n} toegevoegd`);pickShop(n)}
+function newShop(name,local){const n=addCustomShop(name);if(!n)return;if(local&&HAS_NEAR)addNearStore(n);fillShopSelect();toast(`${n} toegevoegd`);pickShop(n)}
 async function findForShop(shop){
   if(!HAS_SF||shopFinding.has(shop))return;
   shopFinding.add(shop);if(listShop===shop)drawShopFound();
@@ -2773,10 +2798,12 @@ $("shopName").addEventListener("input",drawShopHits);
 $("shopAdd").addEventListener("submit",e=>{
   e.preventDefault();const q=$("shopName").value.trim();if(!q)return;
   if(!HAS_SF){newShop(q);return}
-  const {hits,exact,canNew}=drawShopHits();
-  if(exact)pickShop(exact);else if(canNew)newShop(q);else if(hits.length===1)pickShop(hits[0]);else toast("Kies een winkel hieronder");
+  const {hits,exact,canNew,local}=drawShopHits();
+  if(exact)pickShop(exact);else if(canNew)newShop(q);else if(hits.length===1)(local.includes(hits[0])?newShop(hits[0],true):pickShop(hits[0]));else toast("Kies een winkel hieronder");
 });
-$("shopHits").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-pick],[data-new]"))||e.target,d=t.dataset||{};if(d.pick)pickShop(d.pick);else if(d.new)newShop(d.new)});
+$("shopHits").addEventListener("click",async e=>{const t=(e.target.closest&&e.target.closest("[data-pick],[data-new],[data-local],[data-near]"))||e.target,d=t.dataset||{};
+  if(d.pick)pickShop(d.pick);else if(d.new)newShop(d.new);else if(d.local)newShop(d.local,true);
+  else if(d.near){await loadNearby();drawShopHits()}});
 $("shopFound").addEventListener("click",e=>{
   const t=(e.target.closest&&e.target.closest("[data-sfadd],[data-sfre],[data-sfhide],[data-sfall]"))||e.target,d=t.dataset||{},f=shopFinds[listShop];
   if(d.sfadd!=null&&f&&f.items[+d.sfadd]){const x=f.items[+d.sfadd];addSimple(listShop,{ean:x.ean||"",name:x.qty&&!x.name.includes(x.qty)?x.name+" "+x.qty:x.name,price:x.price,img:x.img||""});toast(`Op lijstje ${listShop}`)}
