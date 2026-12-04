@@ -12,7 +12,8 @@ const OUT = process.argv[2] || 'out';
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const UA = 'Prijsscanner/1.0 (weekly store list; https://github.com/donay213-coder/Product-scanner)';
 // Gebied per land (met een randje over de grens: winkels net over de grens tellen ook mee) en in hoeveel vakken.
-const AREAS = { NL: { bbox: [50.70, 3.30, 53.60, 7.30], rows: 2, cols: 2 }, DE: { bbox: [47.20, 5.80, 55.10, 15.10], rows: 4, cols: 3 } };
+// Kleine vakken: sinds ook alle supermarkten en buurtwinkels met een naam meegaan, zijn grote vakken te zwaar (502/time-out).
+const AREAS = { NL: { bbox: [50.70, 3.30, 53.60, 7.30], rows: 4, cols: 4 }, DE: { bbox: [47.20, 5.80, 55.10, 15.10], rows: 8, cols: 6 } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Minimaal verwacht (anders niet publiceren: liever de oude lijst dan een lege).
 const MIN = { NL: { 'albert heijn': 800, jumbo: 500, lidl: 350 }, DE: { rewe: 2500, edeka: 2500, lidl: 2500 } };
@@ -24,7 +25,14 @@ async function fetchTile(bbox) {
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, body: 'data=' + encodeURIComponent(N.overpassQuery(bbox)) });
       if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
-      return await r.json();
+      const text = await r.text();
+      if (!text.trimStart().startsWith('{')) { // Overpass meldt een time-out of drukte als XML/HTML: de reden in het logboek
+        const why = (/<remark>([^<]*)<\/remark>/.exec(text) || /<p>([^<]*)<\/p>/.exec(text) || [, text.slice(0, 120)])[1].replace(/\s+/g, ' ').trim();
+        throw new Error(`${new URL(url).host}: ${why.slice(0, 160)}`);
+      }
+      const j = JSON.parse(text);
+      if (j.remark && /error|timed out|out of memory/i.test(j.remark)) throw new Error(`${new URL(url).host}: ${String(j.remark).slice(0, 160)}`);
+      return j;
     } catch (e) { last = e; console.log(`vak ${bbox.join(',')}: poging ${attempt + 1} mislukt (${e.message})`); await sleep(15000 * (attempt + 1)); }
   }
   throw last;
