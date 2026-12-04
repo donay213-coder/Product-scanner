@@ -79,7 +79,8 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .diff.down{color:var(--ok)}.diff.up{color:var(--red)}
 .favbtn{background:none;border:0;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}.favbtn[aria-pressed="true"]{color:#e0a800}
 .prodhead{display:flex;align-items:flex-start;gap:4px}.prodhead h3{flex:1}
-.chips.toggles button{min-height:44px}.chips.toggles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips.toggles button{min-height:44px}.chips .grp{flex-basis:100%;margin:10px 0 2px;font-weight:700;font-size:14px;color:var(--mut)}.chips.toggles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tanklist li{grid-template-columns:minmax(0,1fr) auto}.list.tanklist li .sub{white-space:normal;overflow:visible;text-overflow:clip}#tankSrc a{color:inherit}.tanklist .p{font-weight:800;font-size:18px}
 .list li.restli{display:block;padding:0;border-bottom:0}.restli>details>summary{padding:12px 2px;min-height:44px;cursor:pointer;color:var(--mut)}
 .asub.else{margin-top:4px}
 .view.hit{outline:5px solid #1db954;outline-offset:-5px}.view.hit::after{content:"✓";position:absolute;inset:auto 12px 12px auto;background:#1db954;color:#fff;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;font-size:26px;font-weight:800}
@@ -421,6 +422,14 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <div class="chips toggles" id="myShops"></div>
     <button class="linkbtn" type="button" id="myShopsAll">Alle winkels</button>
   </details>
+  <details class="card" id="tankBox" hidden>
+    <summary>Tanken in Duitsland <span class="mut" id="tankSum" style="margin-left:6px"></span></summary>
+    <p class="mut">Actuele prijzen van tankstations binnen 5 km, goedkoopste eerst. Je locatie gaat (afgerond op ongeveer 1 km) alleen naar je eigen server en de bron, en alleen als je op de knop tikt.</p>
+    <div class="chips toggles" id="tankType"></div>
+    <button class="pri" type="button" id="tankBtn" style="margin-top:8px">Zoek tankstations bij mij</button>
+    <ul class="list tanklist" id="tankOut" aria-live="polite"></ul>
+    <p class="mut" id="tankSrc" hidden>Bron: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, met gegevens van de Markttransparenzstelle für Kraftstoffe (licentie CC BY 4.0).</p>
+  </details>
   <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound" style="width:22px;min-height:22px"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh" style="width:22px;min-height:22px"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
   <div class="card" id="diagCard" hidden>
@@ -466,6 +475,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
+          <li>Tanken in Duitsland: alleen als je op "Zoek tankstations bij mij" tikt, je locatie (afgerond op ongeveer 1 km) en de gekozen brandstof naar onze eigen server (bij Cloudflare) en van daar naar Tankerkönig, voor de prijzen van de Markttransparenzstelle für Kraftstoffe.</li>
           <li>in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
@@ -538,11 +548,12 @@ const BASESHOPS=SHOPS.map(s=>s[0]).filter(n=>n!=="Checkjebon");
 const TANK=["Shell","BP","Esso","TinQ","Tango","Texaco","TotalEnergies","Q8","Argos","Avia"];
 let customShops=store.get("customShops",[]),names=store.get("names",{});
 const groupOpts=(label,arr,cnt)=>arr.length?`<optgroup label="${esc(label)}">${arr.map(n=>{const c=cnt?cnt(n):0;return `<option value="${esc(n)}">${esc(n)}${c?` (${c})`:""}</option>`}).join("")}</optgroup>`:"";
+const DE_NAMES=typeof Shops!=="undefined"&&Shops.DE_SHOPS?Shops.DE_SHOPS.map(x=>x.name):[];
 function shopOptions(cnt,extra){
   const OTH=(typeof Shops!=="undefined"&&Shops.OTHER_SHOPS||[]).filter(n=>!BASESHOPS.includes(n));
-  const known=new Set([...BASESHOPS,...OTH,...TANK,...customShops]);
+  const known=new Set([...BASESHOPS,...OTH,...TANK,...customShops,...DE_NAMES]);
   const other=(extra||[]).filter(n=>!known.has(n));
-  return groupOpts("Supermarkten en drogisten",BASESHOPS,cnt)+groupOpts("Andere winkels",OTH,cnt)+groupOpts("Tankstations",TANK,cnt)+groupOpts("Eigen winkels",customShops,cnt)+groupOpts("Overig",other,cnt);
+  return groupOpts("Supermarkten en drogisten",BASESHOPS,cnt)+groupOpts("Andere winkels",OTH,cnt)+groupOpts("Duitsland",DE_NAMES,cnt)+groupOpts("Tankstations",TANK,cnt)+groupOpts("Eigen winkels",customShops,cnt)+groupOpts("Overig",other,cnt);
 }
 function addCustomShop(n){
   n=String(n||"").trim().slice(0,40);if(!n)return "";
@@ -1110,9 +1121,13 @@ function render(){
   $("chips").innerHTML=L?chipHTML(L.shops):SHOPS.map(s=>`<a href="${s[1]}${q}" target="_blank" rel="noopener">${esc(s[0])} ↗</a>`).join("");
   $("webshops").innerHTML=L?chipHTML(L.webshops):"";
   $("otherShops").innerHTML=L&&L.others?chipHTML(L.others):"";
-  {const o=(L&&L.others)||[],n=Math.max(10,o.filter(x=>x.fit).length),rest=o.slice(n);
-   $("otherTop").innerHTML=chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
-  $("otherCard").hidden=!(L&&L.others&&(p.nonfood||!list.length));$("promoCard").hidden=!!p.nonfood;
+  // Gekozen Duitse winkels: zoekknoppen naar hun eigen site (er is geen open prijsbron in Duitsland)
+  const de=typeof Shops!=="undefined"&&Shops.deLinks?Shops.deLinks(prodQ(d)||d.query||current.code,myShops):[];
+  const showOthers=!!(L&&L.others&&(p.nonfood||!list.length)); // bouwmarkten e.d. alleen als het product bij geen supermarkt bekend is
+  {const o=showOthers?L.others:[],n=Math.max(10,o.filter(x=>x.fit).length),rest=o.slice(n);
+   $("otherTop").innerHTML=chipHTML(de)+chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
+  if(de.length)$("chips").innerHTML=chipHTML(de)+$("chips").innerHTML;
+  $("otherCard").hidden=!(de.length||showOthers);$("promoCard").hidden=!!p.nonfood;
   renderAllergens();renderPrefBadge();renderAlt();renderOldWrap();
   // Rustige kaart: Nutri-Score en allergenen in "Wat zit erin?"; elk uitklapdeel met een korte samenvatting
   {const show=foodOk||!!$("grades").innerHTML||!!$("allergens").innerHTML;$("foodBox").hidden=!show;$("foodBox").open=show&&!!d.foodOpen;$("foodHint").textContent=foodHintText(d,foodOk)}
@@ -1178,8 +1193,9 @@ function addSimple(shop,{ean="",name,price=null,q="",img="",pm=null,mq=null}){
 /* ---------- Mijn winkels ---------- */
 const SUPERS=(()=>{const seen=new Set(),out=[];for(const n of [...BASESHOPS,...(typeof Shops!=="undefined"?Object.values(Shops.CHAINS).map(c=>c.name):[])]){const k=n.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(n)}}return out})();
 function renderMyShops(){
-  const on=new Set(myShops.map(x=>x.toLowerCase())),all=[...SUPERS,...customShops.filter(n=>!SUPERS.some(x=>x.toLowerCase()===n.toLowerCase()))];
-  $("myShops").innerHTML=all.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${on.has(n.toLowerCase())}">${esc(n)}</button>`).join("");
+  const on=new Set(myShops.map(x=>x.toLowerCase())),all=[...SUPERS,...customShops.filter(n=>!SUPERS.some(x=>x.toLowerCase()===n.toLowerCase())&&!DE_NAMES.includes(n))];
+  const btn=n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${on.has(n.toLowerCase())}">${esc(n)}</button>`;
+  $("myShops").innerHTML=all.map(btn).join("")+(DE_NAMES.length?`<p class="grp">Duitsland</p>`+DE_NAMES.map(btn).join(""):"");
   $("myShopsSum").textContent=myShops.length?`${myShops.length} winkel${myShops.length>1?"s":""}`:"alle winkels";
 }
 const myShopsChanged=()=>{store.set("myShops",myShops);renderMyShops();if(current&&!$("result").hidden)render()};
@@ -1232,6 +1248,31 @@ function closeIntro(){$("intro").hidden=true;store.set("introDone",true)}
 $("introNext").addEventListener("click",()=>{if(introI<INTRO.length-1)showIntro(introI+1);else closeIntro()});
 $("introSkip").addEventListener("click",closeIntro);
 $("introAgain").addEventListener("click",()=>showIntro(0));
+/* ---------- Tanken in Duitsland: officiële prijzen (MTS-K via Tankerkönig) via de eigen server ---------- */
+let tankType=store.get("tankType","e5");
+const TANKS=[["e5","Super E5"],["e10","Super E10"],["diesel","Diesel"]];
+function renderTankType(){$("tankType").innerHTML=TANKS.map(([k,l])=>`<button type="button" data-tt="${k}" aria-pressed="${k===tankType}">${l}</button>`).join("")}
+const tankMsg=t=>{$("tankOut").innerHTML=`<li><div class="mut">${esc(t)}</div></li>`};
+async function tankFetch(lat,lng){
+  tankMsg("Prijzen ophalen…");
+  let j=null,st=0;
+  try{const r=await withTimeout(fetch(`${BOL_BASE}tank?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}&type=${tankType}`),15000);st=r.status;j=await r.json()}catch(e){}
+  if(!j)return tankMsg("De tankprijzen zijn nu niet bereikbaar. Probeer het later opnieuw.");
+  if(j.disabled)return tankMsg("De tankprijzen staan nog niet aan op je eigen server: de sleutel TANKERKOENIG_KEY ontbreekt nog.");
+  if(st===400&&/Duitsland/.test(j.error||""))return tankMsg("Dit werkt alleen in Duitsland.");
+  if(j.error)return tankMsg(j.error);
+  const s=j.stations||[],km=d=>d.toLocaleString("nl-NL",{maximumFractionDigits:1})+" km",p3=v=>"€ "+v.toLocaleString("nl-NL",{minimumFractionDigits:3,maximumFractionDigits:3});
+  if(!s.length)return tankMsg("Geen tankstations gevonden binnen 5 km.");
+  $("tankOut").innerHTML=s.map(x=>`<li><div><strong>${esc(x.brand||x.name)}</strong><div class="sub">${x.dist!=null?km(x.dist)+" · ":""}${x.open?"":"<b>dicht</b> · "}${esc(x.address||x.name)}</div></div><div class="p">${x.price!=null?p3(x.price):"–"}</div></li>`).join("");
+  $("tankSrc").hidden=false;$("tankSum").textContent=TANKS.find(t=>t[0]===tankType)[1]+(s[0].price!=null?" vanaf "+p3(s[0].price):"");
+}
+$("tankBox").hidden=!BOL_BASE;renderTankType();
+$("tankType").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-tt]"))||e.target,k=(t.dataset||{}).tt;if(!k)return;tankType=k;store.set("tankType",k);renderTankType()});
+$("tankBtn").addEventListener("click",()=>{
+  const g=navigator.geolocation;if(!g)return tankMsg("Je locatie is op dit apparaat niet beschikbaar.");
+  tankMsg("Locatie bepalen…");
+  g.getCurrentPosition(pos=>tankFetch(pos.coords.latitude,pos.coords.longitude),err=>tankMsg(err&&err.code===1?"Geen toestemming voor je locatie. Sta die toe in de instellingen van Safari (Privacy → Locatievoorzieningen).":"Je locatie kon niet bepaald worden. Probeer het opnieuw."),{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+});
 $("scanSound").checked=store.get("scanSound",true);
 $("scanSound").addEventListener("change",()=>{store.set("scanSound",$("scanSound").checked);if($("scanSound").checked){unlockAudio();beep()}});
 

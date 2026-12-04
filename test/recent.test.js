@@ -48,3 +48,14 @@ test('splitMine: mijn winkels apart (hoofdletters maken niet uit), zonder keuze 
   assert.deepStrictEqual(Shops.splitMine(rows, []), { mine: rows, rest: [] });
   assert.deepStrictEqual(Shops.splitMine(rows, null), { mine: rows, rest: [] });
 });
+
+test('Duitse winkels: namen en zoeklinks (Google, alleen binnen de site van de winkel)', () => {
+  const names = Shops.DE_SHOPS.map((x) => x.name);
+  for (const n of ['REWE', 'EDEKA', 'Aldi Süd', 'Aldi Nord', 'Lidl Duitsland', 'Kaufland', 'Netto', 'Penny', 'dm', 'Rossmann']) assert.ok(names.includes(n), n);
+  assert.deepStrictEqual(Shops.deLinks('calvé pindakaas', ['REWE', 'dm', 'Jumbo']), [
+    { name: 'REWE', url: 'https://www.google.de/search?q=calv%C3%A9%20pindakaas%20site%3Arewe.de' },
+    { name: 'dm', url: 'https://www.google.de/search?q=calv%C3%A9%20pindakaas%20site%3Adm.de' },
+  ], 'alleen Duitse winkels, in jouw volgorde');
+  assert.deepStrictEqual(Shops.deLinks('', ['REWE']), []);
+  assert.ok(Shops.isDe('rewe') && !Shops.isDe('Lidl'), 'Lidl zonder "Duitsland" is de Nederlandse');
+});

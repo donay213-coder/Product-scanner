@@ -142,7 +142,7 @@ test('inloggen mislukt: nette fout zonder geheimen; status-controle zegt het ook
   assert.match(st.json.error, /inloggen/);
   const good = await setup({ bol: bolOk() });
   const ok = await good.call('/status');
-  assert.deepStrictEqual(ok.json, { ok: true, bol: true, partnerlink: true, ebay: false });
+  assert.deepStrictEqual(ok.json, { ok: true, bol: true, partnerlink: true, ebay: false, tank: false });
 });
 
 test('geen client id/secret ingesteld: duidelijke melding, bol niet gevraagd', async () => {
@@ -179,7 +179,7 @@ test('partnerlink naar keuze: één voorbeeldlink uit het bol-account wordt het 
   const t = await setup({ env: { BOL_CLIENT_ID: 'a', BOL_CLIENT_SECRET: 'b' }, bol: bolOk() });
   const r2 = await t.call('/ean/8806094955121');
   assert.strictEqual(r2.json.url, PRODUCT.url, 'zonder partnergegevens gewoon de bol-link');
-  assert.deepStrictEqual((await t.call('/status')).json, { ok: true, bol: true, partnerlink: false, ebay: false });
+  assert.deepStrictEqual((await t.call('/status')).json, { ok: true, bol: true, partnerlink: false, ebay: false, tank: false });
 });
 
 test('bol storing: 502, de app kan gewoon door', async () => {

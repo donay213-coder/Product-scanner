@@ -149,6 +149,15 @@ Instellen:
 4. Bouw de app met het adres van de Worker: `BOL_BASE=https://<naam>.<account>.workers.dev/ python3 build-static.py`.
    Zonder `BOL_BASE` doet de app geen verzoeken naar de server (dan geen bol en geen UPCitemdb; MusicBrainz alleen rechtstreeks).
 
+## Duitsland: winkels en tankprijzen
+
+- **Winkels**: bij Meer → Mijn winkels staat een groep Duitsland (REWE, EDEKA, Aldi Süd, Aldi Nord, Lidl Duitsland, Kaufland, Netto, Penny, dm, Rossmann). Ze zijn ook te kiezen voor lijstjes en eigen prijzen. Kies je ze bij Mijn winkels, dan staan er bij elk product zoekknoppen naar hun site (via Google, alleen binnen de site van die winkel). Een open prijsbron zoals Checkjebon bestaat in Duitsland niet, dus prijzen komen van Open Prices of van jezelf.
+- **Tankprijzen** (Meer → Tanken in Duitsland): officiële prijzen van de Markttransparenzstelle für Kraftstoffe via Tankerkönig (licentie CC BY 4.0), binnen 5 km, goedkoopste eerst. Werkt via de eigen server:
+  1. Vraag een gratis sleutel aan op onboarding.tankerkoenig.de (bij het schrijven tijdelijk gesloten wegens onderhoud).
+  2. Zet hem in Cloudflare bij de worker als geheim `TANKERKOENIG_KEY` (Settings → Variables and Secrets → Add → type Secret). Nooit in de app of in GitHub.
+  3. `/status` van de worker meldt dan `"tank": true`.
+  De server vraagt hooguit één keer per minuut bij de bron (voorwaarde van Tankerkönig) en bewaart per buurt (afgerond op ~1 km) 5 minuten.
+
 ## Tabblad Zoeken: alle bronnen tegelijk
 
 Zoek op naam of barcode in supermarkten (Checkjebon), webshopfeeds, bol en eBay tegelijk. Resultaten staan in drie groepen —

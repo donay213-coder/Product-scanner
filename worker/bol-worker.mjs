@@ -172,6 +172,29 @@ function cleanEan(s) {
   return '';
 }
 
+// Tankprijzen in Duitsland: officiële gegevens van de Markttransparenzstelle für Kraftstoffe via Tankerkönig (CC BY 4.0).
+// Sleutel (TANKERKOENIG_KEY) alleen hier op de server. Voorwaarden: hooguit 1 opvraging per minuut, alleen op verzoek van de gebruiker.
+const hasTank = (env) => !!env.TANKERKOENIG_KEY;
+const TANK_TYPES = ['e5', 'e10', 'diesel'];
+const TANK_SOURCE = 'Markttransparenzstelle für Kraftstoffe (MTS-K) via Tankerkönig';
+async function tankList(env, ctx, lat, lng, type) {
+  const cache = typeof caches !== 'undefined' && caches && caches.default;
+  const lastReq = new Request('https://cache.prijsscanner/tank-last');
+  if (cache && (await cache.match(lastReq))) return { body: { error: 'Even wachten: de tankprijzen mogen hooguit één keer per minuut opgevraagd worden. Probeer het over een minuut opnieuw.' }, status: 429, ttl: 0 };
+  if (cache) ctx.waitUntil(cache.put(lastReq, new Response('1', { headers: { 'cache-control': 'max-age=60' } })));
+  const q = new URLSearchParams({ lat: String(lat), lng: String(lng), rad: '5', sort: 'price', type, apikey: env.TANKERKOENIG_KEY });
+  const r = await fetch('https://creativecommons.tankerkoenig.de/json/list.php?' + q, { headers: { accept: 'application/json' } });
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* onleesbaar */ }
+  const scrub = (m) => String(m || '').split(env.TANKERKOENIG_KEY).join('…').replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '…');
+  if (!r.ok || !j || !j.ok) throw new Fail('Tankerkönig: ' + (scrub(j && j.message) || 'geen antwoord (' + r.status + ')'), 502);
+  const stations = (j.stations || []).map((x) => ({
+    name: String(x.name || ''), brand: String(x.brand || ''), address: [[x.street, x.houseNumber].filter(Boolean).join(' '), [x.postCode, x.place].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+    dist: typeof x.dist === 'number' ? x.dist : null, price: typeof x.price === 'number' && x.price > 0 ? x.price : null, open: x.isOpen !== false, lat: x.lat, lng: x.lng,
+  }));
+  return { body: { stations, type, source: TANK_SOURCE, license: 'CC BY 4.0', link: 'https://www.tankerkoenig.de' }, status: 200, ttl: 300 };
+}
+
 async function withCache(ctx, key, origin, build) {
   const cache = typeof caches !== 'undefined' && caches && caches.default;
   const req = new Request('https://cache.prijsscanner/' + key);
@@ -207,7 +230,16 @@ export default {
         catch (e) { out = { ok: false, bol: hasBol(env), error: e.message }; }
         out.ebay = false;
         if (hasEbay(env)) { try { await getEbayToken(env); out.ebay = true; } catch (e) { out.ebayError = e.message; } }
+        out.tank = hasTank(env); // zonder opvraging: de bron staat maar 1 verzoek per minuut toe
         return json(out, 200, origin, { 'cache-control': 'no-store' });
+      }
+      if (u.pathname === '/tank') {
+        const lat = Number(u.searchParams.get('lat')), lng = Number(u.searchParams.get('lng')), type = String(u.searchParams.get('type') || '');
+        if (!TANK_TYPES.includes(type)) return json({ error: 'soort brandstof: e5, e10 of diesel' }, 400, origin);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < 47.2 || lat > 55.1 || lng < 5.8 || lng > 15.1) return json({ error: 'alleen tankstations in Duitsland' }, 400, origin);
+        if (!hasTank(env)) return json({ stations: [], disabled: true }, 200, origin);
+        const la = Number(lat.toFixed(2)), ln = Number(lng.toFixed(2)); // ~1 km: genoeg voor "bij mij in de buurt", en beter voor je privacy
+        return await withCache(ctx, `tank/${type}/${la}/${ln}`, origin, () => tankList(env, ctx, la, ln, type));
       }
       if (u.pathname === '/ebay') {
         const q = String(u.searchParams.get('q') || '').trim().replace(/\s+/g, ' ');
