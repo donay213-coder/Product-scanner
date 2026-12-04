@@ -2228,8 +2228,8 @@ function addNearStore(name){
 function planHTML(plan){
   if(!plan.options.length)return "";
   const rec=plan.options.find(o=>o.n===plan.advice),one=plan.options[0],thr=plan.threshold,n=plan.priced,near=nearInfo();
-  const kmOf=s=>{const t=nearTxt(near,s);return t.km?` (${[t.km,t.hrs].filter(Boolean).join(", ")})`:""};
-  const shopsKm=o=>andList(o.shops.map(s=>s+kmOf(s)));
+  const kmOf=(s,hrs)=>{const t=nearTxt(near,s);return t.km?` (${[t.km,hrs&&t.hrs].filter(Boolean).join(", ")})`:""};
+  const shopsKm=(o,hrs)=>andList(o.shops.map(s=>s+kmOf(s,hrs)));
   // Naast elkaar (binnen 400 m): dat zeggen we erbij, want het maakt een extra winkel weinig moeite.
   const nextTo=o=>near?Nearby.route(near.stores,near.me,o.shops).filter(r=>r.next).map(r=>`${esc(r.shop)} ligt vlak bij ${esc(r.next.to)} (${r.next.m} m)`).join(", "):"";
   const by=(o,s)=>o.picks.filter(x=>x.shop===s).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
@@ -2242,7 +2242,7 @@ function planHTML(plan){
   if(rec.n===1){const t=nearTxt(near,rec.shops[0]);h+=`<div class="arow"><div class="where">Alles bij ${esc(rec.shops[0])}${t.km?`<span class="place">${esc(t.km)} van je${t.hrs?" · "+esc(t.hrs):""}</span>`:""}</div><div class="big">${eur(rec.total)}</div></div>${rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:""}`}
   else{
     h+=`<div class="arow"><div class="where">${rec.n} winkels</div><div class="big">${eur(rec.total)}</div></div>`;
-    h+=`<div class="asub"><strong>${esc(shopsKm(rec))}</strong>${nextTo(rec)?` · ${nextTo(rec)}`:""} · ${plan.reason==="complete"?`Geen ${plan.mine==="used"?"van jouw winkels":"winkel"} heeft alles; zo heb je ${rec.have} van ${n} producten`:`${eur(one.total-rec.total)} goedkoper dan alles bij ${esc(one.shops[0])} (${eur(one.total)})`}</div>`;
+    h+=`<div class="asub"><strong>${esc(shopsKm(rec,true))}</strong>${nextTo(rec)?` · ${nextTo(rec)}`:""} · ${plan.reason==="complete"?`Geen ${plan.mine==="used"?"van jouw winkels":"winkel"} heeft alles; zo heb je ${rec.have} van ${n} producten`:`${eur(one.total-rec.total)} goedkoper dan alles bij ${esc(one.shops[0])} (${eur(one.total)})`}</div>`;
     h+=picksH(rec)+btn(rec,"Zet zo op de lijstjes");
   }
   h+=`</div>`;
