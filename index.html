@@ -94,7 +94,11 @@ details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:1
 details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
-.spend .srow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spend .sbig{font-size:18px;font-weight:800}.spend .ssave{color:var(--ok);font-weight:700}
+.asub.dep{color:var(--mut)}.depl{white-space:nowrap}
+.lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
+.amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.spend .srow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spend .sbig{font-size:20px;font-weight:800}.spend .sbig span{font-size:14px;font-weight:500;color:var(--mut)}.spend .ssave{color:var(--ok);font-weight:700}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
@@ -398,7 +402,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <span class="mut" id="refreshInfo" aria-live="polite"></span>
     <button id="refreshBtn" type="button">↻ Prijzen verversen</button>
   </div>
-  <div class="card"><div id="listItems"></div><div class="tot" id="listTotal"></div><p class="mut" id="listNote"></p></div>
+  <div class="card"><div class="lhead" id="listHead" hidden><button type="button" class="ghost tog" id="listGroupBtn" aria-pressed="false">Op afdeling</button></div><div id="listItems"></div><div class="tot" id="listTotal"></div><p class="mut" id="listNote"></p></div>
 
   <div class="card" id="basketCard" hidden style="margin-top:12px">
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Waar is je lijstje het goedkoopst?</p>
@@ -456,7 +460,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   </div>
   <div class="card" id="backupCard" hidden style="margin-top:12px">
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Back-up</p>
-    <p class="mut" style="margin:0 0 8px">Lijstjes, eigen prijzen, winkels en voorkeuren staan alleen op dit apparaat. Maak een back-up (bijvoorbeeld in iCloud Drive of je mail) en zet die terug op een ander apparaat of na het wissen van je browser.</p>
+    <p class="mut" style="margin:0 0 8px">Lijstjes, vaste boodschappen, eigen prijzen, winkels, voorkeuren en de bespaarteller staan alleen op dit apparaat. Maak een back-up (bijvoorbeeld in iCloud Drive of je mail) en zet die terug op een ander apparaat of na het wissen van je browser.</p>
     <div class="row" style="margin:0">
       <button id="bkExport" type="button">Back-up maken</button>
       <label class="btn" for="bkFile">Back-up terugzetten</label>
@@ -531,7 +535,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-0a9fbbb";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-ed28dc9";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1664,6 +1668,189 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 })();</script>
 <script>(function(){
 'use strict';
+// Afdelingen in de winkel, in de volgorde van een gewone looproute. Een product komt in een afdeling op
+// (1) je eigen keuze, (2) de categorie van Open Food Facts, (3) woorden in de naam. Lukt dat niet: "Overig".
+// Woorden: "!" = beslissend (diepvries), "~" = zwak (smaak of ingrediënt, zoals "melk" in "Hagelslag melk").
+const AISLES = [
+  ['groente', 'Groente en fruit', ['~banaan', '~bananen', 'komkommer', 'komkommers', 'ui', 'uien', 'tomaat', 'tomaten', '~appel', '~appels', '~peer', '~peren', '~sinaasappel', '~sinaasappels', '~mandarijn', '~mandarijnen', '~citroen', '~citroenen', '~limoen', 'druiven', '~aardbeien', '~blauwe bessen', '~frambozen', '~kiwi', '~mango', '~ananas', '~meloen', 'avocado', 'spinazie', 'sla', 'ijsbergsla', 'rucola', 'andijvie', 'boerenkool', 'champignons', '~paprika', '~paprikas', 'wortel', 'wortels', 'wortelen', 'winterpeen', 'courgette', 'aubergine', 'broccoli', 'bloemkool', 'prei', 'knoflook', 'aardappel', 'aardappelen', 'aardappels', 'kruimige', 'sperziebonen', 'doperwten', 'snijbonen', 'spruitjes', 'gember', 'radijs', 'bleekselderij', 'kruiden', 'peterselie', 'basilicum', 'koriander', 'salade', 'maaltijdsalade', 'rauwkost', 'groente', 'groenten', 'soepgroenten', 'wokgroenten', 'stamppotgroenten', 'fruit', 'fruitsalade']],
+  ['brood', 'Brood en gebak', ['brood', 'broden', 'bolletjes', 'bollen', 'pistolets', 'stokbrood', 'baguette', 'croissant', 'croissants', 'beschuit', 'krentenbollen', 'ontbijtkoek', 'tijgerbrood', 'casino', 'afbakbroodjes', 'broodjes', 'pita', 'naan', 'crackers', 'knackebrod', 'rijstwafels', 'muffins', 'appeltaart', 'taart', 'gebak', 'tompouce', 'saucijzenbroodje']],
+  ['vlees', 'Vlees, vis en vega', ['~kip', 'kipfilet', 'kippendijen', 'kippenpoten', 'filet', 'gehakt', 'gehaktballen', 'hamburger', 'hamburgers', 'burger', 'burgers', 'biefstuk', 'steak', 'schnitzel', 'karbonade', 'karbonades', 'lapjes', 'spek', 'spekjes', 'shoarma', 'gyros', 'braadworst', 'worstjes', 'saucijzen', 'slavink', 'slavinken', 'nuggets', 'vleesvervanger', 'garden gourmet', 'vegetarische slager', 'beyond meat', 'vegaburger', 'vegetarische', 'tofu', 'tempeh', 'zalm', 'tonijnsteak', 'kabeljauw', 'pangasius', 'garnalen', 'mosselen', 'vis', 'visfilet', 'haring', 'makreel', 'kibbeling', 'lekkerbekje', 'rundvlees', 'varkensvlees', 'stoofvlees', 'sukadelappen', 'vlees', 'kotelet', 'koteletten', 'lamskotelet', 'drumsticks', 'kipdijfilet', 'spareribs', 'ossenhaas', 'varkenshaas']],
+  ['kaas', 'Kaas en vleeswaren', ['kaas', 'plakken kaas', 'geitenkaas', 'mozzarella', 'brie', 'camembert', 'feta', 'parmezaan', 'parmigiano', 'beemster', 'old amsterdam', 'goudse', 'leerdammer', 'roomkaas', 'smeerkaas', 'zuivelspread', 'ham', 'achterham', 'beenham', 'salami', 'cervelaat', 'boterhamworst', 'leverworst', 'kipfilet plakken', 'rosbief', 'fricandeau', 'ontbijtspek', 'filet americain', 'pate', 'pastei', '~rookworst', 'knakworst', 'knakworstjes', 'hummus', 'tapenade', 'tapas', 'olijven', 'slaatje', 'salade kip', 'eiersalade', 'tonijnsalade', 'zalmslaatje', 'dip', 'dips', 'salsa']],
+  ['zuivel', 'Zuivel en eieren', ['~melk', 'halfvolle', 'volle melk', 'magere melk', 'karnemelk', 'chocolademelk', 'yoghurt', 'kwark', 'skyr', 'vla', 'pudding', 'toetje', 'toetjes', 'boter', 'roomboter', 'margarine', 'halvarine', 'slagroom', 'room', 'kookroom', 'creme fraiche', 'zure room', 'ei', 'eieren', 'scharreleieren', 'koffiemelk', 'koffieroom', 'drinkyoghurt', 'alpro', 'havermelk', 'sojamelk', 'amandelmelk', 'becel', 'blue band', 'zuivel']],
+  ['ontbijt', 'Ontbijt en beleg', ['pindakaas', 'hagelslag', 'vlokken', 'chocoladepasta', 'hazelnootpasta', 'nutella', 'speculoospasta', 'jam', 'confiture', 'honing', 'stroop', 'appelstroop', 'muisjes', 'gestampte muisjes', 'vruchtenhagel', 'cruesli', 'muesli', 'granola', 'havermout', 'cornflakes', 'ontbijtgranen', 'brinta', 'pindakaas', 'notenpasta', 'chocoladevlokken', 'de ruijter', 'venz', 'haver', 'havervlokken', 'oats', 'overnight oats', 'ontbijtkoek']],
+  ['pasta', 'Pasta, rijst en wereldkeuken', ['pasta', 'spaghetti', 'macaroni', 'penne', 'fusilli', 'tagliatelle', 'lasagne', 'lasagnebladen', 'ravioli', 'tortellini', 'gnocchi', 'rijst', 'zilvervliesrijst', 'mie', 'noedels', 'noodles', 'couscous', 'bulgur', 'quinoa', 'tortilla', 'tortillas', 'wraps', 'taco', 'tacos', 'nachos', 'kokosmelk', 'sojasaus', 'ketjap', 'sambal', 'kroepoek', 'boemboe', 'currypasta', 'woksaus', 'conimex', 'honig', '!mix voor', 'verstegen', 'sriracha', 'trassie', 'atjar', 'matzes', 'go tan', 'santa maria', 'old el paso']],
+  ['conserven', 'Soep, saus en conserven', ['soep', 'bouillon', 'bouillonblokjes', 'tomatenpuree', 'passata', 'tomatenblokjes', 'gepelde tomaten', 'pastasaus', 'saus', 'sauzen', 'ketchup', 'mayonaise', 'mayo', 'fritessaus', 'mosterd', 'dressing', 'azijn', 'olie', 'olijfolie', 'zonnebloemolie', 'bonen', 'kidneybonen', 'kikkererwten', 'linzen', 'mais', 'appelmoes', 'augurken', 'zilveruitjes', 'tonijn', 'sardines', 'blik', 'zout', 'peper', 'kruidenmix', 'bloem', 'suiker', 'bakmix', 'paneermeel', 'unox', 'heinz', 'calve', 'hak', 'remia', 'bonenschotel', 'balsamico', 'tomato frito', 'zeezout', 'sea salt', 'kruiden en specerijen', 'specerijen']],
+  ['snoep', 'Koek, snoep en chips', ['chips', 'crisps', 'pringles', 'nootjes', 'noten', 'pindas', 'cashewnoten', 'borrelnootjes', 'zoutjes', 'popcorn', 'koek', 'koekjes', 'biscuit', 'biscuits', 'stroopwafels', 'wafels', 'speculaas', 'kano', 'eierkoeken', '~chocolade', '~chocola', 'reep', 'repen', 'chocolonely', 'milka', 'snickers', 'mars', 'twix', 'kitkat', 'm m s', 'snoep', 'drop', 'winegums', 'haribo', 'zuurtjes', 'kauwgom', 'pepermunt', 'marshmallows', 'lays', 'doritos', 'tuc', 'cookies', 'cookie', 'koeken', 'maoam', 'zuurstokken', 'zuurstok', 'uitdeelzak', 'snoepjes', 'lolly', 'lollys', 'toffees', 'bonbons', 'pralines', 'chocoladeletter', 'pepernoten', 'kruidnoten', 'snack mix', 'brownie', 'brownies', 'notenmix', 'studentenhaver']],
+  ['dranken', 'Frisdrank, sap, koffie en thee', ['cola', 'coca cola', 'pepsi', 'fanta', 'sprite', '7up', 'frisdrank', 'limonade', 'siroop', 'ranja', 'sap', 'jus', 'jus d orange', 'smoothie', 'water', 'mineraalwater', 'bronwater', 'spa', 'chaudfontaine', 'bar le duc', 'ice tea', 'icetea', 'tea', 'thee', 'koffie', 'koffiebonen', 'koffiepads', 'koffiecups', 'capsules', 'nespresso', 'senseo', 'douwe egberts', 'oploskoffie', 'energiedrank', 'red bull', 'monster', 'lipton', 'pickwick', 'tonic', 'ginger ale', 'cassis', 'fristi', 'chocomel', 'drinken', 'nescafe', 'energy drink', 'energydrink', 'sportdrank', 'aa drink']],
+  ['alcohol', 'Bier en wijn', ['bier', 'pils', 'speciaalbier', 'heineken', 'grolsch', 'amstel', 'hertog jan', 'brand', 'bavaria', 'jupiler', 'radler', 'wijn', 'rode wijn', 'witte wijn', 'rose', 'prosecco', 'cava', 'champagne', 'port', 'sherry', 'jenever', 'whisky', 'wodka', 'rum', 'gin', 'likeur', 'cider', 'alcoholvrij bier', 'krat', 'chardonnay', 'sauvignon', 'sauvignon blanc', 'merlot', 'cabernet', 'pinot', 'pinot grigio', 'shiraz', 'syrah', 'malbec', 'tempranillo', 'rioja', 'chablis', 'verdejo', 'riesling', 'primitivo', 'montepulciano', 'chianti', 'bordeaux', 'cotes du rhone', 'lambrusco', 'moscato', 'jopen', 'texels', 'la chouffe', 'leffe', 'affligem', 'hoegaarden', 'westmalle', 'duvel', 'la trappe', 'corona', 'desperados', 'ipa', 'tripel', 'dubbel', 'weizen', 'weissbier', 'witbier', 'bockbier']],
+  ['diepvries', 'Diepvries', ['!diepvries', 'bevroren', 'ijs', 'ijsjes', 'roomijs', 'magnum', 'ola', 'cornetto', 'vissticks', 'iglo', 'patat', 'friet', 'frites', 'kroketten', 'kroket', 'frikandel', 'frikandellen', 'bitterballen', 'loempia', 'loempias', 'pizza', 'pizzas', 'diepvriesgroente', 'spinazie a la creme']],
+  ['drogist', 'Drogisterij en baby', ['tandpasta', 'tandenborstel', 'mondwater', 'shampoo', 'conditioner', 'douchegel', 'deodorant', 'deo', 'zeep', 'handzeep', 'bodylotion', 'dagcreme', 'nachtcreme', 'zonnebrand', 'scheermesjes', 'scheerschuim', 'maandverband', 'tampons', 'inlegkruisjes', 'luiers', 'pampers', 'billendoekjes', 'babyvoeding', 'flesvoeding', 'nutrilon', 'paracetamol', 'ibuprofen', 'pleisters', 'vitamine', 'vitamines', 'wattenschijfjes', 'make up', 'mascara', 'nagellak', 'haargel', 'haarlak', 'tissues', 'zakdoekjes', 'nivea', 'andrelon', 'reinigingsdoekjes', 'vochtige doekjes', 'gezichtsreiniger', 'serum', 'haarverf', 'oral b', 'zendium', 'prodent', 'sensodyne', 'babypap', 'olvarit', 'bambix', 'opvolgmelk', 'zuigelingenvoeding', 'zwemluier', 'dextrose']],
+  ['huishouden', 'Huishouden en dieren', ['wc papier', 'wcpapier', 'toiletpapier', 'keukenpapier', 'keukenrol', 'afwasmiddel', 'vaatwastabletten', 'vaatwasmiddel', 'wasmiddel', 'waspoeder', 'wascapsules', 'wasverzachter', 'allesreiniger', 'schoonmaakmiddel', 'bleek', 'glorix', 'wc eend', 'ontkalker', 'sponzen', 'schuursponsjes', 'vaatdoekjes', 'vuilniszakken', 'vuilniszak', 'afvalzakken', 'aluminiumfolie', 'huishoudfolie', 'bakpapier', 'boterhamzakjes', 'diepvrieszakjes', 'batterijen', 'lampen', 'kaarsen', 'waxinelichtjes', 'kattenvoer', 'hondenvoer', 'kattenbakvulling', 'kattengrit', 'hondensnacks', 'voer', 'whiskas', 'felix', 'pedigree', 'brekkies', 'brokjes', 'smuldier', 'kattensnoepjes', 'vogelvoer', 'strooisel']],
+];
+const OTHER = ['overig', 'Overig'];
+const LABEL = Object.fromEntries([...AISLES.map(([k, l]) => [k, l]), OTHER]);
+const ORDER = [...AISLES.map(([k]) => k), OTHER[0]];
+
+// Categorieën van Open Food Facts; de eerste regel die past, wint (specifiek vóór algemeen).
+const CAT_RULES = [
+  ['diepvries', ['en:frozen-foods', 'en:ice-creams', 'en:frozen-desserts']],
+  ['alcohol', ['en:alcoholic-beverages', 'en:beers', 'en:wines']],
+  ['drogist', ['en:baby-foods', 'en:baby-milks']],
+  ['huishouden', ['en:pet-food', 'en:cat-food', 'en:dog-food']],
+  ['kaas', ['en:cheeses', 'en:prepared-meats', 'en:hams']],
+  ['ontbijt', ['en:nut-butters', 'en:peanut-butters', 'en:hazelnut-spreads', 'en:sweet-spreads', 'en:jams', 'en:honeys', 'en:breakfast-cereals', 'en:chocolate-sprinkles']],
+  ['brood', ['en:breads']],
+  ['conserven', ['en:canned-foods', 'en:soups', 'en:sauces', 'en:condiments']],
+  ['pasta', ['en:pastas', 'en:rices', 'en:noodles']],
+  ['zuivel', ['en:milks', 'en:yogurts', 'en:eggs', 'en:butters', 'en:creams', 'en:dairy-desserts', 'en:dairies']],
+  ['vlees', ['en:meats', 'en:fishes', 'en:seafood', 'en:meat-analogues']],
+  ['groente', ['en:fresh-vegetables', 'en:fresh-fruits', 'en:fruits', 'en:vegetables']],
+  ['snoep', ['en:biscuits', 'en:cakes', 'en:chocolates', 'en:confectioneries', 'en:candies', 'en:crisps', 'en:salty-snacks', 'en:sweet-snacks', 'en:snacks']],
+  ['dranken', ['en:coffees', 'en:teas', 'en:waters', 'en:sodas', 'en:juices', 'en:beverages']],
+];
+
+const norm = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+const KW = AISLES.map(([key, , words]) => [key, words.map((w) => {
+  const strong = w[0] === '!', weak = w[0] === '~', k = norm(w.replace(/^[!~]/, ''));
+  return { k, f: strong ? 3 : weak ? 0.5 : 1 };
+})]);
+
+// Korte woorden alleen als laatste deel van een samenstelling als ze daar echt zo gebruikt worden (appelsap, roomijs),
+// anders vangt 'rum' ook 'serum' en 'ola' ook 'Bessola'.
+const SHORT_HEADS = new Set(['sap', 'jam', 'ham', 'ijs', 'sla']);
+function hit(k, words, padded) {
+  if (k.includes(' ')) return padded.includes(` ${k} `) ? k.length + 5 : 0;
+  let best = 0;
+  for (const w of words) {
+    if (w === k) best = Math.max(best, k.length + 5);
+    else if ((k.length >= 4 || SHORT_HEADS.has(k)) && w.length >= k.length + 2 && w.endsWith(k)) best = Math.max(best, k.length); // samenstelling: volkorenbrood
+  }
+  return best;
+}
+
+function byName(name) {
+  const s = norm(name);
+  if (!s) return null;
+  const words = s.split(' '), padded = ` ${s} `;
+  let best = null, top = 0;
+  for (const [key, kws] of KW) for (const { k, f } of kws) {
+    const sc = hit(k, words, padded) * f;
+    if (sc > top) { top = sc; best = key; }
+  }
+  return best;
+}
+
+function byCats(cats) {
+  if (!Array.isArray(cats) || !cats.length) return null;
+  const set = new Set(cats);
+  for (const [key, tags] of CAT_RULES) if (tags.some((t) => set.has(t))) return key;
+  return null;
+}
+
+const valid = (k) => !!k && Object.prototype.hasOwnProperty.call(LABEL, k);
+const fixKey = (name) => norm(name);
+
+function of(item, fixes) {
+  if (!item) return OTHER[0];
+  if (valid(item.ai)) return item.ai;
+  const f = fixes && fixes[fixKey(item.name)];
+  if (valid(f)) return f;
+  if (valid(item.ac)) return item.ac;
+  return byName(item.name) || OTHER[0];
+}
+
+function group(items, fixes) {
+  const by = new Map();
+  for (const it of items || []) { const k = of(it, fixes); if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
+  return ORDER.filter((k) => by.has(k)).map((k) => ({ key: k, label: LABEL[k], items: by.get(k) }));
+}
+
+const LIST = ORDER.map((k) => ({ key: k, label: LABEL[k] }));
+const API = { byName, byCats, of, group, fixKey, LIST, label: (k) => LABEL[k] || OTHER[1] };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Aisles = API;
+
+})();</script>
+<script>(function(){
+'use strict';
+// Statiegeld in Nederland (bron: Verpact, tarieven 2026; NOS): plastic flessen water en frisdrank onder 1 liter € 0,15,
+// van 1 tot en met 3 liter € 0,25; drankblikjes € 0,15. Sap en zuivel zijn (nog) uitgezonderd.
+// We tonen het alleen als het zeker is: soort drank én verpakking (blik of plastic) én, bij flessen, de grootte bekend.
+// Glas (bierflesjes, kratten) laten we weg: dat is een afspraak van brouwers, geen wettelijke regel.
+const M = typeof module !== 'undefined' && module.exports ? require('./match') : globalThis.Match;
+
+const SMALL = 0.15, LARGE = 0.25, CAN = 0.15;
+const SOFT_CATS = ['en:waters', 'en:mineral-waters', 'en:spring-waters', 'en:flavoured-waters', 'en:flavored-waters', 'en:sodas', 'en:colas', 'en:carbonated-drinks', 'en:soft-drinks', 'en:energy-drinks', 'en:iced-teas', 'en:sports-drinks', 'en:tonic-waters'];
+const NO_CATS = ['en:juices', 'en:fruit-juices', 'en:nectars', 'en:smoothies', 'en:dairies', 'en:milks', 'en:dairy-drinks', 'en:milk-substitutes', 'en:plant-milks', 'en:syrups', 'en:coffees', 'en:coffee-drinks', 'en:wines', 'en:ciders', 'en:spirits', 'en:cocktails', 'en:coconut-waters'];
+const SOFT = ['water', 'mineraalwater', 'bronwater', 'spa', 'sourcy', 'chaudfontaine', 'bar le duc', 'vittel', 'evian', 'cola', 'coca cola', 'pepsi', 'fanta', 'sprite', '7up', 'sinas', 'frisdrank', 'ice tea', 'icetea', 'lipton', 'fuze tea', 'energy', 'energydrink', 'energy drink', 'red bull', 'monster', 'rockstar', 'aa drink', 'sportdrank', 'isostar', 'tonic', 'bitter lemon', 'ginger ale', 'ginger beer', 'rivella', 'royal club', 'schweppes', 'dr pepper', 'mountain dew', 'fernandes', 'crystal clear', 'vitaminwater', 'sisi', 'cassis'];
+const BEER = ['bier', 'pils', 'pilsener', 'radler', 'heineken', 'grolsch', 'amstel', 'hertog jan', 'bavaria', 'jupiler', 'warsteiner', 'kornuit', 'lager', 'ipa', 'weizen', 'leffe', 'affligem', 'hoegaarden', 'la chouffe', 'duvel', 'corona', 'desperados'];
+const NO = ['sap', 'jus', 'juice', 'smoothie', 'nectar', 'melk', 'zuivel', 'yoghurt', 'yogurt', 'drinkyoghurt', 'chocomel', 'fristi', 'optimel', 'kefir', 'siroop', 'ranja', 'koffie', 'latte', 'cappuccino', 'wijn', 'wine', 'cider', 'kokoswater', 'cocktail', 'rum', 'whisky', 'wodka', 'vodka', 'gin', 'bacardi', 'smirnoff', 'likeur', 'seltzer'];
+
+function words(name) { return M.norm(name).replace(/[,.%]/g, ' ').split(/\s+/).filter(Boolean); }
+function has(list, ws) {
+  const s = ` ${ws.join(' ')} `;
+  return list.some((k) => (k.includes(' ') ? s.includes(` ${k} `) : ws.some((w) => w === k || (k.length >= 3 && w.length >= k.length + 2 && w.endsWith(k)))));
+}
+
+function packOf(ws, tags) {
+  const t = (tags || []).map(String);
+  const nameCan = ws.some((w) => /^(blik|blikje|blikjes|blikken|can|cans)$/.test(w));
+  const namePet = ws.some((w) => /^(pet|petfles|petflesje|petflessen)$/.test(w));
+  const nameGlass = ws.some((w) => /^(glas|glazen|glass)$/.test(w));
+  const canTag = t.some((x) => /^[a-z]{2}:(?:[a-z0-9-]+-)?cans?$/.test(x));
+  const bottleTag = t.some((x) => /^[a-z]{2}:(?:[a-z0-9-]+-)?bottles?$/.test(x));
+  const petBottle = t.some((x) => /^[a-z]{2}:(?:plastic|pet|rpet)-bottles?$/.test(x));
+  const plastic = t.some((x) => /^[a-z]{2}:(?:\d-)?(?:r?pet|plastics?)(?:-|$)/.test(x) || /polyethylene-terephthalate/.test(x));
+  const glass = t.some((x) => /glass/.test(x));
+  const can = nameCan || canTag;
+  const pet = namePet || petBottle || (bottleTag && plastic && !glass);
+  if (can && (pet || bottleTag || nameGlass)) return null; // tegenstrijdig: niet zeker
+  if (can) return 'can';
+  if (pet && !nameGlass && !(glass && !namePet && !petBottle)) return 'pet';
+  return null;
+}
+
+function of(p) {
+  if (!p || !p.name) return null;
+  const ws = words(p.name), cats = new Set(p.cats || []);
+  if (has(NO, ws) || NO_CATS.some((c) => cats.has(c))) return null;
+  const beer = cats.has('en:beers') || has(BEER, ws);
+  if (!beer && cats.has('en:alcoholic-beverages')) return null;
+  const soft = !beer && (SOFT_CATS.some((c) => cats.has(c)) || has(SOFT, ws));
+  if (!beer && !soft) return null;
+  const pack = packOf(ws, p.pack);
+  if (!pack) return null;
+  const it = M.prepareItem({ n: p.name, s: p.qty || '', p: 1 });
+  const pak = /(\d+)\s*-?\s*(?:pak|pakken)\b/.exec(ws.join(' ')); // "4-pak"
+  const n = it.pack > 1 ? it.pack : pak && Number(pak[1]) > 1 ? Number(pak[1]) : 1;
+  const round = (x) => Math.round(x * 100) / 100;
+  if (pack === 'can') {
+    // Meer blikjes maar het aantal staat er niet ("blik | 1,98 liter", "blikjes", "multipack"): alleen het bedrag per blikje.
+    const many = n === 1 && ((it.size && it.size.unit === 'ml' && it.size.amount > 1000) || ws.some((w) => /^(blikjes|blikken|cans|multipack|tray)$/.test(w)));
+    return many ? { each: CAN, n: 0, total: null, kind: 'blikje' } : { each: CAN, n, total: round(CAN * n), kind: 'blikje' };
+  }
+  if (beer || !it.size || it.size.unit !== 'ml') return null; // bier in plastic: zeldzaam en niet zeker; grootte onbekend
+  const ml = it.size.amount / n;
+  if (ml > 3000) return null;
+  const each = ml < 1000 ? SMALL : LARGE;
+  return { each, n, total: round(each * n), kind: ml < 1000 ? 'kleine fles' : 'grote fles' };
+}
+
+const eur = (x) => '€ ' + x.toFixed(2).replace('.', ',');
+function label(d) {
+  if (!d) return '';
+  const many = { blikje: 'blikjes', 'kleine fles': 'kleine flessen', 'grote fles': 'grote flessen' }[d.kind];
+  if (!d.n) return `${eur(d.each)} per ${d.kind}`;
+  return d.n > 1 ? `${d.n} ${many} × ${eur(d.each)}` : d.kind;
+}
+
+const API = { of, label, SMALL, LARGE, CAN };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Deposit = API;
+
+})();</script>
+<script>(function(){
+'use strict';
 // Beoordeelt de antwoorden van de testknop "Werkt alles?". Puur rekenwerk, zonder netwerk.
 const FIELDS = ['product_name', 'nutriscore_grade', 'categories_tags', 'allergens_tags', 'ingredients_analysis_tags', 'states_tags', 'labels_tags', 'ingredients_tags'];
 
@@ -1730,6 +1917,11 @@ const CHECK = {
   prefs: isObj,
   basketAll: (v) => typeof v === 'boolean', autoRefresh: (v) => typeof v === 'boolean',
   hist: (v) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.code)),
+  favs: (v) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.name)),
+  myShops: (v) => Array.isArray(v) && v.every(isStr),
+  spent: (v) => Array.isArray(v) && v.every((x) => isObj(x) && typeof x.t === 'number'),
+  listGroup: (v) => typeof v === 'boolean', scanSound: (v) => typeof v === 'boolean', tankType: isStr,
+  aisleFix: (v) => isObj(v) && Object.values(v).every(isStr),
 };
 const MINE = (v) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.shop) && typeof x.price === 'number' && x.price > 0);
 const checker = (k) => (k.startsWith('mine:') ? MINE : CHECK[k]);
@@ -2905,7 +3097,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
   // Elke bron een eigen tijdslimiet: een hangende server mag de scan niet laten vastlopen.
   const bolP=BOL_BASE&&code?bolGet("ean/"+encodeURIComponent(code),6000).then(b=>({b}),e=>({e})):null;
   const [p,pr]=await Promise.allSettled([
-    code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags,generic_name_nl,generic_name,lang,origins`),12000):null,
+    code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,packaging_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags,generic_name_nl,generic_name,lang,origins`),12000):null,
     code?withTimeout(getJSON(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&size=100&order_by=-date`),6000):null
   ]);
   let o=p.status==="fulfilled"&&p.value&&p.value.status===1?p.value.product:null,nonfood="";
@@ -2921,7 +3113,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     if(!elsewhere)extra=(await lookupExtra(code)).extra;
   }
   const offOff=code&&!known&&p.status==="rejected"; // Open Food Facts onbereikbaar (geen internet)
-  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
+  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],pack:o.packaging_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
   if(!product&&offOff){const sv=seenGet(code);if(sv)product={...sv}} // eerder gescand: ook zonder internet bekend
   if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src,desc:extra.desc||""};
   const prices=[],seen=new Set(),sources={standalone:true,...(offOff?{offline:true}:{}),...(extra?{product:{bron:extra.src}}:{}),openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
@@ -3261,6 +3453,26 @@ function saveHintText(d){
   if(o){const a=o.size.length,b=shownVariants(o).length;if(a)parts.push(`${a} andere grootte${a>1?"s":""}`);if(b)parts.push(`${b} andere variant${b>1?"en":""}`)}
   return parts.join(" · ")||"Huismerk, andere groottes en gezondere keuzes";
 }
+/* ---------- Statiegeld ---------- */
+// Alleen als het zeker is (zie lib/deposit.js). Eerst het product zelf (Open Food Facts), anders de naam bij de supermarkt;
+// zeggen die winkels iets anders (blik en fles), dan tonen we niets.
+const HAS_DEP=typeof Deposit!=="undefined";
+function depOf(d,rows){
+  if(!HAS_DEP)return null;
+  const p=d.product||{};
+  const own=p.name?Deposit.of({name:[p.brand,p.name].filter(Boolean).join(" "),qty:p.qty,cats:p.cats,pack:p.pack}):d.query?Deposit.of({name:d.query}):null;
+  if(own)return own;
+  const found=(rows||[]).filter(r=>r.source==="Checkjebon"&&r.matchedName).map(r=>Deposit.of({name:r.matchedName,qty:r.size||""})).filter(Boolean);
+  if(!found.length)return null;
+  return found.every(x=>x.kind===found[0].kind&&x.n===found[0].n)?found[0]:null;
+}
+const depTotal=(dep,qty=1)=>dep&&dep.total!=null?Math.round(dep.total*qty*100)/100:null;
+function depLine(dep){
+  if(!dep)return "";
+  const what=dep.n?Deposit.label(dep):"";
+  return dep.n?`+ ${eur(dep.total)} statiegeld (${what})`:`+ ${eur(dep.each)} statiegeld per blikje`;
+}
+const depStore=dep=>dep?{each:dep.each,n:dep.n,total:dep.total,kind:dep.kind}:null;
 function render(){
   const d=current.data,p=d.product||{};
   renderProd();loadDesc(d);
@@ -3271,10 +3483,10 @@ function render(){
   const list=collectPrices();
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
   const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
-  current.best=best;
+  current.best=best;current.dep=depOf(d,list);
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",myShops.length&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
-  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op lijstje ${esc(best.shop)}</button></div>`:"";
+  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op lijstje ${esc(best.shop)}</button></div>`:"";
   current.rows=list;
   const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
@@ -3367,7 +3579,7 @@ function addSimple(shop,{ean="",name,price=null,q="",img="",pm=null,mq=null}){
   const arr=lists[shop]=lists[shop]||[];
   const ex=arr.find(x=>(ean&&x.ean===ean)||(!ean&&!x.ean&&x.name.toLowerCase()===String(name).toLowerCase()));
   if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(pm)ex.pm=pm;if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;if(HAS_MATCH&&price!=null)ex.ph=Match.recordPrice(ex.ph,Date.now(),price)}
-  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
+  else{const dep=HAS_DEP?depStore(Deposit.of({name})):null;arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})})}
   saveLists();renderLists();
 }
 /* ---------- Mijn winkels ---------- */
@@ -4125,9 +4337,9 @@ function addToList(row){
   const ex=arr.find(x=>(current.code&&x.ean===current.code)||(!x.ean&&x.name.toLowerCase()===name.toLowerCase()));
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
   const q=!current.code&&d.query?d.query:"",mq=current.code&&p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null;
-  const al=alOf(p),img=p.img||d.photo||"";
-  if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;if(price!=null)ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;delete ex.chg;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(HAS_MATCH)ex.ph=Match.recordPrice(ex.ph,Date.now(),ex.price)}
-  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
+  const al=alOf(p),img=p.img||d.photo||"",ac=HAS_AISLES?Aisles.byCats(p.cats):null,dep=depStore(current.dep);
+  if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;if(price!=null)ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;delete ex.chg;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(ac)ex.ac=ac;if(dep)ex.dep=dep;if(HAS_MATCH)ex.ph=Match.recordPrice(ex.ph,Date.now(),ex.price)}
+  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(ac?{ac}:{}),...(dep?{dep}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
   listShop=shop;store.set("listShop",listShop);saveLists();renderLists();
   toast(`Op het lijstje van ${shop}`);
 }
@@ -4204,10 +4416,31 @@ $("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if
 let spendLog=store.get("spent",[]),spendArm=false;
 function drawSpend(){
   if(typeof Spend==="undefined")return;
-  const t=Spend.totals(spendLog,Date.now()),f=x=>`<div class="sbig">${eur(x.spent)} uitgegeven</div><div class="ssave">${eur(x.saved)} bespaard</div><div class="mut">${x.n} product${x.n===1?"":"en"}${x.unknown?` · ${x.unknown} zonder prijs`:""}</div>`;
+  const t=Spend.totals(spendLog,Date.now()),f=x=>`<div class="sbig">${eur(x.spent)} <span>uitgegeven</span></div><div class="ssave">${eur(x.saved)} bespaard</div><div class="mut">${x.n} product${x.n===1?"":"en"}${x.unknown?` · ${x.unknown} zonder prijs`:""}</div>`;
   $("spendBox").hidden=!t.month.n;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
 }
 $("spendClear").addEventListener("click",()=>{if(!spendArm){spendArm=true;$("spendClear").textContent="Zeker? Tik nog een keer";return}spendArm=false;$("spendClear").textContent="Teller op nul zetten";spendLog=[];store.set("spent",spendLog);drawSpend()});
+/* ---------- Lijstje op afdeling ---------- */
+const HAS_AISLES=typeof Aisles!=="undefined";
+let listGroup=store.get("listGroup",false),aisleFix=store.get("aisleFix",{});
+const liHtml=x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div>${dealLine(x)}<div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} statiegeld`:`${eur(x.dep.each)} statiegeld per blikje`}</span>`:""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
+// Keuzelijst: op de iPhone opent die het draaiwiel, één tik om een product naar een andere afdeling te zetten.
+function aislePick(x){
+  const cur=Aisles.of(x,aisleFix);
+  return ` <label class="del amove">afdeling<select data-act="aisleSet" data-id="${esc(x.id)}" aria-label="Afdeling voor ${esc(x.name)}">${Aisles.LIST.map(a=>`<option value="${a.key}"${a.key===cur?" selected":""}>${esc(a.label)}</option>`).join("")}</select></label>`;
+}
+function listHtml(arr){
+  if(!listGroup||!HAS_AISLES)return arr.map(liHtml).join("");
+  const todo=arr.filter(x=>!x.done),done=arr.filter(x=>x.done);
+  return Aisles.group(todo,aisleFix).map(g=>`<h3 class="aisle">${esc(g.label)}</h3>${g.items.map(liHtml).join("")}`).join("")
+    +(done.length?`<h3 class="aisle">Afgevinkt</h3>${done.map(liHtml).join("")}`:"");
+}
+$("listGroupBtn").addEventListener("click",()=>{listGroup=!listGroup;store.set("listGroup",listGroup);renderLists()});
+$("listItems").addEventListener("change",e=>{
+  const d=e.target.dataset||{},it=(lists[listShop]||[]).find(x=>x.id===d.id),k=e.target.value;
+  if(d.act!=="aisleSet"||!it||!HAS_AISLES||!k)return;
+  it.ai=k;aisleFix[Aisles.fixKey(it.name)]=k;store.set("aisleFix",aisleFix);saveLists();renderLists();toast(`${it.name}: ${Aisles.label(k)}`);
+});
 function renderLists(){
   drawSpend();
   const cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
@@ -4219,11 +4452,14 @@ function renderLists(){
   const chipShops=[...new Set([...Object.keys(lists).filter(n=>(lists[n]||[]).length),listShop])];
   $("shopChips").innerHTML=chipShops.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${n===listShop}">${esc(n)}${cnt(n)?`<span class="n">${cnt(n)}</span>`:""}</button>`).join("")+`<button type="button" class="addshop" data-act="shops" aria-expanded="${!$("shopPanel").hidden}">+ winkel</button>`;
   const arr=lists[listShop]||[];
-  $("listItems").innerHTML=arr.length?arr.map(x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div>${dealLine(x)}<div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`).join("")
+  $("listHead").hidden=!HAS_AISLES||arr.length<2;$("listGroupBtn").setAttribute("aria-pressed",String(listGroup));
+  $("listItems").innerHTML=arr.length?listHtml(arr)
     :`<p class="mut" style="margin:6px 0">Nog niets op het lijstje van ${esc(listShop)}. Voeg hierboven iets toe, of kies bij een scan "Op lijstje".</p>`;
   const todo=arr.filter(x=>!x.done),unknown=todo.filter(x=>x.price==null).length;
   $("listTotal").innerHTML=arr.length?`<span>Nog te kopen</span><span>${eur(lineSum(arr))}</span>`:"";
-  $("listNote").textContent=unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"";
+  const depSum=Math.round(todo.reduce((t,x)=>t+(depTotal(x.dep,x.qty)||0),0)*100)/100,depOpen=todo.filter(x=>x.dep&&x.dep.total==null).length;
+  const depNote=depSum||depOpen?`Bij de kassa komt er ${depSum?`${eur(depSum)} statiegeld`:"statiegeld"} bij${depOpen?`${depSum?", plus":":"} € 0,15 per blikje bij ${depOpen} product${depOpen>1?"en":""}`:""}; dat krijg je terug als je ze inlevert.`:"";
+  $("listNote").textContent=[unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
   const n=countAll();$("listCount").textContent=n?String(n):"";
   renderBasket();renderRefresh();
 }
@@ -4340,7 +4576,8 @@ $("listAdd").addEventListener("submit",e=>{
   e.preventDefault();const name=$("liName").value.trim();if(!name)return;
   const raw=$("liPrice").value.replace(/[€\s]/g,"").replace(",","."),v=raw?parseFloat(raw):null;
   const arr=lists[listShop]=lists[listShop]||[];
-  arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:"",name,price:v>0?v:null,qty:1,done:false,alt:null,pm:v>0?{[listShop]:v}:null});
+  const dep=HAS_DEP?depStore(Deposit.of({name})):null;
+  arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:"",name,price:v>0?v:null,qty:1,done:false,alt:null,pm:v>0?{[listShop]:v}:null,...(dep?{dep}:{})});
   $("liName").value="";$("liPrice").value="";saveLists();renderLists();
 });
 $("listItems").addEventListener("click",e=>{
