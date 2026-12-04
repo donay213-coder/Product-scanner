@@ -415,6 +415,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
   <div class="card">
     <h2 class="ch">Alle winkels</h2>
     <ul class="list" id="prices"></ul>
+    <p class="mut" id="scopeHint" hidden style="margin:10px 0 0"></p>
     <div id="border" hidden></div>
     <button class="linkbtn fixname" id="fixName" type="button" hidden>Verkeerd product? Zoek op naam</button>
     <details class="srcinfo"><summary>Over deze prijzen</summary><p class="mut" id="pricesNote"></p></details>
@@ -446,6 +447,9 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
   </details>
   <details class="fold more">
     <summary><span class="ft">Meer opties</span><span class="fh">Zelf een prijs invoeren of zoeken bij de winkel</span></summary>
+    <h3>Prijzen uit</h3>
+    <div class="chips toggles" id="scopePick"></div>
+    <p class="mut" id="scopeNote" style="margin-top:6px"></p>
     <h3>Zelf een prijs invoeren</h3>
     <form class="add" id="addForm">
     <select id="shop" aria-label="Winkel"></select>
@@ -743,6 +747,9 @@ const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e)
 let stream=null,scanning=false,zx=null,current=null,lastCode="",lastAt=0;
 let myShops=store.get("myShops",[]),favs=store.get("favs",[]),batch=null; // Mijn winkels, Vaste boodschappen, Achter elkaar scannen
 let country=store.get("country","nl")==="de"?"de":"nl"; // Duitsland-stand
+// Prijzen uit: standaard alleen je eigen land (Land bij Meer); "Alle landen" (bij Meer opties op het productscherm) toont prijzen
+// uit het buitenland apart onder "Andere landen", nooit tussen de winkels van hier.
+let priceScope=store.get("priceScope","home")==="all"?"all":"home";
 // Jouw winkels: zelf gekozen, anders in Duitsland alle Duitse winkels plus prijzen uit Duitsland (Open Prices).
 const mineShops=()=>myShops.length?myShops:country==="de"&&typeof Shops!=="undefined"&&Shops.DE_SHOPS?Shops.DE_SHOPS.map(x=>x.name):[];
 const mineOpts=()=>country==="de"&&!myShops.length?{country:"DE"}:{};
@@ -1075,6 +1082,15 @@ function updateOffline(){
   el.innerHTML=cjbStale?`<strong>Geen internet.</strong> Je ziet bewaarde prijzen van ${esc(whenTxt(store.get("cjbTs",0)))}.`
     :`<strong>Geen internet.</strong> Eerder gescande producten en bewaarde prijzen werken wel.`;
 }
+const homeCC=()=>country==="de"?"DE":"NL",isDeShop=n=>typeof Shops!=="undefined"&&!!Shops.isDe&&Shops.isDe(n);
+const splitHome=rows=>{const mine=new Set(myShops.map(x=>x.toLowerCase()));return typeof Border!=="undefined"&&Border.split?Border.split(rows,{home:homeCC(),isDe:isDeShop,keep:x=>mine.has(String(x.shop).toLowerCase())}):{home:rows,abroad:[]}};
+const homePrices=()=>splitHome(collectPrices()).home;
+function drawScope(){
+  const de=country==="de";
+  $("scopePick").innerHTML=`<button type="button" data-scope="home" aria-pressed="${priceScope==="home"}">${de?"Alleen Duitsland":"Alleen Nederland"}</button><button type="button" data-scope="all" aria-pressed="${priceScope==="all"}">Alle landen</button>`;
+  $("scopeNote").textContent=priceScope==="all"?(de?"Prijzen uit andere landen staan apart onder \u201cAndere landen\u201d, niet tussen de winkels in Duitsland.":"Prijzen uit andere landen staan apart onder \u201cAndere landen\u201d, niet tussen de winkels in Nederland.")
+    :(de?"Je ziet alleen winkels in Duitsland.":"Je ziet alleen winkels in Nederland.");
+}
 function collectPrices(){
   const out=[...(current.data.prices||[])];
   for(const m of store.get(mineKey(),[]))out.push({...m,cur:"EUR",source:"Jij",mine:true});
@@ -1343,13 +1359,13 @@ function saveHintText(d){
 const HAS_DEP=typeof Deposit!=="undefined";
 // Nederland of Duitsland (Pfand): naar de winkel. Zijn al je winkels Duits (Mijn winkels), dan Duitse regels.
 const countryOf=shop=>typeof Shops!=="undefined"&&Shops.isDe&&shop&&Shops.isDe(shop)?"de":"nl";
-// Buurlanden: laagste prijs per buurland naast je eigen land (Open Prices kent het land van elke winkel).
+// Andere landen (alleen met "Alle landen" bij Meer opties): laagste prijs per land naast je eigen land (Open Prices kent het land van elke winkel).
 function drawBorder(rows){
-  const el=$("border"),r=typeof Border!=="undefined"?Border.compare(rows,{home:country==="de"?"DE":"NL",isDe:n=>typeof Shops!=="undefined"&&Shops.isDe(n)}):null;
+  const el=$("border"),r=priceScope==="all"&&typeof Border!=="undefined"?Border.compare(rows,{home:homeCC(),isDe:isDeShop,all:true}):null;
   if(!r){el.innerHTML="";el.hidden=true;return}
   const yr=new Date().getFullYear(),day=d=>{if(!d)return "";const t=new Date(d);return t.toLocaleDateString(LOC,{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
   const row=o=>`<li><div><strong>${esc(o.name)}</strong><div class="sub">${esc([[o.shop,(o.place||"").split(",")[0]].filter(Boolean).join(", "),day(o.date)].filter(Boolean).join(" · "))}</div></div><div><div class="p">${eur(o.price)}</div>${o.diff!=null?`<div class="diff ${o.diff<0?"down":o.diff>0?"up":"best"}">${o.diff<0?eur(-o.diff)+" goedkoper":o.diff>0?eur(o.diff)+" duurder":"even duur"}</div>`:""}</div></li>`;
-  el.innerHTML=`<h3 class="ch" style="margin-top:14px">Buurlanden</h3><ul class="list">${r.others.map(row).join("")}</ul>`
+  el.innerHTML=`<h3 class="ch" style="margin-top:14px">Andere landen</h3><ul class="list">${r.others.map(row).join("")}</ul>`
     +`<p class="mut" style="margin:6px 0 0">${r.home?`${esc(r.homeName)}: ${eur(r.home.price)} bij ${esc(r.home.shop)}.`:`In ${esc(r.homeName)} nog geen prijs bekend.`} Prijzen buiten Nederland komen van Open Prices: door mensen ingestuurd, per winkel en soms wat ouder (hooguit een jaar). Statiegeld of Pfand zit er niet in.</p>`;
   el.hidden=false;
 }
@@ -1380,7 +1396,7 @@ function render(){
   const foodOk=!!foodSrc(d);if(foodOk&&d.foodOpen&&d.food)drawFood(d);else if(!d.foodOpen)$("foodOut").innerHTML="";
   $("nameInput").value=d.query&&d.query!==current.code?d.query:"";
   $("grades").innerHTML=p.nonfood?"":gradesHTML(d.product);
-  const list=collectPrices();
+  const allRows=collectPrices(),{home:list,abroad}=splitHome(allRows);
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
   const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
   current.best=best;current.dep=depOf(d,list,depCountry(best));
@@ -1389,7 +1405,9 @@ function render(){
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",hasMine()&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
   $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${verdictLine(verdict)}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
-  current.rows=list;drawBorder(list);
+  current.rows=list;drawBorder(allRows);
+  const hide=priceScope==="home"&&abroad.length,hn=country==="de"?"Duitsland":"Nederland";$("scopeHint").hidden=!hide;
+  $("scopeHint").textContent=!hide?"":abroad.length===1?`Alleen prijzen uit ${hn}: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.`:`Alleen prijzen uit ${hn}: ${abroad.length} prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.`;
   const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
   // Prijsbalkje: hoeveel duurder dan de goedkoopste, de duurste = volle lengte (alleen euro's, minstens twee verschillende prijzen)
@@ -1544,8 +1562,11 @@ function renderCountry(){
     ?"Duitse winkels tellen als jouw winkels (tenzij je hieronder zelf winkels kiest), net als prijzen die mensen in Duitsland hebben ingestuurd. Statiegeld heet Pfand en volgt de Duitse regels, je eerste lijstje is bij een Duitse winkel en de kassabon wordt ook in het Duits gelezen. Nederlandse supermarktprijzen blijven zichtbaar onder Andere winkels."
     :"Nederlandse supermarktprijzen, statiegeld volgens de Nederlandse regels. Ga je in Duitsland boodschappen doen, kies dan Duitsland.";
 }
+$("scopePick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-scope]"))||e.target,k=(t.dataset||{}).scope;if(k!=="home"&&k!=="all"||k===priceScope)return;
+  priceScope=k;store.set("priceScope",k);drawScope();if(current&&!$("result").hidden)render()});
+drawScope();
 $("countryPick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-country]"))||e.target,k=(t.dataset||{}).country;if(k!=="nl"&&k!=="de"||k===country)return;
-  country=k;store.set("country",k);renderCountry();renderMyShops();fillShopSelect();renderLists();if(current&&!$("result").hidden)render();refreshDeals()});
+  country=k;store.set("country",k);renderCountry();renderMyShops();drawScope();fillShopSelect();renderLists();if(current&&!$("result").hidden)render();refreshDeals()});
 renderCountry();
 // Taal kiezen: opnieuw laden, zodat de pagina in één keer in de nieuwe taal staat.
 $("langVal").textContent=LANG==="en"?"English":"Nederlands";
@@ -1563,7 +1584,7 @@ async function batchAdd(code){
   const b=batch;if(!b)return;const r={code,state:"busy"};b.items.unshift(r);drawBatch();
   let d;try{d=await fetchData(code,names[code]||undefined)}catch(e){r.state="fail";if(batch===b)drawBatch();return}
   const p=d.product||{};
-  const eurs=[...(d.prices||[]),...store.get("mine:"+code,[]).map(m=>({...m,cur:"EUR"}))].filter(x=>x.cur==="EUR"&&x.price>0).sort((a,c)=>a.price-c.price);
+  const eurs=splitHome([...(d.prices||[]),...store.get("mine:"+code,[]).map(m=>({...m,cur:"EUR",source:"Jij"}))]).home.filter(x=>x.cur==="EUR"&&x.price>0).sort((a,c)=>a.price-c.price);
   if(!p.name&&!names[code]&&!eurs.length){r.state="unknown";if(batch===b)drawBatch();return}
   const name=p.name?prodLabel(p.brand,p.name,p.qty):(names[code]||"EAN "+code);
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
@@ -1585,7 +1606,7 @@ const NEWS={id:"2026-12-04b",items:[
   ["Eén lijstje:","alles staat op één lijstje; daarna kies je waar je het haalt, of verdeel het over goedkopere winkels."],
   ["Duitsland:","kies bij Meer je land, dan zie je Duitse winkels en Pfand."],
   ["Openingstijden:","bij winkels in de buurt zie je of ze nu open zijn."],
-  ["Buurlanden:","bij een product zie je of het in een buurland goedkoper is."],
+  ["Alleen Nederland:","standaard zie je alleen winkels in Nederland. Bij Meer opties kies je Alle landen; die prijzen staan dan apart."],
   ["Winkel zoeken:","tik bij Lijstje op Waar haal je het? en zoek een winkel, ook een buurtwinkel."],
   ["English:","kies bij Meer de taal van de app."],
   ["Bestellen:","kies eerst: alles bij één winkel of verdeeld over goedkopere winkels."]]};
@@ -2330,7 +2351,7 @@ function addToList(row,to){
   if(!row)return;
   const d=current.data,p=d.product||{},byRow=to===undefined;
   const name=(p.name?[p.brand&&!p.name.toLowerCase().includes(p.brand.toLowerCase())?p.brand:"",p.name]:[d.query]).filter(Boolean).join(" ")||current.code;
-  const eurs=collectPrices().filter(x=>x.cur==="EUR"),best=eurs[0];
+  const eurs=homePrices().filter(x=>x.cur==="EUR"),best=eurs[0];
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
   const same=x=>(current.code&&x.ean===current.code)||(!x.ean&&x.name.toLowerCase()===name.toLowerCase());
   const found=Object.entries(lists).map(([s,a])=>[s,(a||[]).find(x=>same(x)&&!x.done)]).find(([,x])=>x)||Object.entries(lists).map(([s,a])=>[s,(a||[]).find(same)]).find(([,x])=>x);

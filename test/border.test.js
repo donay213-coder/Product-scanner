@@ -47,3 +47,24 @@ test('niets te vergelijken: null; geen prijs hier maar wel over de grens: toch t
   assert.strictEqual(r.home, null);
   assert.deepStrictEqual(r.others.map((o) => [o.cc, o.price, o.diff]), [['DE', 1.49, null]]);
 });
+
+test('splitsen: prijzen uit je eigen land (of onbekend) apart van die uit het buitenland', () => {
+  const s = B.split(rows, { home: 'NL', isDe });
+  assert.deepStrictEqual(s.home.map((x) => x.shop), ['Jumbo', 'Lidl', 'bol']);
+  assert.deepStrictEqual(s.abroad.map((x) => x.shop), ['REWE', 'Kaufland', 'Delhaize', 'Migros', 'Coop', 'EDEKA']);
+  assert.deepStrictEqual(B.split([{ source: 'Open Prices', shop: 'X', price: 1, cur: 'EUR' }], { home: 'NL' }).home.map((x) => x.shop), ['X'], 'land onbekend: telt als hier');
+  const d = B.split(rows, { home: 'DE', isDe });
+  assert.deepStrictEqual(d.home.map((x) => x.shop), ['REWE', 'Kaufland', 'EDEKA'], 'vanuit Duitsland');
+});
+
+test('alle landen: ook landen die geen buurland zijn (in euro), met een Nederlandse naam', () => {
+  const it = { source: 'Open Prices', shop: 'Esselunga', place: 'Milano, Italia', country: 'IT', price: 1.29, cur: 'EUR', date: '2026-11-02' };
+  const r = B.compare([...rows, it], { home: 'NL', now: NOW, isDe, all: true });
+  assert.deepStrictEqual(r.others.map((o) => [o.name, o.price]), [['Zwitserland', 0.9], ['Italië', 1.29], ['Duitsland', 1.49], ['België', 1.99]]);
+  assert.ok(!B.compare([...rows, it], { home: 'NL', now: NOW, isDe }).others.some((o) => o.cc === 'IT'), 'zonder all: alleen buurlanden');
+});
+
+test('splitsen: winkels die je zelf koos (Mijn winkels) horen altijd bij hier', () => {
+  const s = B.split(rows, { home: 'DE', isDe, keep: (x) => x.shop === 'Jumbo' });
+  assert.deepStrictEqual(s.home.map((x) => x.shop), ['Jumbo', 'REWE', 'Kaufland', 'EDEKA']);
+});

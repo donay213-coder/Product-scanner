@@ -11,24 +11,24 @@ const routes = (u, r) => {
 };
 const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) };
 (async () => {
-  // 1. standaard Nederland: goedkoopste overal
+  // 1. standaard Nederland: alleen prijzen uit Nederland (Carrefour in Frankrijk telt niet mee)
   const n = setup({ routes, ls: { ...OLD } });
   await n.scan(CODE); await n.wait(400);
   const nb = n.strip(n.mk('best').innerHTML);
-  n.ok(/Hier het goedkoopst Carrefour/.test(nb) && !/Pfand/.test(nb), 'Nederland: goedkoopste overal, geen Pfand: ' + nb.slice(0, 80));
+  n.ok(/Hier het goedkoopst Jumbo/.test(nb) && !/Carrefour/.test(n.mk('prices').innerHTML) && !/Pfand/.test(nb), 'Nederland: goedkoopste in Nederland, geen Pfand: ' + nb.slice(0, 80));
   n.ok(/data-country="nl"[^>]*aria-pressed="true"/.test(n.mk('countryPick').innerHTML), 'keuze Land staat op Nederland');
   // 2. kiezen in Meer
   n.click('countryPick', { country: 'de' }); await n.wait(20);
   n.ok(n.ls.country === '"de"' && /data-country="de"[^>]*aria-pressed="true"/.test(n.mk('countryPick').innerHTML), 'Duitsland gekozen en bewaard');
   n.ok(/Pfand/.test(n.mk('countryNote').textContent) && /Andere winkels/.test(n.mk('countryNote').textContent), 'uitleg: ' + n.mk('countryNote').textContent);
-  // 3. Duitsland-stand: Duitse prijzen zijn "jouw winkels", Nederland en Frankrijk ingeklapt, Pfand, Duitse zoekknoppen
+  // 3. Duitsland-stand: alleen Duitse prijzen (Nederland en Frankrijk verborgen, aan te zetten bij Meer opties), Pfand, Duitse zoekknoppen
   const d = setup({ routes, ls: { ...OLD, country: '"de"' } });
   await d.scan(CODE); await d.wait(400);
   const db = d.strip(d.mk('best').innerHTML).replace(/ /g, ' ');
   d.ok(/Bij jouw winkels het goedkoopst REWE/.test(db) && /€ 1,69/.test(db), 'goedkoopst bij jouw (Duitse) winkels: REWE: ' + db.slice(0, 100));
   d.ok(/€ 0,25 Pfand/.test(db), 'Pfand bij een Duitse winkel: ' + db);
   const dp = d.mk('prices').innerHTML;
-  d.ok(/Andere winkels \(2\)/.test(d.strip(dp)) && dp.indexOf('REWE') < dp.indexOf('Andere winkels'), 'Jumbo en Carrefour onder Andere winkels: ' + d.strip(dp).slice(0, 160));
+  d.ok(/REWE/.test(dp) && !/Jumbo|Carrefour/.test(dp) && /Alleen prijzen uit Duitsland: 2 prijzen uit het buitenland verborgen/.test(d.mk('scopeHint').textContent), 'Jumbo en Carrefour verborgen: ' + d.strip(dp).slice(0, 160));
   d.ok(/google\.de\/search\?q=[^"]*site%3Arewe\.de/.test(d.mk('chips').innerHTML), 'zoekknop naar REWE');
   // 4. lijstje: geen winkel vooraf gekozen (die kies je bij je lijstje), Duitsland bovenaan de keuzelijst
   d.ok(d.mk('listShop').value === '', 'nog geen winkel gekozen');
