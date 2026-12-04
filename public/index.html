@@ -104,6 +104,7 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .live .lt1{margin:0 0 4px;font-weight:800;font-size:18px}.live .mut{margin:0 0 10px}
 .planalt{margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:15px}.planalt .morerows{margin-top:4px}.planmin{margin:10px 0 0}.planmin select{min-height:36px;font:inherit;font-size:16px;margin-left:4px}
+.zoomrow{display:flex;align-items:center;gap:8px;flex:1;min-width:160px;font-size:15px}.zoomrow input{flex:1;min-height:0}#torchBtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
 .amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
@@ -280,6 +281,8 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   <div class="scanrow">
     <button class="scanbtn" id="startBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg> Scan een product</button>
     <button id="stopBtn" hidden>Stoppen</button>
+    <button id="torchBtn" type="button" hidden aria-pressed="false">Lamp aan</button>
+    <label id="zoomRow" class="zoomrow" hidden>Inzoomen <input type="range" id="zoomIn" min="1" max="5" step="0.1" value="1" aria-label="Inzoomen"></label>
     <button type="button" id="batchBtn" class="batchbtn">Achter elkaar scannen</button>
     <label class="photolink" for="photo">of kies een foto van de barcode</label>
     <input type="file" id="photo" accept="image/*" capture="environment" hidden>
@@ -650,7 +653,7 @@ async function startCam(){
   }catch(e){showErr("Geen toegang tot de camera ("+e.name+"). Geef toestemming in je browser, of gebruik 'Foto kiezen'.");return}
   const v=$("video");v.srcObject=stream;await v.play();
   v.hidden=false;$("frame").hidden=false;$("idle").hidden=true;$("startBtn").hidden=true;$("stopBtn").hidden=false;
-  scanning=true;
+  scanning=true;camControls();
   const det=await nativeDetector();
   if(det){
     const tick=async()=>{if(!scanning)return;try{const r=await det.detect(v);if(r[0])onCode(r[0].rawValue)}catch(e){}setTimeout(tick,180)};tick();
@@ -665,8 +668,25 @@ async function startCam(){
       setTimeout(tick,220)};tick();
   }
 }
+// Zaklamp en inzoomen: alleen als de camera het kan (Android meestal wel, de iPhone in de browser vaak niet).
+let torchOn=false;
+const camTrack=()=>{try{return stream&&stream.getVideoTracks?stream.getVideoTracks()[0]:null}catch(e){return null}};
+function camControls(){
+  const tr=camTrack();let caps={};
+  try{caps=tr&&tr.getCapabilities?tr.getCapabilities()||{}:{}}catch(e){}
+  torchOn=false;$("torchBtn").hidden=!caps.torch;$("torchBtn").textContent="Lamp aan";$("torchBtn").setAttribute("aria-pressed","false");
+  const z=caps.zoom,ok=!!(z&&z.max>z.min);$("zoomRow").hidden=!ok;
+  if(ok){let cur=z.min;try{cur=(tr.getSettings&&tr.getSettings().zoom)||z.min}catch(e){}
+    $("zoomIn").min=String(z.min);$("zoomIn").max=String(Math.min(z.max,z.min*8));$("zoomIn").step=String(z.step||0.1);$("zoomIn").value=String(cur)}
+}
+$("torchBtn").addEventListener("click",async()=>{
+  const tr=camTrack();if(!tr)return;torchOn=!torchOn;
+  try{await tr.applyConstraints({advanced:[{torch:torchOn}]})}catch(e){torchOn=!torchOn;toast("De lamp gaat op deze telefoon niet aan vanuit de browser")}
+  $("torchBtn").textContent=torchOn?"Lamp uit":"Lamp aan";$("torchBtn").setAttribute("aria-pressed",String(torchOn));
+});
+$("zoomIn").addEventListener("input",e=>{const tr=camTrack(),v=Number((e.target&&e.target.value)??$("zoomIn").value);if(tr&&v>0)tr.applyConstraints({advanced:[{zoom:v}]}).catch(()=>{})});
 function stopCam(){
-  scanning=false;stream?.getTracks().forEach(t=>t.stop());stream=null;
+  scanning=false;stream?.getTracks().forEach(t=>t.stop());stream=null;$("torchBtn").hidden=true;$("zoomRow").hidden=true;torchOn=false;
   $("video").hidden=true;$("frame").hidden=true;$("idle").hidden=false;$("startBtn").hidden=false;$("stopBtn").hidden=true;
 }
 function onCode(code){
