@@ -156,7 +156,10 @@ function partnerLink(env, url, name) {
 
 function item(env, p) {
   const price = p && p.offer && Number(p.offer.price) > 0 ? Number(p.offer.price) : null;
-  return { ean: String(p.ean || ''), name: String(p.title || ''), price, url: partnerLink(env, p.url, p.title), img: (p.image && p.image.url) || '' };
+  const was = price && Number(p.offer.strikethroughPrice) > price ? Number(p.offer.strikethroughPrice) : null; // doorgestreepte prijs op bol
+  const o = { ean: String(p.ean || ''), name: String(p.title || ''), price, url: partnerLink(env, p.url, p.title), img: (p.image && p.image.url) || '' };
+  if (was) o.was = was;
+  return o;
 }
 
 function ttlOf(cc) {
@@ -170,6 +173,7 @@ function cleanEan(s) {
   if (!/^\d+$/.test(s)) return '';
   if (s.length === 13) return s;
   if (s.length === 12) return '0' + s;
+  if (s.length === 8) return '00000' + s; // EAN-8: bol kent alleen 13 cijfers, aangevuld met nullen vooraan
   if (s.length === 14 && s[0] === '0') return s.slice(1);
   return '';
 }

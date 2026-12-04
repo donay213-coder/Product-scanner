@@ -101,8 +101,26 @@ test('barcodes: 12 cijfers (UPC) wordt 13, onzin wordt geweigerd zonder bol te v
   assert.strictEqual(r.status, 200);
   assert.ok(s.calls.some((c) => c.url.includes('/products/0012345678905')));
   const before = s.calls.length;
-  for (const bad of ['/ean/1234', '/ean/abc', '/ean/12345678']) assert.strictEqual((await s.call(bad)).status, 400, bad);
+  for (const bad of ['/ean/1234', '/ean/abc', '/ean/1234567']) assert.strictEqual((await s.call(bad)).status, 400, bad);
   assert.strictEqual(s.calls.length, before);
+});
+
+test('barcodes: 8 cijfers (EAN-8) gaat als 13 cijfers naar bol (bol kent alleen 13 cijfers)', async () => {
+  const s = await setup({ bol: bolOk({ product: { ...PRODUCT, ean: '0000096385074' } }) });
+  const r = await s.call('/ean/96385074');
+  assert.strictEqual(r.status, 200);
+  assert.ok(s.calls.some((c) => c.url.includes('/products/0000096385074?')));
+});
+
+test('doorgestreepte prijs van bol komt mee als "was", alleen als die hoger is dan de prijs', async () => {
+  const s = await setup({ bol: bolOk({ product: { ...PRODUCT, offer: { price: 499, strikethroughPrice: 629 } } }) });
+  const r = await s.call('/ean/8806094955121');
+  assert.strictEqual(r.json.price, 499);
+  assert.strictEqual(r.json.was, 629);
+  const t = await setup({ bol: bolOk({ product: { ...PRODUCT, offer: { price: 629, strikethroughPrice: 629 } } }) });
+  assert.ok(!('was' in (await t.call('/ean/8806094955121')).json), 'gelijke prijs: geen "was"');
+  const z = await setup({ bol: bolOk({ search: [{ ...PRODUCT, offer: { price: 499, strikethroughPrice: 629 } }] }) });
+  assert.strictEqual((await z.call('/zoek?q=koelkast')).json.items[0].was, 629, 'ook bij zoeken');
 });
 
 test('product niet bij bol: 404 met found:false; geen aanbod: wel naam, geen prijs', async () => {

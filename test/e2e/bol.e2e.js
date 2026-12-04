@@ -14,6 +14,7 @@ const mk = ({ bol = BOL, bolDown = false, status = { ok: true, partnerlink: true
       if (u === BOL + 'status') return r(status);
       if (u === BOL + 'ean/8806094955121') return r(KOEL);
       if (u === BOL + 'ean/8715017004563') return r({ found: true, ...FIETS });
+      if (u === BOL + 'ean/8715017009999') return r({ found: true, ...FIETS, ean: '8715017009999', price: 24.95, was: 34.95 });
       if (u.startsWith(BOL + 'ean/')) return r({ found: false }, 404);
       if (u.startsWith(BOL + 'zoek?q=')) return r({ items: /koelkast/.test(u) ? [KOEL] : /buitenband/.test(u) ? [FIETS] : [] });
     }
@@ -75,4 +76,10 @@ const mk = ({ bol = BOL, bolDown = false, status = { ok: true, partnerlink: true
   n.click('diagBtn'); await n.wait(900);
   const nl = n.els.diagOut.innerHTML.split('</li>').map(n.strip).find((l) => /bol/.test(l)) || '';
   n.ok(/^! bol.*geen partnerlink/.test(nl), 'testrapport: waarschuwing zonder partnerlink: ' + nl);
+  // 7. aanbieding bij bol: doorgestreepte prijs als "van", label aanbieding
+  const a = mk();
+  await a.scan('8715017009999'); await a.wait(400);
+  const ap = a.strip(a.mk('prices').innerHTML);
+  a.ok(/bol.*aanbieding.*van € 34,95.*€ 24,95/.test(ap), 'bol-aanbieding met van-prijs: ' + ap.slice(0, 200));
+  a.ok(!/van €/.test(t.strip(t.mk('prices').innerHTML)), 'zonder doorgestreepte prijs geen van-prijs');
 })();

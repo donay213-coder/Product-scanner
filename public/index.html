@@ -884,7 +884,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     const {b,e}=await bolP;
     if(e)sources.bol={status:"niet bereikbaar"};
     else if(b&&b.found){
-      if(b.price>0)prices.push({source:"Webshop",shop:"bol",place:"online prijs",matchedName:b.name||"",price:b.price,cur:"EUR",url:b.url||""});
+      if(b.price>0)prices.push({source:"Webshop",shop:"bol",place:"online prijs",matchedName:b.name||"",price:b.price,cur:"EUR",url:b.url||"",...(b.was>b.price?{was:b.was,promo:true}:{})});
       if(!product&&b.name)product={name:b.name,brand:"",qty:"",img:b.img||"",nutri:"",nova:"",eco:"",nonfood:"bol"};
       sources.bol={status:"ok"};
     }else if(!(b&&b.disabled))sources.bol={status:"niet gevonden"}; // disabled: eigen server zonder bol-sleutels, niets melden
@@ -1240,7 +1240,7 @@ function render(){
   const priceRow=(x,i)=>{
     const dd=best&&x.cur==="EUR"?x.price-best.price:null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
-    const sub=[x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
     return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
   $("prices").innerHTML=list.length?(myShops.length&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
