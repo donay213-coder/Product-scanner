@@ -1,4 +1,5 @@
-// Slimste verdeling van je lijstje over twee winkels, met knop om de lijstjes zo te verdelen en terug te zetten.
+// Eén winkel of meer: advies (extra winkel pas vanaf € 3), wat meer winkels toch zouden schelen, knop om toch zo te verdelen
+// en terug te zetten.
 const setup = require('./harness');
 const it = (id, name, qty, pm, ean = '') => ({ id, ean, name, qty, done: false, price: pm.Jumbo ?? null, pm, upd: Date.now() });
 const start = { Jumbo: [
@@ -12,11 +13,12 @@ const { ok, strip, click, mk, ls } = t;
 (async () => {
   click('tabList');
   const b = strip(mk('basket').innerHTML); console.log('MANDJE:', b);
-  ok(/Verdeeld over 2 winkels: Albert Heijn en Dirk samen € 10,23 ?, dat scheelt € 0,88 met alleen Albert Heijn/.test(b), 'advies: AH en Dirk samen € 10,23, € 0,88 goedkoper');
+  ok(/Advies Alles bij Albert Heijn € 11,11/.test(b), 'advies: alles bij Albert Heijn (2 winkels scheelt minder dan € 3)');
+  ok(/2 winkels \(Albert Heijn en Dirk\): € 10,23, € 0,88 goedkoper/.test(b) && /minder dan € 3/.test(b), 'maar wel wat 2 winkels zou schelen: € 0,88');
   ok(/Albert Heijn: Pindakaas, Kaas/.test(b) && /Dirk: 2x Melk, Cola/.test(b), 'wat koop je waar');
   ok(!/Elk product bij de goedkoopste winkel/.test(b), 'geen dubbele mix-regel als die gelijk is aan de verdeling');
-  ok(/data-act="split"/.test(mk('basket').innerHTML), 'knop om zo te verdelen');
-  click('basket', { act: 'split' });
+  ok(/data-act="split" data-n="2"/.test(mk('basket').innerHTML) && /Toch zo verdelen/.test(b), 'knop om toch zo te verdelen');
+  click('basket', { act: 'split', n: '2' });
   let L = JSON.parse(ls.lists);
   ok((L.Jumbo || []).length === 0, 'Jumbo-lijstje is leeg');
   ok(JSON.stringify((L['Albert Heijn'] || []).map((x) => [x.name, x.price])) === JSON.stringify([['Pindakaas', 2.49], ['Kaas', 4.99]]), 'AH: pindakaas en kaas met AH-prijs');
@@ -30,7 +32,7 @@ const { ok, strip, click, mk, ls } = t;
   ok(JSON.stringify(JSON.parse(ls.lists)) === JSON.stringify(start), 'terugzetten: alles weer zoals het was');
   ok(mk('listShop').value === 'Jumbo', 'en je ziet weer het Jumbo-lijstje');
   // terugzetten mag niet als je intussen iets hebt veranderd
-  click('basket', { act: 'split' });
+  click('basket', { act: 'split', n: '2' });
   t.fire('listShop', 'change', { target: { value: 'Dirk' } }); click('listItems', { act: 'done', id: 'm' });
   ok(JSON.parse(ls.lists).Dirk[0].done === true, 'melk afgevinkt op het Dirk-lijstje');
   click('basket', { act: 'unsplit' });

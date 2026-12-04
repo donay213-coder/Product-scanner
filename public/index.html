@@ -103,6 +103,7 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .recrow .rc{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .live .lt1{margin:0 0 4px;font-weight:800;font-size:18px}.live .mut{margin:0 0 10px}
+.planalt{margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:15px}.planalt .morerows{margin-top:4px}.planmin{margin:10px 0 0}.planmin select{min-height:36px;font:inherit;font-size:16px;margin-left:4px}
 .lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
 .amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
@@ -2061,6 +2062,40 @@ function basketItems(all){
   }
   return [...map.values()];
 }
+/* ---------- Eén winkel of meer? ---------- */
+// Advies met een drempel per extra winkel (standaard € 3, zelf te kiezen), alleen jouw winkels als je die gekozen hebt.
+// Wat meer winkels toch zouden schelen staat er altijd bij, met een knop om het toch zo te doen.
+const splitMin=()=>{const v=Number(store.get("splitMin",3));return v>0?v:3};
+const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" en "+a[a.length-1];
+function planHTML(plan){
+  if(!plan.options.length)return "";
+  const rec=plan.options.find(o=>o.n===plan.advice),one=plan.options[0],thr=plan.threshold,n=plan.priced;
+  const by=(o,s)=>o.picks.filter(x=>x.shop===s).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
+  const picksH=o=>o.shops.map(s=>`<div class="pick"><strong>${esc(s)}:</strong> ${by(o,s)}</div>`).join("");
+  const kk=x=>x.ean||x.name.toLowerCase();
+  const already=o=>o.picks.every(p=>(lists[p.shop]||[]).some(x=>!x.done&&kk(x)===p.key));
+  const btn=(o,label)=>o.n<2?"":already(o)?`<p class="mut" style="margin:4px 0 0">Je lijstjes staan al zo verdeeld.</p>`:`<button class="abtn" data-act="split" data-n="${o.n}">${label}</button>`;
+  const cover=o=>o.have<n?` (${o.have} van ${n} producten)`:"";
+  let h=`<div class="answer pairans"><div class="alab">Advies</div>`;
+  if(rec.n===1)h+=`<div class="arow"><div class="where">Alles bij ${esc(rec.shops[0])}</div><div class="big">${eur(rec.total)}</div></div>${rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:""}`;
+  else{
+    h+=`<div class="arow"><div class="where">${rec.n} winkels</div><div class="big">${eur(rec.total)}</div></div>`;
+    h+=`<div class="asub"><strong>${esc(andList(rec.shops))}</strong> · ${plan.reason==="complete"?`Geen ${plan.mine==="used"?"van jouw winkels":"winkel"} heeft alles; zo heb je ${rec.have} van ${n} producten`:`${eur(one.total-rec.total)} goedkoper dan alles bij ${esc(one.shops[0])} (${eur(one.total)})`}</div>`;
+    h+=picksH(rec)+btn(rec,"Zet zo op de lijstjes");
+  }
+  h+=`</div>`;
+  const alts=plan.options.filter(o=>o!==rec);
+  // Minder winkels dan het advies: wat het dan kost.
+  for(const o of alts.filter(o=>o.n<rec.n))h+=`<div class="planalt">${o.n===1?`Alles bij ${esc(o.shops[0])}`:`${o.n} winkels (${esc(andList(o.shops))})`}: ${eur(o.total)}${cover(o)}${o.have===rec.have?`, ${eur(o.total-rec.total)} duurder`:""}</div>`;
+  // Meer winkels dan het advies: wat je dan toch zou besparen, en waarom het advies dat niet doet.
+  for(const o of alts.filter(o=>o.n>rec.n)){
+    const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n;
+    h+=`<div class="planalt"><div>${o.n} winkels (${esc(andList(o.shops))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(thr*extra)}${extra>1?` (${eur(thr)} per extra winkel)`:""}, dus volgens je drempel de moeite niet waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
+  }
+  if(alts.length===0&&rec.n===1)h+=`<p class="mut" style="margin:6px 0 0">Meer winkels is niet goedkoper.</p>`;
+  h+=`<p class="mut planmin">Extra winkel de moeite waard vanaf <select data-act="splitmin" aria-label="Drempel voor een extra winkel">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===thr?" selected":""}>${eur(v)}</option>`).join("")}</select>${plan.mine==="used"?" · Alleen jouw winkels (Mijn winkels).":plan.mine==="none"?" · Geen prijzen van jouw winkels: alle winkels vergeleken.":""}</p>`;
+  return h;
+}
 function renderBasket(){
   if(typeof Match==="undefined"){$("basketCard").hidden=true;return}
   const bi=basketItems($("basketAll").checked),r=Match.compareBasket(bi);
@@ -2073,25 +2108,21 @@ function renderBasket(){
   const canMove=shop=>($("basketAll").checked||shop!==listShop)&&!bi.every(b=>!b.pm||b.pm[shop]==null||(lists[shop]||[]).some(y=>!y.done&&kk(y)===b.key));
   const rowH=x=>`<div class="br br3${first&&x===first?" best":""}"><div><strong>${esc(x.shop)}</strong><div class="sub">${x.complete?(n===1?"1 product":`alle ${n} producten`):`${x.have} van ${n} producten${x.missing.length?`, mist: ${esc(x.missing.slice(0,3).join(", "))}${x.missing.length>3?"…":""}`:""}`}</div></div>${canMove(x.shop)?`<button class="addall" data-act="moveall" data-shop="${esc(x.shop)}" aria-label="Alles op het lijstje van ${esc(x.shop)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="pointer-events:none"><path d="M12 5v14M5 12h14"/></svg></button>`:`<span class="addall-gap"></span>`}<div class="p">${eur(x.total)}${first&&x.complete&&x!==first?`<div class="diff">+ ${eur(x.total-first.total)}</div>`:""}</div></div>`;
   h+=r.rows.slice(0,4).map(rowH).join("")+(r.rows.length>4?`<details class="morerows"><summary>Nog ${r.rows.slice(4,10).length} ${r.rows.slice(4,10).length===1?"winkel":"winkels"}</summary>${r.rows.slice(4,10).map(rowH).join("")}</details>`:"");
-  const pair=typeof Deals!=="undefined"?Deals.bestPair(bi):null;let pairH="";
-  if(pair){
-    const by=s=>pair.picks.filter(x=>x.shop===s).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
-    pairH=`<div class="answer pairans"><div>Verdeeld over 2 winkels: <strong>${esc(pair.shops[0])}</strong> en <strong>${esc(pair.shops[1])}</strong> samen <strong>${eur(pair.total)}</strong>${pair.saving!=null?`, dat scheelt ${eur(pair.saving)} met alleen ${esc(pair.single.shop)}`:pair.complete?`, zo heb je alles`:""}.</div>`
-      +pair.shops.map(s=>`<div class="pick"><strong>${esc(s)}:</strong> ${by(s)}</div>`).join("")
-      +(pair.picks.every(p=>(lists[p.shop]||[]).some(x=>!x.done&&(x.ean||x.name.toLowerCase())===p.key))?`<p style="margin:0">Je lijstjes staan al zo verdeeld.</p>`:`<button class="abtn" data-act="split">Zet zo op de lijstjes</button>`)+`</div>`;
-  }
+  const plan=typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,{mine:myShops,threshold:splitMin()}):null,pairH=plan?planHTML(plan):"";
+  const last=plan&&plan.options.length?plan.options[plan.options.length-1]:null;
   h+=undoLine;
-  if(r.mix.shops.length>1&&!(pair&&(r.mix.shops.length<=2||r.mix.total>=pair.total-0.005)))h+=`<div class="sav">Elk product bij de goedkoopste winkel: <strong>${eur(r.mix.total)}</strong> (${r.mix.shops.length} winkels)${r.saving>=0.01?`, dat scheelt ${eur(r.saving)} met de beste enkele winkel`:""}.</div><details><summary>Wat koop je waar</summary>${r.mix.picks.map(x=>`<div class="br"><div>${x.qty>1?x.qty+"x ":""}${esc(x.name)}</div><div class="p">${esc(x.shop)} · ${eur(x.price)}</div></div>`).join("")}</details>`;
+  if(r.mix.shops.length>1&&!(last&&(r.mix.shops.length<=last.n||r.mix.total>=last.total-0.005)))h+=`<div class="sav">Elk product bij de goedkoopste winkel: <strong>${eur(r.mix.total)}</strong> (${r.mix.shops.length} winkels)${r.saving>=0.01?`, dat scheelt ${eur(r.saving)} met de beste enkele winkel`:""}.</div><details><summary>Wat koop je waar</summary>${r.mix.picks.map(x=>`<div class="br"><div>${x.qty>1?x.qty+"x ":""}${esc(x.name)}</div><div class="p">${esc(x.shop)} · ${eur(x.price)}</div></div>`).join("")}</details>`;
   const upds=bi.filter(x=>x.pm&&Object.keys(x.pm).length&&x.upd).map(x=>x.upd);
   h+=`<p class="mut" style="margin:8px 0 0">${r.skipped?`${r.skipped} ${r.skipped===1?"product":"producten"} zonder prijs ${r.skipped===1?"is":"zijn"} niet meegeteld. `:""}${upds.length?`Gebaseerd op prijzen van ${Match.ageText(Math.min(...upds),Date.now())}.`:"Gebaseerd op de prijzen op het moment dat je een product op het lijstje zette."}</p>`;
   $("basket").innerHTML=pairH+h;
 }
 /* ---------- Lijstjes verdelen over twee winkels (met terugzetten) ---------- */
 let splitUndo=null;
-function applySplit(){
-  const pair=Deals.bestPair(basketItems($("basketAll").checked));if(!pair)return;
-  const moved=moveItems(new Map(pair.picks.map(p=>[p.key,p])),pair.shops[0]);
-  toast(`${moved} ${moved===1?"product":"producten"} verdeeld over ${pair.shops.join(" en ")}`);
+function applySplit(n){
+  const plan=Deals.shopPlan(basketItems($("basketAll").checked),{mine:myShops,threshold:splitMin()});if(!plan)return;
+  const o=plan.options.find(x=>x.n===(Number(n)||plan.advice));if(!o||o.n<2)return;
+  const moved=moveItems(new Map(o.picks.map(p=>[p.key,p])),o.shops[0]);
+  toast(`${moved} ${moved===1?"product":"producten"} verdeeld over ${andList(o.shops)}`);
 }
 function moveAll(shop){
   const to=new Map(basketItems($("basketAll").checked).filter(b=>b.pm&&b.pm[shop]!=null).map(b=>[b.key,{shop,price:b.pm[shop]}]));
@@ -2118,7 +2149,8 @@ function undoSplit(){
   if(JSON.stringify(lists)!==splitUndo.after){splitUndo=null;renderLists();toast("Terugzetten kan niet meer: je lijstjes zijn intussen veranderd");return}
   lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;saveLists();renderLists();toast("Lijstjes teruggezet");
 }
-$("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="split")applySplit();else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
+$("basket").addEventListener("change",e=>{const d=e.target.dataset||{};if(d.act==="splitmin"){store.set("splitMin",Number(e.target.value)||3);renderBasket()}});
+$("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="split")applySplit(d.n);else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
 /* ---------- Bespaarteller ---------- */
 let spendLog=store.get("spent",[]),spendArm=false;
 function drawSpend(){

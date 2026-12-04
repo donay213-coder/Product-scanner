@@ -68,7 +68,7 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Mijn voorkeuren (vegetarisch, vegan, 14 allergenen) met waarschuwingen bij producten en in de lijstjes
 - Gezondere keuzes: producten uit dezelfde categorie met een betere Nutri-Score, met prijs
 - Boodschappenlijstjes per winkel, mandje vergelijken (waar is je hele lijstje het goedkoopst)
-- Slimste verdeling over twee winkels ("Dirk en Lidl samen € 26,50"), met een knop om je lijstjes zo te verdelen en een knop om dat terug te zetten
+- Eén winkel of meer? Advies bij "Waar is je lijstje het goedkoopst?": de goedkoopste combinatie van 1, 2 of 3 winkels (alleen jouw winkels als je Mijn winkels hebt gekozen). Een extra winkel raadt de app pas aan als die minstens € 3 scheelt (per extra winkel; zelf te kiezen: € 1, 2, 3, 5 of 10) of als je anders producten mist. Wat meer winkels toch zouden schelen staat er altijd bij, ook onder de drempel, met wat je dan waar koopt en een knop "Toch zo verdelen" (terugzetten kan)
 - Goedkoper huismerk: bij een A-merk per winkel het eigen merk van hetzelfde soort product en dezelfde smaak (AH, Jumbo, PLUS, SPAR, 1 de Beste, G'woon, Lidl), met besparing per liter of kilo
 - Tip "beste koop": een andere grootte of verpakking die per liter of kilo minstens 10% goedkoper is
 - Lijstje delen als tekst met een link; wie de link opent, kan het lijstje in zijn eigen app zetten (het lijstje zit in de link zelf, er is geen server)

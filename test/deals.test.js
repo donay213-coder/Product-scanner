@@ -140,3 +140,39 @@ test('cheaperInCategory: zelfde soort (categorie), ander merk, goedkoper per kil
   const only = [{ key: 'lidl', items: [P('Lidl Cola cherry', 0.69, '1,5 l')] }];
   assert.deepStrictEqual(D.cheaperInCategory(only, "Cola's", plain, [{ chain: 'ah', price: 2.29, unit: { v: 1.527, label: 'l' } }]), [], 'alleen een andere smaak: geen alternatief');
 });
+
+test('shopPlan: advies 1 winkel als meer winkels minder dan de drempel (€ 3) scheelt, met wat je dan wel zou besparen', () => {
+  const p = D.shopPlan(basket);
+  assert.equal(p.advice, 1);
+  assert.equal(p.reason, 'single');
+  assert.deepStrictEqual(p.options.map((o) => [o.n, o.shops, o.total, o.saving]), [[1, ['Albert Heijn'], 11.11, 0], [2, ['Albert Heijn', 'Dirk'], 10.23, 0.88]]);
+  assert.equal(p.options.find((o) => o.n === 3), undefined, 'derde winkel levert niets op: geen optie');
+  const low = D.shopPlan(basket, { threshold: 0.5 });
+  assert.deepStrictEqual([low.advice, low.reason], [2, 'cheaper']);
+});
+
+test('shopPlan: drie winkels als elke extra winkel genoeg scheelt; drempel geldt per extra winkel', () => {
+  const b3 = [{ name: 'P1', qty: 1, pm: { X: 5, Y: 10, Z: 10 } }, { name: 'P2', qty: 1, pm: { X: 10, Y: 5, Z: 10 } }, { name: 'P3', qty: 1, pm: { X: 10, Y: 10, Z: 5 } }];
+  const p = D.shopPlan(b3);
+  assert.equal(p.advice, 3);
+  assert.deepStrictEqual(p.options.map((o) => [o.n, o.total, o.saving]), [[1, 25, 0], [2, 20, 5], [3, 15, 10]]);
+  assert.equal(D.shopPlan(b3, { threshold: 6 }).advice, 1, '2 winkels scheelt 5 (< 6); 3 winkels 10 (< 2 × 6)');
+  assert.equal(D.shopPlan(b3, { max: 2 }).options.length, 2, 'hooguit 2 winkels als je dat kiest');
+});
+
+test('shopPlan: alleen Mijn winkels; geen van jouw winkels heeft prijzen: alle winkels', () => {
+  const p = D.shopPlan(basket, { mine: ['dirk', 'Jumbo'] });
+  assert.equal(p.mine, 'used');
+  assert.deepStrictEqual(p.options.map((o) => [o.shops, o.total, o.have]), [[['Dirk'], 12.24, 4], [['Jumbo', 'Dirk'], 11.03, 4]]);
+  assert.equal(D.shopPlan(basket, { mine: ['Lidl'] }).mine, 'none');
+  assert.equal(D.shopPlan(basket, { mine: ['Lidl'] }).options[0].shops[0], 'Albert Heijn');
+  assert.equal(D.shopPlan(basket).mine, 'all');
+});
+
+test('shopPlan: heeft geen enkele winkel alles, dan meer winkels om alles te hebben', () => {
+  const gap = [{ name: 'A', qty: 1, pm: { X: 1 } }, { name: 'B', qty: 1, pm: { Y: 1 } }];
+  const p = D.shopPlan(gap);
+  assert.deepStrictEqual([p.advice, p.reason, p.options[1].have, p.options[0].have], [2, 'complete', 2, 1]);
+  assert.equal(p.options[1].saving, null, 'niet te vergelijken: de ene winkel heeft minder');
+  assert.equal(D.shopPlan([]), null);
+});

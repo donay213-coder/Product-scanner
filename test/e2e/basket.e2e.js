@@ -46,8 +46,9 @@ const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-add="(
   ok(/Albert Heijn alle 2 producten € 4,34/.test(t),'AH € 4,34');
   ok(/Dirk.*1 van 2.*mist: Calvé Pindakaas.*€ 0,99/.test(t),'Dirk onvolledig (1 van 2), mist pindakaas, € 0,99');
   ok(t.indexOf('Jumbo alle')<t.indexOf('Albert Heijn alle')&&t.indexOf('Albert Heijn alle')<t.indexOf('Dirk 1 van'),'volgorde: Jumbo, AH, Dirk');
-  ok(/Elk product bij de goedkoopste winkel: € 4,08 \(2 winkels\), dat scheelt € 0,06/.test(t),'mix € 4,08 over 2 winkels, besparing € 0,06');
-  ok(/Wat koop je waar/.test(t)&&/Dirk · € 0,99/.test(t)&&/Jumbo · € 3,09/.test(t),'uitsplitsing wat je waar koopt');
+  // Eén winkel of meer: 2 winkels scheelt € 0,06 (onder de drempel van € 3), maar staat er wel bij
+  ok(/Advies Alles bij Jumbo € 4,14/.test(t)&&/2 winkels \(Jumbo en Dirk\): € 4,08, € 0,06 goedkoper/.test(t),'mix € 4,08 over 2 winkels, besparing € 0,06');
+  ok(/Wat koop je dan waar/.test(t)&&/Dirk: halfvolle melk 1 l/i.test(t)&&/Jumbo: Calvé Pindakaas/.test(t),'uitsplitsing wat je waar koopt');
   // handmatig item zonder prijs telt niet mee
   mk('liName').value='bruine bonen';mk('liPrice').value='';handlers.listAdd.submit({preventDefault(){}});
   ok(/1 product zonder prijs is niet meegeteld/.test(strip(els.basket.innerHTML)),'item zonder prijs gemeld als niet meegeteld');
@@ -55,7 +56,7 @@ const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-add="(
   const mid=(JSON.parse(ls.lists).Jumbo.find(x=>/melk/i.test(x.name))).id;
   click('listItems',{act:'inc',id:mid});
   let t2=strip(els.basket.innerHTML);
-  ok(/Goedkoopst bij Jumbo\s*: € 5,19/.test(t2)&&/€ 5,07/.test(t2)&&/scheelt € 0,12/.test(t2),'aantal 2 melk telt mee in totaal, mix en besparing');
+  ok(/Goedkoopst bij Jumbo\s*: € 5,19/.test(t2)&&/€ 5,07, € 0,12 goedkoper/.test(t2),'aantal 2 melk telt mee in totaal, mix en besparing');
   // afvinken via de UI haalt melk uit de berekening: alleen pindakaas, Jumbo 3,09 en geen mix-blok
   click('listItems',{act:'done',id:mid});
   let t3=strip(els.basket.innerHTML);
