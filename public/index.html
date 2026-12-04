@@ -478,6 +478,9 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <p class="mut" id="tankSrc" hidden>Bron: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, met gegevens van de Markttransparenzstelle für Kraftstoffe (licentie CC BY 4.0).</p>
   </details>
   <div class="card"><label class="setting" style="display:flex;align-items:center;gap:10px;justify-content:space-between">Weekbudget voor boodschappen <input id="budgetIn" inputmode="decimal" placeholder="bijv. 80" aria-label="Weekbudget in euro" style="max-width:120px;text-align:right"></label><p class="mut" style="margin:6px 0 0">De bespaarteller laat zien hoeveel er deze week nog over is, en bij je lijstje of het erin past. Leeg = geen budget.</p></div>
+  <div class="card"><p class="setting" style="margin:0 0 8px;font-weight:700">Vaste boodschappen vanzelf op je lijstje</p>
+    <div class="row" style="gap:8px"><select id="favEvery" aria-label="Hoe vaak"><option value="0">Nooit</option><option value="7">Elke week</option><option value="14">Om de week</option></select><select id="favDay" aria-label="Op welke dag"><option value="1">maandag</option><option value="2">dinsdag</option><option value="3">woensdag</option><option value="4">donderdag</option><option value="5">vrijdag</option><option value="6">zaterdag</option><option value="0">zondag</option></select></div>
+    <p class="mut" id="favAutoInfo" style="margin:8px 0 0"></p></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound" style="width:22px;min-height:22px"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh" style="width:22px;min-height:22px"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
   <div class="card" id="diagCard" hidden>
@@ -1276,6 +1279,37 @@ function drawFavs(){
   $("favs").innerHTML=favs.map(f=>{const k=keyOf(f),ch=typeof Recent!=="undefined"?Recent.change(f):null;
     return `<div class="favline"><button type="button" class="hrow" data-fopen="${esc(k)}">${thumb(f.img,"")}<span><strong>${esc(f.name)}</strong><span class="sub">${priceSub(f)||"prijs nog onbekend"}${ch?` <span class="diff ${ch<0?"down":"up"}">${ch<0?"▼":"▲"} ${eur(Math.abs(ch))} sinds toevoegen</span>`:""}</span></span></button><button type="button" class="favadd" data-fadd="${esc(k)}" aria-label="Op lijstje ${esc(f.shop||listShop||"")}">${PLUSSVG} Lijstje</button></div>`}).join("");
 }
+/* ---------- Vaste boodschappen vanzelf op je lijstje ---------- */
+// Op de gekozen dag (elke week of om de week) gaan je vaste boodschappen op het lijstje van hun winkel; wat er al op staat blijft.
+const favCfg=()=>store.get("favAuto",{every:0,day:6});
+function drawFavAuto(){
+  const c=favCfg();$("favEvery").value=String(c.every);$("favDay").value=String(c.day);
+  const nx=typeof Recent!=="undefined"?Recent.nextOcc(Date.now(),c,store.get("favAutoLast",null)):null;
+  $("favAutoInfo").textContent=!c.every?"Je vaste boodschappen (ster op de productkaart) gaan dan vanzelf op het lijstje van hun winkel.":!favs.length?"Je hebt nog geen vaste boodschappen: tik op de ster bij een product.":`Volgende keer: ${new Date(nx).toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"})} (${favs.length} vaste ${favs.length===1?"boodschap":"boodschappen"}).`;
+}
+function favAutoRun(){
+  const c=favCfg();if(!c.every||!favs.length||typeof Recent==="undefined")return;
+  const occ=Recent.favDue(Date.now(),c,store.get("favAutoLast",null));if(occ==null)return;
+  let n=0;
+  for(const f of favs){
+    const shop=f.shop||listShop||BASESHOPS[0],arr=lists[shop]||[];
+    const ex=arr.find(x=>(f.code&&x.ean===f.code)||(!f.code&&String(x.name).toLowerCase()===String(f.name).toLowerCase()));
+    if(ex&&!ex.done)continue;
+    if(ex){ex.done=false;n++;continue}
+    addSimple(shop,{ean:f.code||"",name:f.name,price:f.price??null,q:f.q||"",img:f.img||""});n++;
+  }
+  store.set("favAutoLast",occ);saveLists();renderLists();drawFavAuto();
+  if(n)toast(`${n} vaste ${n===1?"boodschap":"boodschappen"} op je lijstje gezet`);
+}
+function favAutoSet(){
+  const old=favCfg(),every=Number($("favEvery").value)||0,day=Number($("favDay").value);
+  store.set("favAuto",{every,day:Number.isFinite(day)?day:6});
+  // Aanzetten of andere dag: de eerste keer op de eerstvolgende gekozen dag (niet meteen).
+  if(every&&(old.every!==every||old.day!==day)&&typeof Recent!=="undefined"){const occ=Recent.occurrence(Date.now(),day);store.set("favAutoLast",occ-(every-7)*864e5)}
+  drawFavAuto();
+}
+$("favEvery").addEventListener("change",e=>{if(e&&e.target&&e.target.value!=null)$("favEvery").value=e.target.value;favAutoSet()});
+$("favDay").addEventListener("change",e=>{if(e&&e.target&&e.target.value!=null)$("favDay").value=e.target.value;favAutoSet()});
 $("favs").addEventListener("click",e=>{
   const t=(e.target.closest&&e.target.closest("[data-fadd],[data-fopen]"))||e.target,ds=t.dataset||{},k=ds.fadd||ds.fopen;if(!k)return;
   const f=favs.find(x=>keyOf(x)===k);if(!f)return;
@@ -1613,7 +1647,7 @@ async function checkUpdate(){
     if(v&&v!==window.APP_VERSION){$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
   }catch(e){}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
@@ -2595,7 +2629,7 @@ $("importBar").addEventListener("click",e=>{
   incoming=null;$("importBar").hidden=true;$("importBar").innerHTML="";clearHash();
 });
 checkIncoming();window.addEventListener?.("hashchange",checkIncoming);
-liveTick();
+liveTick();drawFavAuto();favAutoRun();
 // Eén keer per dag vragen of de eigen server samen bijhouden kan (KV-opslag gekoppeld); zo niet, dan geen knop.
 (async()=>{
   if(!HAS_SYNC)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5)return;

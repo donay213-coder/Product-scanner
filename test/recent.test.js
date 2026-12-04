@@ -59,3 +59,19 @@ test('Duitse winkels: namen en zoeklinks (Google, alleen binnen de site van de w
   assert.deepStrictEqual(Shops.deLinks('', ['REWE']), []);
   assert.ok(Shops.isDe('rewe') && !Shops.isDe('Lidl'), 'Lidl zonder "Duitsland" is de Nederlandse');
 });
+
+test('vaste boodschappen automatisch: op de gekozen dag, elke week of om de week, niet dubbel', () => {
+  const R2 = require('../lib/recent.js');
+  const mon = new Date(2026, 11, 7, 9, 0).getTime(); // maandag 7 december 2026, 9:00
+  const cfg = { every: 7, day: 1 };
+  assert.equal(R2.occurrence(mon, 1), new Date(2026, 11, 7).getTime(), 'vandaag maandag 0:00');
+  assert.equal(R2.occurrence(new Date(2026, 11, 9, 9).getTime(), 1), new Date(2026, 11, 7).getTime(), 'woensdag: afgelopen maandag');
+  assert.equal(R2.favDue(mon, cfg, null), new Date(2026, 11, 7).getTime(), 'nog nooit: nu');
+  assert.equal(R2.favDue(mon, cfg, new Date(2026, 11, 7).getTime()), null, 'vandaag al gedaan');
+  assert.equal(R2.favDue(new Date(2026, 11, 14, 8).getTime(), cfg, new Date(2026, 11, 7).getTime()), new Date(2026, 11, 14).getTime(), 'een week later');
+  const two = { every: 14, day: 1 };
+  assert.equal(R2.favDue(new Date(2026, 11, 14, 8).getTime(), two, new Date(2026, 11, 7).getTime()), null, 'om de week: nog niet');
+  assert.equal(R2.favDue(new Date(2026, 11, 21, 8).getTime(), two, new Date(2026, 11, 7).getTime()), new Date(2026, 11, 21).getTime(), 'om de week: nu wel');
+  assert.equal(R2.favDue(mon, { every: 0, day: 1 }, null), null, 'uit');
+  assert.equal(R2.nextOcc(mon, cfg, new Date(2026, 11, 7).getTime()), new Date(2026, 11, 14).getTime());
+});
