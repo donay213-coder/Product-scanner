@@ -320,6 +320,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   <div class="card">
     <h2 class="ch">Alle winkels</h2>
     <ul class="list" id="prices"></ul>
+    <div id="border" hidden></div>
     <button class="linkbtn fixname" id="fixName" type="button" hidden>Verkeerd product? Zoek op naam</button>
     <details class="srcinfo"><summary>Over deze prijzen</summary><p class="mut" id="pricesNote"></p></details>
   </div>
@@ -1216,6 +1217,16 @@ function saveHintText(d){
 const HAS_DEP=typeof Deposit!=="undefined";
 // Nederland of Duitsland (Pfand): naar de winkel. Zijn al je winkels Duits (Mijn winkels), dan Duitse regels.
 const countryOf=shop=>typeof Shops!=="undefined"&&Shops.isDe&&shop&&Shops.isDe(shop)?"de":"nl";
+// Buurlanden: laagste prijs per buurland naast je eigen land (Open Prices kent het land van elke winkel).
+function drawBorder(rows){
+  const el=$("border"),r=typeof Border!=="undefined"?Border.compare(rows,{home:country==="de"?"DE":"NL",isDe:n=>typeof Shops!=="undefined"&&Shops.isDe(n)}):null;
+  if(!r){el.innerHTML="";el.hidden=true;return}
+  const day=d=>d?new Date(d).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"}):"";
+  const row=o=>`<li><div><strong>${esc(o.name)}</strong><div class="sub">${esc([[o.shop,(o.place||"").split(",")[0]].filter(Boolean).join(", "),day(o.date)].filter(Boolean).join(" · "))}</div></div><div><div class="p">${eur(o.price)}</div>${o.diff!=null?`<div class="diff ${o.diff<0?"down":o.diff>0?"up":"best"}">${o.diff<0?eur(-o.diff)+" goedkoper":o.diff>0?eur(o.diff)+" duurder":"even duur"}</div>`:""}</div></li>`;
+  el.innerHTML=`<h3 class="ch" style="margin-top:14px">Buurlanden</h3><ul class="list">${r.others.map(row).join("")}</ul>`
+    +`<p class="mut" style="margin:6px 0 0">${r.home?`${esc(r.homeName)}: ${eur(r.home.price)} bij ${esc(r.home.shop)}.`:`In ${esc(r.homeName)} nog geen prijs bekend.`} Prijzen buiten Nederland komen van Open Prices: door mensen ingestuurd, per winkel en soms wat ouder (hooguit een jaar). Statiegeld of Pfand zit er niet in.</p>`;
+  el.hidden=false;
+}
 const depCountry=best=>country==="de"||myShops.length&&typeof Shops!=="undefined"&&Shops.isDe&&myShops.every(x=>Shops.isDe(x))?"de":countryOf(best&&best.shop);
 function depOf(d,rows,country){
   if(!HAS_DEP)return null;
@@ -1252,7 +1263,7 @@ function render(){
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",hasMine()&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
   $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${verdictLine(verdict)}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op lijstje ${esc(best.shop)}</button></div>`:"";
-  current.rows=list;
+  current.rows=list;drawBorder(list);
   const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
   const priceRow=(x,i)=>{
