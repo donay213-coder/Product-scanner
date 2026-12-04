@@ -221,6 +221,9 @@ button.ghost{border:0;background:none;color:var(--ink)}
 /* lijstjes */
 .schips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.schips::-webkit-scrollbar{display:none}
 .schips button{flex:none;min-height:40px;border-radius:99px;border:1.5px solid var(--line);font-weight:700;padding:0 14px;gap:6px}
+.schips.wrap{flex-wrap:wrap;overflow:visible;margin:10px 0}.schips.wrap:empty{display:none}
+#shopFound .list li:first-child .addi{border-color:var(--line)}
+.sfhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.sfbtns{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
 .schips button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .schips .n{font-size:12px;font-weight:800;opacity:.75;pointer-events:none}
 .schips .addshop{border-style:dashed;color:var(--mut)}
@@ -403,12 +406,13 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   </div>
   <div class="schips" id="shopChips"></div>
   <div class="card" id="shopPanel" hidden>
+    <form class="ean" id="shopAdd">
+      <input id="shopName" placeholder="Zoek een winkel of typ een nieuwe" aria-label="Winkel zoeken of toevoegen" maxlength="40" autocomplete="off">
+      <button type="submit">Zoek</button>
+    </form>
+    <div class="schips wrap" id="shopHits" aria-live="polite"></div>
     <label class="mut" for="listShop">Alle winkels</label>
     <select id="listShop" aria-label="Winkel"></select>
-    <form class="ean" id="shopAdd">
-    <input id="shopName" placeholder="Nieuwe winkel, bv. Buurtsuper Jansen" aria-label="Naam van de nieuwe winkel" maxlength="40">
-    <button type="submit">Winkel toevoegen</button>
-  </form>
     <button id="shopDel" hidden>Winkel verwijderen</button>
   </div>
   <form class="addrow" id="listAdd">
@@ -437,6 +441,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <span class="mut" id="refreshInfo" aria-live="polite"></span>
     <button id="refreshBtn" type="button">↻ Prijzen verversen</button>
   </div>
+  <div class="card" id="shopFound" hidden></div>
   <div class="card"><div class="lhead" id="listHead" hidden><button type="button" class="ghost tog" id="listGroupBtn" aria-pressed="false">Op afdeling</button></div><div id="listItems"></div><div class="tot" id="listTotal"></div><p class="mut" id="listNote"></p></div>
 
   <div class="card live" id="liveCard" hidden style="margin-top:12px" aria-live="polite"></div>
@@ -538,6 +543,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
+          <li>bij Lijstjes, als je een winkel kiest of toevoegt waarvan de app geen supermarktprijzen heeft: de naam van die winkel naar Open Prices, om de prijzen op te halen die gebruikers bij winkels met die naam hebben ingestuurd (één keer per winkel);</li>
           <li>bij "Afstand meetellen": de lijst met winkels van je regio (een vak van ongeveer 25 km) van GitHub, gemaakt uit OpenStreetMap. Je locatie zelf gaat nergens heen; de afstanden rekent je telefoon uit;</li>
           <li>bij "Kassabon fotograferen": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;</li>
           <li>productfoto's van Open Food Facts.</li>
@@ -577,7 +583,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-ab6a9c4";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-5dac0c9";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -3480,6 +3486,100 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Folders = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 })();</script>
+<script>(function(){
+// Winkel zoeken bij Lijstjes, en wat open bronnen weten over een winkel die de app nog niet kende:
+// de webshopcatalogus (partnerfeeds), de weekaanbiedingen (folders) en Open Prices (door gebruikers ingestuurde prijzen).
+// Alleen pure functies; de app doet de verzoeken.
+(function (root) {
+  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const byName = (a, b) => a.name.localeCompare(b.name, 'nl', { sensitivity: 'base' });
+  const row = (o) => ({ name: '', qty: '', price: null, ean: '', date: '', place: '', country: '', promo: false, img: '', src: '', ...o });
+
+  // Winkelnamen die bij de zoekterm passen: precies gelijk, dan begin van de naam, dan begin van een woord, dan ergens erin.
+  function matchShops(q, names, max = 8) {
+    const nq = norm(q);
+    if (!nq) return { hits: [], exact: null };
+    const seen = new Set(), found = [];
+    let exact = null;
+    for (const name of names || []) {
+      const n = norm(name);
+      if (!n || seen.has(n)) continue;
+      seen.add(n);
+      const sc = n === nq ? 0 : n.startsWith(nq) ? 1 : (' ' + n).includes(' ' + nq) ? 2 : n.includes(nq) ? 3 : -1;
+      if (sc < 0) continue;
+      if (sc === 0 && !exact) exact = name;
+      found.push([name, sc]);
+    }
+    found.sort((a, b) => a[1] - b[1] || a[0].length - b[0].length || a[0].localeCompare(b[0], 'nl'));
+    return { hits: found.slice(0, max).map((x) => x[0]), exact };
+  }
+
+  // Dezelfde winkel: precies die naam, of die naam met iets erachter ("Kruidvat Amsterdam"), niet "Satisfaction" bij "Action".
+  function sameShop(name, q) {
+    const a = norm(name), b = norm(q);
+    return !!a && !!b && (a === b || a.startsWith(b + ' '));
+  }
+
+  // Open Prices-vestigingen van deze winkel met prijzen; eigen landen eerst (anders de rest), meeste prijzen eerst.
+  function pickLocations(items, q, { prefer = ['NL', 'BE', 'DE'], max = 5 } = {}) {
+    const mine = (items || []).filter((l) => l && Number(l.price_count) > 0 && (sameShop(l.osm_name, q) || sameShop(l.osm_brand, q)));
+    const want = new Set(prefer.map((c) => String(c).toUpperCase()));
+    const local = mine.filter((l) => want.has(String(l.osm_address_country_code || '').toUpperCase()));
+    return (local.length ? local : mine).sort((a, b) => b.price_count - a.price_count).slice(0, max);
+  }
+
+  // Prijzen van Open Prices: per product de nieuwste prijs in euro; prijzen per categorie of zonder naam tellen niet.
+  function fromPrices(items) {
+    const best = new Map();
+    for (const it of items || []) {
+      if (!it || (it.type && it.type !== 'PRODUCT') || it.currency !== 'EUR' || !(Number(it.price) > 0)) continue;
+      const p = it.product || {};
+      const name = String(p.product_name || '').trim() || String(it.product_name || '').trim();
+      if (!name) continue;
+      const code = String(it.product_code || ''), ean = /^\d{8,14}$/.test(code) ? code : '';
+      const key = ean || 'n:' + norm(name), date = String(it.date || '');
+      const old = best.get(key);
+      if (old && old.date >= date) continue;
+      const L = it.location || {};
+      best.set(key, row({ name: name.slice(0, 160), qty: String(p.quantity || '').slice(0, 40), price: Math.round(Number(it.price) * 100) / 100, ean, date,
+        place: String(L.osm_address_city || ''), country: String(L.osm_address_country_code || '').toUpperCase(), promo: !!it.price_is_discounted,
+        img: typeof p.image_url === 'string' && /^https:\/\//.test(p.image_url) ? p.image_url : '', src: 'Open Prices' }));
+    }
+    return [...best.values()].sort(byName);
+  }
+
+  // Webshopcatalogus: alle producten van deze winkel.
+  function fromCatalog(cat, shop) {
+    if (!cat || !Array.isArray(cat.items) || !Array.isArray(cat.shops)) return [];
+    const idx = new Set(cat.shops.map((s, i) => (sameShop(s, shop) ? i : -1)).filter((i) => i >= 0));
+    if (!idx.size) return [];
+    return cat.items.filter((x) => idx.has(x[2])).map(([n, c, , e]) => row({ name: String(n), price: Math.round(Number(c)) / 100, ean: e ? String(e) : '', src: 'Webshop' })).sort(byName);
+  }
+
+  // Weekaanbiedingen van deze winkel (Folders.flatten-lijst).
+  function fromFolders(list, shop) {
+    return (list || []).filter((o) => o && (sameShop(o.shop, shop) || norm(o.key) === norm(shop)) && (o.price > 0 || o.deal))
+      .map((o) => ({ ...row({ name: (o.product + ' ' + (o.size || '')).trim(), price: o.price > 0 ? o.price : null, promo: true, src: 'Folder' }), deal: o.deal || '', until: o.until || '' }))
+      .sort(byName);
+  }
+
+  // Samenvoegen in volgorde van voorkeur (eerste groep gaat voor); zelfde barcode of zelfde naam telt één keer.
+  function merge(groups, max = 200) {
+    const seen = new Set(), out = [];
+    for (const g of groups || []) for (const x of g || []) {
+      const kn = 'n:' + norm(x.name), ke = x.ean ? 'e:' + x.ean : '';
+      if (seen.has(kn) || (ke && seen.has(ke))) continue;
+      seen.add(kn); if (ke) seen.add(ke);
+      out.push(x);
+    }
+    return out.slice(0, max).sort(byName);
+  }
+
+  const API = { norm, matchShops, sameShop, pickLocations, fromPrices, fromCatalog, fromFolders, merge };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.ShopFind = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+})();</script>
 <script>
 {
 const SHOPS=[
@@ -5008,6 +5108,8 @@ $("bkNo").addEventListener("click",()=>{bkPending=null;$("bkConfirm").hidden=tru
 
 /* ---------- Boodschappenlijstjes per winkel ---------- */
 let lists=store.get("lists",{}),listShop=store.get("listShop",""),alarmEdit=null;
+const OP_API="https://prices.openfoodfacts.org/api/v1/",HAS_SF=typeof ShopFind!=="undefined"; // winkel zoeken (zie drawShopHits)
+let shopFinds=store.get("shopFinds",{}),shopFoundAll=false;const shopFinding=new Set();
 const HAS_MATCH=typeof Match!=="undefined";
 const parseEur=t=>{const v=parseFloat(String(t||"").replace(/[€\s]/g,"").replace(",","."));return v>0?Math.round(v*100)/100:null};
 const alarmText=a=>`🔔 Richtprijs gehaald: ${a.name} ${eur(a.price)} bij ${a.shop}`;
@@ -5370,6 +5472,7 @@ function renderLists(){
   }
   $("listNote").textContent=[budNote,unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
   const n=countAll();$("listCount").textContent=n?String(n):"";
+  if(typeof drawShopFound==="function"&&HAS_SF)drawShopFound();
   renderBasket();renderRefresh();
 }
 /* ---------- Prijzen verversen ---------- */
@@ -5586,16 +5689,84 @@ liveTick();drawFavAuto();favAutoRun();
 })();
 $("basketAll").checked=!!store.get("basketAll",false);
 $("basketAll").addEventListener("change",()=>{store.set("basketAll",$("basketAll").checked);renderBasket()});
+// Winkel zoeken bij Lijstjes. Een winkel zonder supermarktprijzen (nieuw, of bv. Hema, Action, REWE) haalt één keer op
+// wat open bronnen erover weten: webshopcatalogus, weekaanbiedingen en Open Prices (door gebruikers ingestuurde prijzen).
+const allShopNames=()=>[...BASESHOPS,...(typeof Shops!=="undefined"&&Shops.OTHER_SHOPS||[]),...DE_NAMES,...TANK,...customShops,...Object.keys(lists)];
+const hasShopData=n=>TANK.includes(n)||Object.values(typeof Shops!=="undefined"?Shops.CHAINS:{}).some(c=>ShopFind.norm(c.name)===ShopFind.norm(n));
+function saveFinds(){const ks=Object.keys(shopFinds).sort((a,b)=>shopFinds[b].t-shopFinds[a].t);for(const k of ks.slice(10))delete shopFinds[k];store.set("shopFinds",shopFinds)}
+function drawShopHits(){
+  if(!HAS_SF)return;
+  const q=$("shopName").value.trim(),{hits,exact}=ShopFind.matchShops(q,allShopNames(),8),nq=ShopFind.norm(q);
+  const canNew=nq.length>=2&&!exact&&!hits.some(n=>ShopFind.norm(n).startsWith(nq));
+  $("shopHits").innerHTML=hits.map(n=>`<button type="button" data-pick="${esc(n)}">${esc(n)}</button>`).join("")+(canNew?`<button type="button" class="addshop" data-new="${esc(q.slice(0,40))}">+ ${esc(q.slice(0,40))} toevoegen</button>`:"");
+  return {hits,exact,canNew};
+}
+function pickShop(n){
+  listShop=n;store.set("listShop",n);$("shopName").value="";$("shopHits").innerHTML="";$("shopPanel").hidden=true;shopFoundAll=false;renderLists();
+  if(HAS_SF&&!hasShopData(n)&&!shopFinds[n])findForShop(n);
+}
+function newShop(name){const n=addCustomShop(name);if(!n)return;fillShopSelect();toast(`${n} toegevoegd`);pickShop(n)}
+async function findForShop(shop){
+  if(!HAS_SF||shopFinding.has(shop))return;
+  shopFinding.add(shop);if(listShop===shop)drawShopFound();
+  const de=myShops.length&&typeof Shops!=="undefined"&&Shops.isDe&&myShops.every(x=>Shops.isDe(x));
+  const op=(async()=>{
+    const j=await withTimeout(getJSON(`${OP_API}locations?osm_name__like=${encodeURIComponent(shop)}&size=50`),10000);
+    const locs=ShopFind.pickLocations(j&&j.items,shop,{prefer:de?["DE","AT","NL"]:["NL","BE","DE"]});
+    const got=await Promise.allSettled(locs.map(l=>withTimeout(getJSON(`${OP_API}prices?location_id=${l.id}&size=100&order_by=-date`),10000)));
+    if(locs.length&&got.every(g=>g.status!=="fulfilled"))throw new Error("prijzen");
+    return ShopFind.fromPrices(got.flatMap(g=>g.status==="fulfilled"&&g.value&&Array.isArray(g.value.items)?g.value.items:[]));
+  })();
+  const [cat,fol,opr]=await Promise.allSettled([loadCatalog(),loadFolders(),op]);
+  const items=ShopFind.merge([cat.status==="fulfilled"?ShopFind.fromCatalog(cat.value,shop):[],fol.status==="fulfilled"?ShopFind.fromFolders(fol.value,shop):[],opr.status==="fulfilled"?opr.value:[]]);
+  shopFinding.delete(shop);
+  shopFinds[shop]={t:Date.now(),items,...(opr.status==="rejected"?{opErr:true}:{})};
+  saveFinds();if(listShop===shop)drawShopFound();
+}
+function drawShopFound(){
+  const el=$("shopFound"),f=shopFinds[listShop],shop=esc(listShop);
+  let h="";
+  if(shopFinding.has(listShop))h=`<p class="mut" style="margin:0">Zoeken naar producten van ${shop} in open bronnen…</p>`;
+  else if(f&&!f.hidden){
+    const btns=`<div class="sfbtns"><button type="button" class="linkbtn" data-sfre="1">Opnieuw zoeken</button><button type="button" class="linkbtn" data-sfhide="1">Verbergen</button></div>`;
+    const err=f.opErr?`<p class="mut" style="margin:4px 0 0">Open Prices niet bereikbaar; probeer het later opnieuw.</p>`:"";
+    if(!f.items.length)h=f.opErr?`<p style="margin:0"><strong>Nog niets gevonden bij ${shop}</strong></p>${err}${btns}`
+      :`<p style="margin:0"><strong>Niets gevonden bij ${shop}</strong></p><p class="mut" style="margin:4px 0 0">De open bronnen (Open Prices, webshopcatalogus en weekaanbiedingen) kennen nog geen producten met prijs van deze winkel. Voeg producten zelf toe.</p>${btns}`;
+    else{
+      const show=shopFoundAll?f.items:f.items.slice(0,8);
+      const many=new Set(f.items.map(x=>x.src)).size>1,yr=new Date().getFullYear();
+      const day=d=>{const t=new Date(d);return t.toLocaleDateString("nl-NL",{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
+      const row=(x,i)=>{const sub=[many||x.src!=="Open Prices"?x.src:"",x.deal,x.place&&x.place+(x.country&&x.country!=="NL"?" ("+x.country+")":""),x.date&&day(x.date)].filter(Boolean).join(" · ");
+        return `<li><div><strong>${esc(x.name)}</strong>${x.qty?` <span class="mut">${esc(x.qty)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}<div class="sub">${esc(sub)}</div></div><div><div class="p">${x.price!=null?eur(x.price):"prijs onbekend"}</div></div><button type="button" class="addi" data-sfadd="${i}" aria-label="Op lijstje: ${esc(x.name)}">${PLUSSVG}</button></li>`};
+      h=`<div class="sfhead"><p style="margin:0"><strong>Gevonden bij ${shop}</strong></p><span class="mut">${f.items.length} product${f.items.length===1?"":"en"}</span></div>`
+        +`<p class="mut" style="margin:4px 0 0">Uit open bronnen. Prijzen uit Open Prices zijn door gebruikers ingestuurd en kunnen ouder zijn of van een andere vestiging.</p>${err}`
+        +`<ul class="list">${show.map(row).join("")}</ul>`
+        +(f.items.length>show.length?`<button type="button" class="linkbtn" data-sfall="1">Alle ${f.items.length} tonen</button>`:"")+btns;
+    }
+  }
+  el.innerHTML=h;el.hidden=!h;
+}
+$("shopName").addEventListener("input",drawShopHits);
 $("shopAdd").addEventListener("submit",e=>{
-  e.preventDefault();const n=addCustomShop($("shopName").value);if(!n)return;
-  $("shopName").value="";listShop=n;store.set("listShop",n);fillShopSelect();renderLists();toast(`${n} toegevoegd`);
+  e.preventDefault();const q=$("shopName").value.trim();if(!q)return;
+  if(!HAS_SF){newShop(q);return}
+  const {hits,exact,canNew}=drawShopHits();
+  if(exact)pickShop(exact);else if(canNew)newShop(q);else if(hits.length===1)pickShop(hits[0]);else toast("Kies een winkel hieronder");
+});
+$("shopHits").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-pick],[data-new]"))||e.target,d=t.dataset||{};if(d.pick)pickShop(d.pick);else if(d.new)newShop(d.new)});
+$("shopFound").addEventListener("click",e=>{
+  const t=(e.target.closest&&e.target.closest("[data-sfadd],[data-sfre],[data-sfhide],[data-sfall]"))||e.target,d=t.dataset||{},f=shopFinds[listShop];
+  if(d.sfadd!=null&&f&&f.items[+d.sfadd]){const x=f.items[+d.sfadd];addSimple(listShop,{ean:x.ean||"",name:x.qty&&!x.name.includes(x.qty)?x.name+" "+x.qty:x.name,price:x.price,img:x.img||""});toast(`Op lijstje ${listShop}`)}
+  else if(d.sfre){delete shopFinds[listShop];findForShop(listShop)}
+  else if(d.sfhide&&f){f.hidden=true;saveFinds();drawShopFound()}
+  else if(d.sfall){shopFoundAll=true;drawShopFound()}
 });
 $("shopDel").addEventListener("click",()=>{
   if((lists[listShop]||[]).length){toast("Maak eerst het lijstje leeg");return}
-  customShops=customShops.filter(x=>x!==listShop);store.set("customShops",customShops);delete lists[listShop];saveLists();
+  customShops=customShops.filter(x=>x!==listShop);store.set("customShops",customShops);delete lists[listShop];delete shopFinds[listShop];saveFinds();saveLists();
   listShop="";store.set("listShop","");fillShopSelect();renderLists();
 });
-$("listShop").addEventListener("change",e=>{listShop=e.target.value;store.set("listShop",listShop);$("shopPanel").hidden=true;renderLists()});
+$("listShop").addEventListener("change",e=>pickShop(e.target.value));
 $("shopChips").addEventListener("click",e=>{const d=e.target.dataset||{};if(d.shop){listShop=d.shop;store.set("listShop",listShop);$("shopPanel").hidden=true;renderLists()}else if(d.act==="shops"){$("shopPanel").hidden=!$("shopPanel").hidden;renderLists()}});
 $("listAdd").addEventListener("submit",e=>{
   e.preventDefault();const name=$("liName").value.trim();if(!name)return;
