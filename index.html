@@ -79,7 +79,8 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .diff.down{color:var(--ok)}.diff.up{color:var(--red)}
 .favbtn{background:none;border:0;padding:0;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);cursor:pointer}.favbtn[aria-pressed="true"]{color:#e0a800}
 .prodhead{display:flex;align-items:flex-start;gap:4px}.prodhead h3{flex:1}
-.chips.toggles button{min-height:44px}.chips.toggles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips.toggles button{min-height:44px}.chips .grp{flex-basis:100%;margin:10px 0 2px;font-weight:700;font-size:14px;color:var(--mut)}.chips.toggles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tanklist li{grid-template-columns:minmax(0,1fr) auto}.list.tanklist li .sub{white-space:normal;overflow:visible;text-overflow:clip}#tankSrc a{color:inherit}.tanklist .p{font-weight:800;font-size:18px}
 .list li.restli{display:block;padding:0;border-bottom:0}.restli>details>summary{padding:12px 2px;min-height:44px;cursor:pointer;color:var(--mut)}
 .asub.else{margin-top:4px}
 .view.hit{outline:5px solid #1db954;outline-offset:-5px}.view.hit::after{content:"✓";position:absolute;inset:auto 12px 12px auto;background:#1db954;color:#fff;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;font-size:26px;font-weight:800}
@@ -87,6 +88,10 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .intro{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:end center;padding:16px}.intro[hidden]{display:none}
 .introcard{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;max-width:480px;width:100%;margin-bottom:env(safe-area-inset-bottom)}.introcard h2{margin:8px 0 6px}.introcard p{margin:0;line-height:1.5}
 .introdots{display:flex;gap:6px;margin-top:14px}.introdots span{width:8px;height:8px;border-radius:50%;background:var(--line)}.introdots span.on{background:var(--ink)}
+details.fold{padding:0}details.fold>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:14px 16px;min-height:60px}
+details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::after{content:"▾";grid-column:2;grid-row:1/span 2;font-size:18px;color:var(--mut);transition:transform .15s}
+details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:16px;font-weight:800}.fold .fh{font-size:14px;color:var(--mut);grid-column:1;line-height:1.35}.fold .fh:empty{display:none}
+details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
@@ -277,20 +282,17 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <section id="result" hidden>
   <div class="prodcard">
     <div class="prod" id="prod"></div>
-    <div class="grades" id="grades"></div>
-    <div id="allergens"></div>
     <div id="prefBadge"></div>
-    <details class="oth food" id="foodBox" hidden><summary>Wat zit erin?</summary><div id="foodOut" aria-live="polite"></div></details>
   </div>
   <form class="ean" id="nameForm">
     <input id="nameInput" placeholder="Product onbekend of fout? Typ de naam, bv. Calvé pindakaas 650 g" aria-label="Productnaam">
     <button type="submit">Zoek</button>
   </form>
-  <button class="linkbtn fixname" id="fixName" type="button" hidden>Verkeerd product? Zoek op naam</button>
   <div id="best"></div>
   <div class="card">
     <h2 class="ch">Alle winkels</h2>
     <ul class="list" id="prices"></ul>
+    <button class="linkbtn fixname" id="fixName" type="button" hidden>Verkeerd product? Zoek op naam</button>
     <details class="srcinfo"><summary>Over deze prijzen</summary><p class="mut" id="pricesNote"></p></details>
   </div>
   <div class="card" id="otherCard" hidden>
@@ -298,22 +300,25 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <p class="mut" style="margin:0 0 10px">Bekijk de actuele prijs op de site van de winkel zelf.</p>
     <div class="chips" id="otherTop"></div>
   </div>
-  <div class="card save">
-    <h2 class="ch">Bespaar meer</h2>
+  <details class="card fold save" id="saveBox"><summary><span class="ft">Bespaar meer</span><span class="fh" id="saveHint"></span></summary>
     <div id="house"></div><div id="others"></div>
     <div id="oldWrap" hidden><div class="row" style="align-items:center"><button id="oldBtn" type="button">Prijzen van een maand geleden</button><span class="mut">eenmalig ongeveer 2 MB</span></div><div id="oldOut" aria-live="polite"></div></div>
-    <details class="oth" id="pvBox" hidden><summary>Prijsverloop afgelopen jaar</summary><div id="pvOut"></div></details>
     <div id="altWrap" hidden>
       <button id="altBtn" type="button" style="margin-top:10px">Gezondere keuzes in dezelfde categorie</button>
       <div id="altOut" aria-live="polite"></div>
     </div>
-  </div>
-  <div class="card" id="promoCard">
-    <h2 class="ch">In de aanbieding?</h2>
+  </details>
+  <details class="card fold food" id="foodBox" hidden><summary><span class="ft">Wat zit erin?</span><span class="fh" id="foodHint"></span></summary>
+    <div class="grades" id="grades"></div>
+    <div id="allergens"></div>
+    <div id="foodOut" aria-live="polite"></div>
+  </details>
+  <details class="card fold" id="pvBox" hidden><summary><span class="ft">Prijsverloop afgelopen jaar</span><span class="fh">Laagste en hoogste prijs per winkel</span></summary><div id="pvOut"></div></details>
+  <details class="card fold" id="promoCard"><summary><span class="ft">In de aanbieding?</span><span class="fh" id="promoHint"></span></summary>
     <div id="folderDeals"></div>
     <p class="mut" style="margin:10px 0 10px">Bekijk de actie van deze week bij de winkel zelf.</p>
     <div class="chips" id="promos"></div>
-  </div>
+  </details>
   <details class="card more">
     <summary>Meer opties</summary>
     <h3>Zelf een prijs invoeren</h3>
@@ -417,6 +422,14 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <div class="chips toggles" id="myShops"></div>
     <button class="linkbtn" type="button" id="myShopsAll">Alle winkels</button>
   </details>
+  <details class="card" id="tankBox" hidden>
+    <summary>Tanken in Duitsland <span class="mut" id="tankSum" style="margin-left:6px"></span></summary>
+    <p class="mut">Actuele prijzen van tankstations binnen 5 km, goedkoopste eerst. Je locatie gaat (afgerond op ongeveer 1 km) alleen naar je eigen server en de bron, en alleen als je op de knop tikt.</p>
+    <div class="chips toggles" id="tankType"></div>
+    <button class="pri" type="button" id="tankBtn" style="margin-top:8px">Zoek tankstations bij mij</button>
+    <ul class="list tanklist" id="tankOut" aria-live="polite"></ul>
+    <p class="mut" id="tankSrc" hidden>Bron: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, met gegevens van de Markttransparenzstelle für Kraftstoffe (licentie CC BY 4.0).</p>
+  </details>
   <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound" style="width:22px;min-height:22px"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh" style="width:22px;min-height:22px"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
   <div class="card" id="diagCard" hidden>
@@ -462,6 +475,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
+          <li>Tanken in Duitsland: alleen als je op "Zoek tankstations bij mij" tikt, je locatie (afgerond op ongeveer 1 km) en de gekozen brandstof naar onze eigen server (bij Cloudflare) en van daar naar Tankerkönig, voor de prijzen van de Markttransparenzstelle für Kraftstoffe.</li>
           <li>in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
@@ -503,7 +517,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-03-52ed8eb";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-c408dcd";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1151,7 +1165,21 @@ function splitMine(rows, mine) {
   const isMine = (r) => m.has(String(r.shop || '').toLowerCase());
   return { mine: rows.filter(isMine), rest: rows.filter((r) => !isMine(r)) };
 }
-const API = { CHAINS, chainInfo, badge, links, kindsOf, HOUSE, HOUSE_GENERIC, OTHER_SHOPS, splitMine };
+// Duitse winkels: geen open prijsbron (zoals Checkjebon) in Duitsland, wel kiesbaar voor lijstjes en eigen prijzen.
+// Zoekknoppen gaan via Google, alleen binnen de site van de winkel: hun eigen zoekadressen zijn niet controleerbaar.
+const DE_SHOPS = [
+  { name: 'REWE', site: 'rewe.de' }, { name: 'EDEKA', site: 'edeka.de' }, { name: 'Aldi Süd', site: 'aldi-sued.de' }, { name: 'Aldi Nord', site: 'aldi-nord.de' },
+  { name: 'Lidl Duitsland', site: 'lidl.de' }, { name: 'Kaufland', site: 'kaufland.de' }, { name: 'Netto', site: 'netto-online.de' }, { name: 'Penny', site: 'penny.de' },
+  { name: 'dm', site: 'dm.de' }, { name: 'Rossmann', site: 'rossmann.de' },
+];
+const deOf = (n) => DE_SHOPS.find((x) => x.name.toLowerCase() === String(n || '').toLowerCase());
+const isDe = (n) => !!deOf(n);
+function deLinks(q, names) {
+  q = String(q || '').trim();
+  if (!q) return [];
+  return (names || []).map(deOf).filter(Boolean).map((x) => ({ name: x.name, url: `https://www.google.de/search?q=${encodeURIComponent(q + ' site:' + x.site)}` }));
+}
+const API = { CHAINS, chainInfo, badge, links, kindsOf, HOUSE, HOUSE_GENERIC, OTHER_SHOPS, splitMine, DE_SHOPS, isDe, deLinks };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Shops = API;
 
 })();</script>
@@ -2619,11 +2647,12 @@ const BASESHOPS=SHOPS.map(s=>s[0]).filter(n=>n!=="Checkjebon");
 const TANK=["Shell","BP","Esso","TinQ","Tango","Texaco","TotalEnergies","Q8","Argos","Avia"];
 let customShops=store.get("customShops",[]),names=store.get("names",{});
 const groupOpts=(label,arr,cnt)=>arr.length?`<optgroup label="${esc(label)}">${arr.map(n=>{const c=cnt?cnt(n):0;return `<option value="${esc(n)}">${esc(n)}${c?` (${c})`:""}</option>`}).join("")}</optgroup>`:"";
+const DE_NAMES=typeof Shops!=="undefined"&&Shops.DE_SHOPS?Shops.DE_SHOPS.map(x=>x.name):[];
 function shopOptions(cnt,extra){
   const OTH=(typeof Shops!=="undefined"&&Shops.OTHER_SHOPS||[]).filter(n=>!BASESHOPS.includes(n));
-  const known=new Set([...BASESHOPS,...OTH,...TANK,...customShops]);
+  const known=new Set([...BASESHOPS,...OTH,...TANK,...customShops,...DE_NAMES]);
   const other=(extra||[]).filter(n=>!known.has(n));
-  return groupOpts("Supermarkten en drogisten",BASESHOPS,cnt)+groupOpts("Andere winkels",OTH,cnt)+groupOpts("Tankstations",TANK,cnt)+groupOpts("Eigen winkels",customShops,cnt)+groupOpts("Overig",other,cnt);
+  return groupOpts("Supermarkten en drogisten",BASESHOPS,cnt)+groupOpts("Andere winkels",OTH,cnt)+groupOpts("Duitsland",DE_NAMES,cnt)+groupOpts("Tankstations",TANK,cnt)+groupOpts("Eigen winkels",customShops,cnt)+groupOpts("Overig",other,cnt);
 }
 function addCustomShop(n){
   n=String(n||"").trim().slice(0,40);if(!n)return "";
@@ -3087,7 +3116,7 @@ async function renderHouse(d,same){
     d.altCat=cat;
     if(!h.length)return;
     h=[...h].sort((a,b)=>a.price-b.price); // tonen van laag naar hoog
-    d.houseItems=h;$("house").innerHTML=houseHTML(d);
+    d.houseItems=h;$("house").innerHTML=houseHTML(d);if(current&&current.data===d)$("saveHint").textContent=saveHintText(d);
   }catch(e){}
 }
 $("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
@@ -3137,11 +3166,25 @@ function favBtn(d,p){
   const on=Recent.has(favs,curKey());
   return `<button type="button" class="favbtn" data-fav="1" aria-pressed="${on}" aria-label="${on?"Uit Vaste boodschappen halen":"Bewaren bij Vaste boodschappen"}"><svg width="26" height="26" viewBox="0 0 24 24" fill="${on?"currentColor":"none"}" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${STAR}</svg></button>`;
 }
+function foodHintText(d,ok){
+  const p=d.product||{},parts=[];
+  if(/^[a-e]$/.test(p.nutri||""))parts.push("Nutri-Score "+p.nutri.toUpperCase());
+  if(p.nova)parts.push("NOVA "+p.nova);
+  if(HEALTH&&p.name&&Array.isArray(p.alg)){const a=Health.allergenSummary(p,prefs);if(a.contains.length)parts.push("bevat: "+a.contains.map(x=>x.name.toLowerCase()).join(", "))}
+  if(ok)parts.push(parts.length?"ingrediënten en voeding":"Ingrediënten en voedingswaarde");
+  return parts.join(" · ");
+}
+function saveHintText(d){
+  const parts=[],h=d.houseItems||[],o=d.others;
+  if(h.length)parts.push(`${d.altCat?"Goedkopere soortgenoot":"Huismerk"} tot ${Math.max(...h.map(x=>x.pct))}% goedkoper`);
+  if(o){const a=o.size.length,b=shownVariants(o).length;if(a)parts.push(`${a} andere grootte${a>1?"s":""}`);if(b)parts.push(`${b} andere variant${b>1?"en":""}`)}
+  return parts.join(" · ")||"Huismerk, andere groottes en gezondere keuzes";
+}
 function render(){
   const d=current.data,p=d.product||{};
   renderProd();loadDesc(d);
   if(!p.img&&!current.code&&d.query)findProductPhoto(d);
-  {const ok=!!foodSrc(d);$("foodBox").hidden=!ok;$("foodBox").open=ok&&!!d.foodOpen;if(ok&&d.foodOpen&&d.food)drawFood(d);else if(!d.foodOpen)$("foodOut").innerHTML=""}
+  const foodOk=!!foodSrc(d);if(foodOk&&d.foodOpen&&d.food)drawFood(d);else if(!d.foodOpen)$("foodOut").innerHTML="";
   $("nameInput").value=d.query&&d.query!==current.code?d.query:"";
   $("grades").innerHTML=p.nonfood?"":gradesHTML(d.product);
   const list=collectPrices();
@@ -3161,6 +3204,8 @@ function render(){
     return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
   $("prices").innerHTML=list.length?(myShops.length&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
+    :!myShops.length&&list.length>5
+    ?list.slice(0,4).map(priceRow).join("")+`<li class="restli"><details><summary>Meer winkels (${list.length-4})</summary><ul class="list">${list.slice(4).map((x,k)=>priceRow(x,k+4)).join("")}</ul></details></li>`
     :list.map(priceRow).join(""))
     :nOthers(d.others)?`<li><div class="mut">Geen prijs voor precies dit product. Hieronder staan andere groottes en varianten.</div></li>`
     :`<li><div class="mut">Nog geen prijzen gevonden. Probeer hierboven de productnaam te typen, zoek via de links hieronder, of voeg zelf een prijs toe.</div></li>`;
@@ -3175,10 +3220,17 @@ function render(){
   $("chips").innerHTML=L?chipHTML(L.shops):SHOPS.map(s=>`<a href="${s[1]}${q}" target="_blank" rel="noopener">${esc(s[0])} ↗</a>`).join("");
   $("webshops").innerHTML=L?chipHTML(L.webshops):"";
   $("otherShops").innerHTML=L&&L.others?chipHTML(L.others):"";
-  {const o=(L&&L.others)||[],n=Math.max(10,o.filter(x=>x.fit).length),rest=o.slice(n);
-   $("otherTop").innerHTML=chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
-  $("otherCard").hidden=!(L&&L.others&&(p.nonfood||!list.length));$("promoCard").hidden=!!p.nonfood;
+  // Gekozen Duitse winkels: zoekknoppen naar hun eigen site (er is geen open prijsbron in Duitsland)
+  const de=typeof Shops!=="undefined"&&Shops.deLinks?Shops.deLinks(prodQ(d)||d.query||current.code,myShops):[];
+  const showOthers=!!(L&&L.others&&(p.nonfood||!list.length)); // bouwmarkten e.d. alleen als het product bij geen supermarkt bekend is
+  {const o=showOthers?L.others:[],n=Math.max(10,o.filter(x=>x.fit).length),rest=o.slice(n);
+   $("otherTop").innerHTML=chipHTML(de)+chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
+  if(de.length)$("chips").innerHTML=chipHTML(de)+$("chips").innerHTML;
+  $("otherCard").hidden=!(de.length||showOthers);$("promoCard").hidden=!!p.nonfood;
   renderAllergens();renderPrefBadge();renderAlt();renderOldWrap();
+  // Rustige kaart: Nutri-Score en allergenen in "Wat zit erin?"; elk uitklapdeel met een korte samenvatting
+  {const show=foodOk||!!$("grades").innerHTML||!!$("allergens").innerHTML;$("foodBox").hidden=!show;$("foodBox").open=show&&!!d.foodOpen;$("foodHint").textContent=foodHintText(d,foodOk)}
+  $("saveHint").textContent=saveHintText(d);$("promoHint").textContent="Acties van deze week bij de winkels";
   // Laatst bekeken en Vaste boodschappen bijwerken met de prijs van nu (bij jouw winkels)
   if(typeof Recent!=="undefined"){const k=Recent.keyOf(curKey()),snap={price:best?best.price:null,shop:best?best.shop:"",img:p.img||d.photo||""};
     store.set("hist",Recent.patch(store.get("hist",[]),k,snap));favs=Recent.patch(favs,k,snap);store.set("favs",favs);drawHistory();drawFavs()}
@@ -3240,8 +3292,9 @@ function addSimple(shop,{ean="",name,price=null,q="",img="",pm=null,mq=null}){
 /* ---------- Mijn winkels ---------- */
 const SUPERS=(()=>{const seen=new Set(),out=[];for(const n of [...BASESHOPS,...(typeof Shops!=="undefined"?Object.values(Shops.CHAINS).map(c=>c.name):[])]){const k=n.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(n)}}return out})();
 function renderMyShops(){
-  const on=new Set(myShops.map(x=>x.toLowerCase())),all=[...SUPERS,...customShops.filter(n=>!SUPERS.some(x=>x.toLowerCase()===n.toLowerCase()))];
-  $("myShops").innerHTML=all.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${on.has(n.toLowerCase())}">${esc(n)}</button>`).join("");
+  const on=new Set(myShops.map(x=>x.toLowerCase())),all=[...SUPERS,...customShops.filter(n=>!SUPERS.some(x=>x.toLowerCase()===n.toLowerCase())&&!DE_NAMES.includes(n))];
+  const btn=n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${on.has(n.toLowerCase())}">${esc(n)}</button>`;
+  $("myShops").innerHTML=all.map(btn).join("")+(DE_NAMES.length?`<p class="grp">Duitsland</p>`+DE_NAMES.map(btn).join(""):"");
   $("myShopsSum").textContent=myShops.length?`${myShops.length} winkel${myShops.length>1?"s":""}`:"alle winkels";
 }
 const myShopsChanged=()=>{store.set("myShops",myShops);renderMyShops();if(current&&!$("result").hidden)render()};
@@ -3294,6 +3347,31 @@ function closeIntro(){$("intro").hidden=true;store.set("introDone",true)}
 $("introNext").addEventListener("click",()=>{if(introI<INTRO.length-1)showIntro(introI+1);else closeIntro()});
 $("introSkip").addEventListener("click",closeIntro);
 $("introAgain").addEventListener("click",()=>showIntro(0));
+/* ---------- Tanken in Duitsland: officiële prijzen (MTS-K via Tankerkönig) via de eigen server ---------- */
+let tankType=store.get("tankType","e5");
+const TANKS=[["e5","Super E5"],["e10","Super E10"],["diesel","Diesel"]];
+function renderTankType(){$("tankType").innerHTML=TANKS.map(([k,l])=>`<button type="button" data-tt="${k}" aria-pressed="${k===tankType}">${l}</button>`).join("")}
+const tankMsg=t=>{$("tankOut").innerHTML=`<li><div class="mut">${esc(t)}</div></li>`};
+async function tankFetch(lat,lng){
+  tankMsg("Prijzen ophalen…");
+  let j=null,st=0;
+  try{const r=await withTimeout(fetch(`${BOL_BASE}tank?lat=${lat.toFixed(2)}&lng=${lng.toFixed(2)}&type=${tankType}`),15000);st=r.status;j=await r.json()}catch(e){}
+  if(!j)return tankMsg("De tankprijzen zijn nu niet bereikbaar. Probeer het later opnieuw.");
+  if(j.disabled)return tankMsg("De tankprijzen staan nog niet aan op je eigen server: de sleutel TANKERKOENIG_KEY ontbreekt nog.");
+  if(st===400&&/Duitsland/.test(j.error||""))return tankMsg("Dit werkt alleen in Duitsland.");
+  if(j.error)return tankMsg(j.error);
+  const s=j.stations||[],km=d=>d.toLocaleString("nl-NL",{maximumFractionDigits:1})+" km",p3=v=>"€ "+v.toLocaleString("nl-NL",{minimumFractionDigits:3,maximumFractionDigits:3});
+  if(!s.length)return tankMsg("Geen tankstations gevonden binnen 5 km.");
+  $("tankOut").innerHTML=s.map(x=>`<li><div><strong>${esc(x.brand||x.name)}</strong><div class="sub">${x.dist!=null?km(x.dist)+" · ":""}${x.open?"":"<b>dicht</b> · "}${esc(x.address||x.name)}</div></div><div class="p">${x.price!=null?p3(x.price):"–"}</div></li>`).join("");
+  $("tankSrc").hidden=false;$("tankSum").textContent=TANKS.find(t=>t[0]===tankType)[1]+(s[0].price!=null?" vanaf "+p3(s[0].price):"");
+}
+$("tankBox").hidden=!BOL_BASE;renderTankType();
+$("tankType").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-tt]"))||e.target,k=(t.dataset||{}).tt;if(!k)return;tankType=k;store.set("tankType",k);renderTankType()});
+$("tankBtn").addEventListener("click",()=>{
+  const g=navigator.geolocation;if(!g)return tankMsg("Je locatie is op dit apparaat niet beschikbaar.");
+  tankMsg("Locatie bepalen…");
+  g.getCurrentPosition(pos=>tankFetch(pos.coords.latitude,pos.coords.longitude),err=>tankMsg(err&&err.code===1?"Geen toestemming voor je locatie. Sta die toe in de instellingen van Safari (Privacy → Locatievoorzieningen).":"Je locatie kon niet bepaald worden. Probeer het opnieuw."),{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
+});
 $("scanSound").checked=store.get("scanSound",true);
 $("scanSound").addEventListener("change",()=>{store.set("scanSound",$("scanSound").checked);if($("scanSound").checked){unlockAudio();beep()}});
 
@@ -3578,6 +3656,7 @@ async function renderFolderDeals(d){
   const links=(d.prices||[]).filter(x=>x.source==="Checkjebon"&&x.link).map(x=>({key:x.chain,link:x.link}));
   const hits=Folders.forProduct(list,{name:p.name,brand:p.brand,links});
   const ex=hits.filter(o=>o.exact),sim=hits.filter(o=>!o.exact);
+  if(ex.length)$("promoHint").innerHTML="<b>Dit product staat in de folder</b>";else if(sim.length)$("promoHint").textContent="Vergelijkbaar product in de folder";
   box.innerHTML=hits.length?(ex.length?`<h3>Dit product in de folder</h3>${ex.map(folderRow).join("")}`:"")+(sim.length?`<h3>${ex.length?"Ook in de folder":"Vergelijkbaar in de folder"}</h3>${sim.map(folderRow).join("")}`:"")+`<p class="mut" style="margin:6px 0 0">Uit de weekfolders van deze week. Controleer in de folder of jouw variant meedoet.</p>`:"";
 }
 // Tikfout verbeteren (alleen naar woorden die vaak in de supermarktdata staan), tenzij je "toch op eigen woord" koos.
