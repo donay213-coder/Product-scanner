@@ -725,7 +725,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-67a13a5";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-fdade48";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -5850,7 +5850,11 @@ function render(){
   // Gekozen Duitse winkels: zoekknoppen naar hun eigen site (er is geen open prijsbron in Duitsland)
   const de=typeof Shops!=="undefined"&&Shops.deLinks?Shops.deLinks(prodQ(d)||d.query||current.code,mineShops()):[];
   const showOthers=!!(L&&L.others&&(p.nonfood||!list.length)); // bouwmarkten e.d. alleen als het product bij geen supermarkt bekend is
-  {const o=showOthers?L.others:[],n=Math.max(10,o.filter(x=>x.fit).length),rest=o.slice(n);
+  // Eten of drinken (afdeling op naam, zoals Red Bull → drinken): eerst supermarkten en drogisterijen; de rest ingeklapt eronder.
+  const FOOD=["groente","brood","vlees","kaas","zuivel","ontbijt","pasta","conserven","snoep","dranken","alcohol","diepvries"];
+  const food=showOthers&&!p.nonfood&&typeof Aisles!=="undefined"&&FOOD.includes(Aisles.byName(p.name||d.query||""));
+  {const drug=food?L.others.filter(x=>x.cat==="drogist"):[],o=!showOthers?[]:food?[...L.shops,...drug,...L.others.filter(x=>x.cat!=="drogist")]:L.others;
+   const n=food?L.shops.length+drug.length:Math.max(10,o.filter(x=>x.fit).length),rest=o.slice(n);
    $("otherTop").innerHTML=chipHTML(de)+chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
   if(de.length)$("chips").innerHTML=chipHTML(de)+$("chips").innerHTML;
   $("otherCard").hidden=!(de.length||showOthers);$("promoCard").hidden=!!p.nonfood;
@@ -6471,7 +6475,7 @@ async function nameForCode(code){
   let bolHit=null;
   try{const cat=await loadCatalog();const n=cat&&Catalog.nameFor(cat,code);if(n)return {name:n,bolHit}}catch(e){}
   if(BOL_BASE){try{const b=await bolGet("ean/"+code,8000);if(b&&b.found&&b.name){bolHit=b;return {name:b.name,bolHit}}}catch(e){}}
-  try{const j=await withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands`),8000);const p=j&&j.status===1&&j.product;const n=p&&(p.product_name_nl||p.product_name);if(n)return {name:[String(p.brands||"").split(",")[0].trim(),n].filter(Boolean).join(" "),bolHit}}catch(e){}
+  try{const j=await withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands`),8000);const p=j&&j.status===1&&j.product;const n=p&&(p.product_name_nl||p.product_name);if(n)return {name:prodLabel(p.brands,n,""),bolHit}}catch(e){} // merk niet dubbel ("Red Bull Red Bull …")
   return {name:"",bolHit};
 }
 async function worldSearch(raw){
