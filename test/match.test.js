@@ -567,3 +567,13 @@ test('zoeken op naam: woorden uit de zoekvraag moeten erin staan, en een algemen
   const nut = [{ key: 'jumbo', items: [Mx.prepareItem({ n: 'Nutella 825 g', p: 7.99, s: '825 g', l: 'n' })] }];
   assert.deepStrictEqual(Mx.findSame(nut, Mx.buildQuery({ q: 'Nutella Hazelnootpasta 825 g' })).map((m) => m.name), ['Nutella 825 g'], 'korte naam bij de winkel (alleen het merk) blijft goed');
 });
+
+test('differs: "Gevonden als" alleen als de gevonden naam echt anders is', () => {
+  const { differs } = require('../lib/match');
+  assert.strictEqual(differs('Hagelslag puur', 'De Ruijter Hagelslag Puur 400g'), false, 'zelfde product, met merk en inhoud erbij');
+  assert.strictEqual(differs('Calvé Pindakaas 650 g', 'calve pindakaas'), false, 'hoofdletters, accent en inhoud tellen niet');
+  assert.strictEqual(differs('Hagelslag puur', 'Hagelslag melk'), true, 'puur ontbreekt: andere variant');
+  assert.strictEqual(differs('', 'Pindakaas'), false, 'geen productnaam: niets om mee te vergelijken');
+  assert.strictEqual(differs('8712345678906', 'Pindakaas'), true, 'alleen de barcode bekend: laat zien wat er gevonden is');
+  assert.strictEqual(differs('Hagelslag puur', ''), false, 'geen gevonden naam');
+});

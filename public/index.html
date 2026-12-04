@@ -274,6 +274,13 @@ button.pri,a.btn.pri{border-color:var(--ink)}
 .pl input[type=checkbox]:checked{background:var(--ink)}
 .pl input[type=checkbox]:checked::after{transform:translateX(20px);background:var(--tag)}
 @media(prefers-reduced-motion:reduce){.pl input[type=checkbox],.pl input[type=checkbox]::after{transition:none}}
+.pbar{display:block;height:6px;margin-top:7px;border-radius:3px}
+.pbar i{display:block;height:100%;border-radius:3px;background:light-dark(#d3cec4,#4a4a4a)}
+.pbar.best i{width:16px;background:var(--tag)}
+.list li .addi,.list li:first-child .addi{border:0;background:none;border-radius:12px}
+.fgroup{padding:0;overflow:hidden}
+.fgroup>details{border-bottom:1px solid var(--line);margin-bottom:-1px}
+.fgroup>details.more>summary{font-weight:400}
 details.fold>summary::after,.oth summary::after{content:"›";font-size:24px;line-height:1;color:var(--mut)}
 details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90deg)}
 </style>
@@ -345,7 +352,8 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <p class="mut" style="margin:0 0 10px">Bekijk de actuele prijs op de site van de winkel zelf.</p>
     <div class="chips" id="otherTop"></div>
   </div>
-  <details class="card fold save" id="saveBox"><summary><span class="ft">Bespaar meer</span><span class="fh" id="saveHint"></span></summary>
+  <div class="card fgroup">
+  <details class="fold save" id="saveBox"><summary><span class="ft">Bespaar meer</span><span class="fh" id="saveHint"></span></summary>
     <div id="house"></div><div id="others"></div>
     <div id="oldWrap" hidden><div class="row" style="align-items:center"><button id="oldBtn" type="button">Prijzen van een maand geleden</button><span class="mut">eenmalig ongeveer 2 MB</span></div><div id="oldOut" aria-live="polite"></div></div>
     <div id="altWrap" hidden>
@@ -353,19 +361,19 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
       <div id="altOut" aria-live="polite"></div>
     </div>
   </details>
-  <details class="card fold food" id="foodBox" hidden><summary><span class="ft">Wat zit erin?</span><span class="fh" id="foodHint"></span></summary>
+  <details class="fold food" id="foodBox" hidden><summary><span class="ft">Wat zit erin?</span><span class="fh" id="foodHint"></span></summary>
     <div class="grades" id="grades"></div>
     <div id="allergens"></div>
     <div id="foodOut" aria-live="polite"></div>
   </details>
-  <details class="card fold" id="pvBox" hidden><summary><span class="ft">Prijsverloop afgelopen jaar</span><span class="fh">Laagste en hoogste prijs per winkel</span></summary><div id="pvOut"></div></details>
-  <details class="card fold" id="promoCard"><summary><span class="ft">In de aanbieding?</span><span class="fh" id="promoHint"></span></summary>
+  <details class="fold" id="pvBox" hidden><summary><span class="ft">Prijsverloop afgelopen jaar</span><span class="fh">Laagste en hoogste prijs per winkel</span></summary><div id="pvOut"></div></details>
+  <details class="fold" id="promoCard"><summary><span class="ft">In de aanbieding?</span><span class="fh" id="promoHint"></span></summary>
     <div id="folderDeals"></div>
     <p class="mut" style="margin:10px 0 10px">Bekijk de actie van deze week bij de winkel zelf.</p>
     <div class="chips" id="promos"></div>
   </details>
-  <details class="card more">
-    <summary>Meer opties</summary>
+  <details class="fold more">
+    <summary><span class="ft">Meer opties</span><span class="fh">Zelf een prijs invoeren of zoeken bij de winkel</span></summary>
     <h3>Zelf een prijs invoeren</h3>
     <form class="add" id="addForm">
     <select id="shop" aria-label="Winkel"></select>
@@ -381,6 +389,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <h3>Webshops en prijsvergelijkers</h3>
     <div class="chips" id="webshops"></div>
   </details>
+  </div>
 </section>
 
 
@@ -1290,11 +1299,14 @@ function render(){
   current.rows=list;drawBorder(list);
   const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
+  // Prijsbalkje: hoeveel duurder dan de goedkoopste, de duurste = volle lengte (alleen euro's, minstens twee verschillende prijzen)
+  const c2=n=>Math.round(n*100)/100,maxD=best?Math.max(0,...list.filter(x=>x.cur==="EUR").map(x=>c2(x.price-best.price))):0;
+  const pbar=dd=>dd==null||maxD<0.01||dd<0?"":dd<0.005?'<span class="pbar best"><i></i></span>':`<span class="pbar"><i style="width:${Math.max(4,Math.round(Math.round(dd*100)*100/Math.round(maxD*100)))}%"></i></span>`;
   const priceRow=(x,i)=>{
-    const dd=best&&x.cur==="EUR"?x.price-best.price:null,u=safeUrl(x.url);
+    const dd=best&&x.cur==="EUR"?c2(x.price-best.price):null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
-    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
-    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
+    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div>${pbar(dd)}</div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
   $("prices").innerHTML=list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
     :!hasMine()&&list.length>5
