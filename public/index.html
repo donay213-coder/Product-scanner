@@ -107,6 +107,7 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
 .amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.sbud{margin:10px 0 0;font-weight:600}.sbud .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:0 0 6px}.sbud .bar span{display:block;height:100%;background:var(--ok)}.sbud.over{color:var(--red)}.sbud.over .bar span{background:var(--red)}
 .spend .srow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spend .sbig{font-size:20px;font-weight:800}.spend .sbig span{font-size:14px;font-weight:500;color:var(--mut)}.spend .ssave{color:var(--ok);font-weight:700}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
@@ -390,6 +391,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   <div class="vhead"><h2>Lijstjes</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
   <div class="card spend" id="spendBox" hidden>
     <div class="srow"><div><div class="mut">Deze week</div><div id="spendWeek"></div></div><div><div class="mut">Deze maand</div><div id="spendMonth"></div></div></div>
+    <div id="spendBudget"></div>
     <details class="srcinfo"><summary>Hoe tellen we?</summary><p class="mut">Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.</p><button class="linkbtn" type="button" id="spendClear">Teller op nul zetten</button></details>
   </div>
   <div class="schips" id="shopChips"></div>
@@ -475,6 +477,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <ul class="list tanklist" id="tankOut" aria-live="polite"></ul>
     <p class="mut" id="tankSrc" hidden>Bron: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, met gegevens van de Markttransparenzstelle für Kraftstoffe (licentie CC BY 4.0).</p>
   </details>
+  <div class="card"><label class="setting" style="display:flex;align-items:center;gap:10px;justify-content:space-between">Weekbudget voor boodschappen <input id="budgetIn" inputmode="decimal" placeholder="bijv. 80" aria-label="Weekbudget in euro" style="max-width:120px;text-align:right"></label><p class="mut" style="margin:6px 0 0">De bespaarteller laat zien hoeveel er deze week nog over is, en bij je lijstje of het erin past. Leeg = geen budget.</p></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="scanSound" style="width:22px;min-height:22px"> Geluidje bij een gelukte scan</label><button class="linkbtn" type="button" id="introAgain">Uitleg bekijken</button></div>
   <div class="card"><label class="pl setting"><input type="checkbox" id="autoRefresh" style="width:22px;min-height:22px"> Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur</label></div>
   <div class="card" id="diagCard" hidden>
@@ -2206,11 +2209,16 @@ $("basket").addEventListener("change",e=>{const d=e.target.dataset||{};if(d.act=
 $("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="nearby"){loadNearby();return}if(a==="nearbyOff"){try{localStorage.removeItem("nearby")}catch(err){}renderBasket();return}if(a==="split")applySplit(d.n);else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
 /* ---------- Bespaarteller ---------- */
 let spendLog=store.get("spent",[]),spendArm=false;
+const budget=()=>{const v=Number(store.get("budget",0));return v>0?v:0};
 function drawSpend(){
   if(typeof Spend==="undefined")return;
+  const bud=budget(),wk=Spend.totals(spendLog,Date.now()).week,left=Math.round((bud-wk.spent)*100)/100;
+  $("spendBudget").innerHTML=bud?`<div class="sbud${left<0?" over":""}"><div class="bar"><span style="width:${Math.min(100,Math.round(wk.spent/bud*100))}%"></span></div>${left>=0?`Weekbudget ${eur(bud)}: nog ${eur(left)}`:`${eur(-left)} over je weekbudget van ${eur(bud)}`}</div>`:"";
   const t=Spend.totals(spendLog,Date.now()),f=x=>`<div class="sbig">${eur(x.spent)} <span>uitgegeven</span></div><div class="ssave">${eur(x.saved)} bespaard</div><div class="mut">${x.n} product${x.n===1?"":"en"}${x.unknown?` · ${x.unknown} zonder prijs`:""}</div>`;
-  $("spendBox").hidden=!t.month.n;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
+  $("spendBox").hidden=!t.month.n&&!bud;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
 }
+$("budgetIn").value=budget()?String(budget()).replace(".",","):"";
+$("budgetIn").addEventListener("change",e=>{const raw=String((e.target&&e.target.value)??$("budgetIn").value).trim(),v=raw?parseEur(raw):0;if(raw&&v==null){toast("Vul een bedrag in, bijvoorbeeld 80");return}store.set("budget",v||0);renderLists();if(v)toast(`Weekbudget: ${eur(v)}`)});
 $("spendClear").addEventListener("click",()=>{if(!spendArm){spendArm=true;$("spendClear").textContent="Zeker? Tik nog een keer";return}spendArm=false;$("spendClear").textContent="Teller op nul zetten";spendLog=[];store.set("spent",spendLog);drawSpend()});
 /* ---------- Recept naar lijstje ---------- */
 // Alleen de supermarktdata op de telefoon wordt doorzocht (geen recepten-sites: plakken is genoeg en er gaat niets naar buiten).
@@ -2372,7 +2380,12 @@ function renderLists(){
   $("listTotal").innerHTML=arr.length?`<span>Nog te kopen</span><span>${eur(lineSum(arr))}</span>`:"";
   const depSum=Math.round(todo.reduce((t,x)=>t+(depTotal(x.dep,x.qty)||0),0)*100)/100,depOpen=todo.filter(x=>x.dep&&x.dep.total==null).length;
   const depNote=depSum||depOpen?`Bij de kassa komt er ${depSum?`${eur(depSum)} statiegeld`:"statiegeld"} bij${depOpen?`${depSum?", plus":":"} € 0,15 per blikje bij ${depOpen} product${depOpen>1?"en":""}`:""}; dat krijg je terug als je ze inlevert.`:"";
-  $("listNote").textContent=[unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
+  let budNote="";
+  if(budget()&&typeof Spend!=="undefined"&&todo.length){
+    const left=Math.round((budget()-Spend.totals(spendLog,Date.now()).week.spent)*100)/100,sum=Math.round(lineSum(arr)*100)/100;
+    budNote=sum>left?`Dit lijstje (${eur(sum)}) is ${eur(Math.round((sum-left)*100)/100)} meer dan je nog over hebt van je weekbudget (${eur(Math.max(0,left))}).`:`Past in je weekbudget: nog ${eur(left)}, na dit lijstje ${eur(Math.round((left-sum)*100)/100)}.`;
+  }
+  $("listNote").textContent=[budNote,unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
   const n=countAll();$("listCount").textContent=n?String(n):"";
   renderBasket();renderRefresh();
 }
