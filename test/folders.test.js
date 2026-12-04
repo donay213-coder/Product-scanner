@@ -27,3 +27,19 @@ test('forProduct: exacte koppeling of vrijwel de hele aanbiedingstekst in de pro
   assert.strictEqual(r.length, 1); assert.strictEqual(r[0].exact, true);
   assert.deepStrictEqual(F.forProduct(l, { name: 'Pindakaas', brand: 'Calvé' }), []);
 });
+
+test('forItems: aanbiedingen voor jouw vaste boodschappen en lijstje, alleen bij jouw winkels als je die gekozen hebt', () => {
+  const W = { shops: {
+    ah: { ok: true, validFrom: '2026-12-01', validUntil: '2026-12-07', offers: [{ product: 'Calvé pindakaas', price: 2.49, normalPrice: 3.49, deal: '1+1 gratis' }, { product: 'Hagelslag puur', price: 1.99 }] },
+    jumbo: { ok: true, name: 'Jumbo', validFrom: '2026-12-01', validUntil: '2026-12-07', offers: [{ product: 'Calvé pindakaas', price: 2.39, deal: '25% korting' }] },
+  } };
+  const l = F.flatten(W, '2026-12-03');
+  const items = [{ key: 'c:1', name: 'Calvé Pindakaas 350 g' }, { key: 'q:melk', name: 'Halfvolle melk' }, { key: 'c:1', name: 'Calvé Pindakaas 350 g' }];
+  const r = F.forItems(l, items);
+  assert.deepStrictEqual(r.map((x) => [x.key, x.offers.map((o) => o.shop)]), [['c:1', ['Jumbo', 'Albert Heijn']]], 'dubbele en zonder aanbieding weg, goedkoopste eerst');
+  assert.deepStrictEqual(F.forItems(l, items, ['Albert Heijn']).map((x) => x.offers.map((o) => o.shop)), [['Albert Heijn']], 'alleen jouw winkels');
+  assert.deepStrictEqual(F.forItems(l, items, ['Lidl']), [], 'niets bij jouw winkels');
+  assert.deepStrictEqual(F.forItems(null, items), []);
+  const bare = F.flatten({ shops: { jumbo: { ok: true, offers: [{ product: 'Calvé pindakaas', price: 2.39 }] } } }, '2026-12-03');
+  assert.strictEqual(F.forItems(bare, items, ['Jumbo']).length, 1, 'ook als de folder alleen de winkelcode heeft');
+});

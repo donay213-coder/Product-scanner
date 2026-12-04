@@ -93,6 +93,7 @@ details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::
 details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:16px;font-weight:800}.fold .fh{font-size:14px;color:var(--mut);grid-column:1;line-height:1.35}.fold .fh:empty{display:none}
 details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
+.dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
@@ -340,6 +341,12 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   </details>
 </section>
 
+
+<section id="dealWrap" hidden>
+  <h2>Deze week in de aanbieding</h2>
+  <div class="hl" id="deals"></div>
+  <p class="mut" style="margin:6px 0 0">Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstjes staat.</p>
+</section>
 
 <section id="favWrap" hidden>
   <h2>Vaste boodschappen</h2>
@@ -1200,7 +1207,7 @@ $("prod").addEventListener("click",e=>{
   const t=(e.target.closest&&e.target.closest("[data-fav]"))||e.target;if(!(t.dataset||{}).fav||!current||typeof Recent==="undefined")return;
   const d=current.data,p=d.product||{},b=current.best;
   const r=Recent.toggleFav(favs,{...curKey(),name:p.name?prodLabel(p.brand,p.name,p.qty):(d.query||current.code),img:p.img||d.photo||"",price:b?b.price:null,shop:b?b.shop:""});
-  favs=r.favs;store.set("favs",favs);renderProd();drawFavs();toast(r.on?"Bewaard bij Vaste boodschappen":"Uit Vaste boodschappen gehaald");
+  favs=r.favs;store.set("favs",favs);renderProd();drawFavs();refreshDeals();toast(r.on?"Bewaard bij Vaste boodschappen":"Uit Vaste boodschappen gehaald");
 });
 // Op een lijstje zetten zonder geopend product (vaste boodschap, achter elkaar scannen); zelfde product = aantal +1
 function addSimple(shop,{ean="",name,price=null,q="",img="",pm=null,mq=null}){
@@ -1218,7 +1225,7 @@ function renderMyShops(){
   $("myShops").innerHTML=all.map(btn).join("")+(DE_NAMES.length?`<p class="grp">Duitsland</p>`+DE_NAMES.map(btn).join(""):"");
   $("myShopsSum").textContent=myShops.length?`${myShops.length} winkel${myShops.length>1?"s":""}`:"alle winkels";
 }
-const myShopsChanged=()=>{store.set("myShops",myShops);renderMyShops();if(current&&!$("result").hidden)render()};
+const myShopsChanged=()=>{store.set("myShops",myShops);renderMyShops();if(current&&!$("result").hidden)render();refreshDeals()};
 $("myShops").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-shop]"))||e.target,n=(t.dataset||{}).shop;if(!n)return;
   const i=myShops.findIndex(x=>x.toLowerCase()===n.toLowerCase());if(i>=0)myShops.splice(i,1);else myShops.push(n);myShopsChanged()});
 $("myShopsAll").addEventListener("click",()=>{myShops=[];myShopsChanged()});
@@ -1934,7 +1941,24 @@ let lists=store.get("lists",{}),listShop=store.get("listShop",""),alarmEdit=null
 const HAS_MATCH=typeof Match!=="undefined";
 const parseEur=t=>{const v=parseFloat(String(t||"").replace(/[€\s]/g,"").replace(",","."));return v>0?Math.round(v*100)/100:null};
 const alarmText=a=>`🔔 Richtprijs gehaald: ${a.name} ${eur(a.price)} bij ${a.shop}`;
-const saveLists=()=>store.set("lists",lists);
+const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800)};
+/* ---------- Aanbiedingen voor jouw boodschappen (folders van deze week) ---------- */
+let dealsFor=[],dealT=0;
+const listKey=x=>x.ean?"c:"+x.ean:"n:"+String(x.name||"").toLowerCase();
+async function refreshDeals(){
+  if(typeof Folders==="undefined"||!Folders.forItems)return;
+  const items=[...favs.map(f=>({key:keyOf(f),name:f.name,code:f.code||"",q:f.q||""})),
+    ...Object.values(lists).flat().filter(x=>x&&!x.done).map(x=>({key:listKey(x),name:x.mq?prodLabel(x.mq.brand,x.mq.name,x.mq.qty):x.name,code:x.ean||"",q:x.q||x.name}))];
+  let l=null;if(items.length){try{l=await loadFolders()}catch(e){}}
+  dealsFor=l?Folders.forItems(l,items,myShops):[];drawDeals();renderLists();
+}
+function dealText(o){return `${esc(o.shop)}: ${esc(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`}
+function drawDeals(){
+  $("dealWrap").hidden=!dealsFor.length;
+  $("deals").innerHTML=dealsFor.slice(0,8).map(x=>`<button type="button" class="hrow" data-dk="${esc(x.key)}">${thumb((favs.find(f=>keyOf(f)===x.key)||{}).img,"")}<span><strong>${esc(x.name)}</strong><span class="sub">${x.offers.map(dealText).join("<br>")}</span></span></button>`).join("");
+}
+$("deals").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-dk]"))||e.target,k=(t.dataset||{}).dk;if(!k)return;const x=dealsFor.find(y=>y.key===k);if(!x)return;if(x.code)lookup(x.code);else lookup("",x.q||x.name)});
+const dealLine=x=>{const h=dealsFor.find(y=>y.key===listKey(x));if(!h)return "";const o=h.offers[0];return `<div class="sub dealline">In de folder bij ${esc(o.shop)}: ${esc(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}</div>`};
 let toastT=0;
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},2200)}
 function addToList(row){
@@ -2033,7 +2057,7 @@ function renderLists(){
   const chipShops=[...new Set([...Object.keys(lists).filter(n=>(lists[n]||[]).length),listShop])];
   $("shopChips").innerHTML=chipShops.map(n=>`<button type="button" data-shop="${esc(n)}" aria-pressed="${n===listShop}">${esc(n)}${cnt(n)?`<span class="n">${cnt(n)}</span>`:""}</button>`).join("")+`<button type="button" class="addshop" data-act="shops" aria-expanded="${!$("shopPanel").hidden}">+ winkel</button>`;
   const arr=lists[listShop]||[];
-  $("listItems").innerHTML=arr.length?arr.map(x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div><div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`).join("")
+  $("listItems").innerHTML=arr.length?arr.map(x=>`<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div><div class="nm">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong></div>${dealLine(x)}<div class="sub">${x.price!=null?`${eur(x.price)} per stuk`:"prijs onbekend"}${typeof Match!=="undefined"&&Match.recentChange(x,Date.now())?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${listWarn(x)}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""} <button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div><div><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div>${x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`).join("")
     :`<p class="mut" style="margin:6px 0">Nog niets op het lijstje van ${esc(listShop)}. Voeg hierboven iets toe, of kies bij een scan "Op lijstje".</p>`;
   const todo=arr.filter(x=>!x.done),unknown=todo.filter(x=>x.price==null).length;
   $("listTotal").innerHTML=arr.length?`<span>Nog te kopen</span><span>${eur(lineSum(arr))}</span>`:"";
@@ -2257,7 +2281,7 @@ $("nameForm").addEventListener("submit",e=>{
   if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code]);return}
   lookup("",q);
 });
-drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();
+drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();$("dealWrap").hidden=true;setTimeout(refreshDeals,1200);
 if(window.addEventListener){window.addEventListener("online",updateOffline);window.addEventListener("offline",updateOffline)}$("intro").hidden=true;$("batchPanel").hidden=true;
 if(!store.get("introDone",false)&&!store.get("hist",[]).length&&!Object.keys(store.get("lists",{})).length&&!localStorage.getItem("prefs")&&!(location.hash||"").length)showIntro(0);
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
