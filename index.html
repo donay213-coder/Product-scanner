@@ -477,6 +477,10 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <p class="mut" id="prefsNote">Gegevens van Open Food Facts (ODbL), ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" als de gegevens dat duidelijk laten zien; ontbreken ze, dan staat er een vraagteken. Halal: "past" alleen met een halal-keurmerk volgens Open Food Facts; varkensvlees of alcohol in de ingrediënten geeft een waarschuwing, en zonder keurmerk staat er een vraagteken. Dit is geen medisch advies: controleer altijd de verpakking.</p>
   </details>
 </div>
+  <div class="card" id="langBox" translate="no">
+    <p style="margin:0 0 8px;font-weight:800">Taal / Language</p>
+    <div class="chips toggles" id="langPick"></div>
+  </div>
   <div class="card" id="countryBox">
     <p style="margin:0 0 8px;font-weight:800">Waar doe je boodschappen?</p>
     <div class="chips toggles" id="countryPick"></div>
@@ -590,7 +594,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-f380b91";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-0cdcfb5";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -2029,6 +2033,7 @@ const CHECK = {
   favs: (v) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.name)),
   myShops: (v) => Array.isArray(v) && v.every(isStr),
   country: (v) => v === 'nl' || v === 'de',
+  lang: (v) => v === 'nl' || v === 'en',
   spent: (v) => Array.isArray(v) && v.every((x) => isObj(x) && typeof x.t === 'number'),
   listGroup: (v) => typeof v === 'boolean', scanSound: (v) => typeof v === 'boolean', tankType: isStr,
   aisleFix: (v) => isObj(v) && Object.values(v).every(isStr),
@@ -3758,8 +3763,914 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 })();</script>
+<script>(function(){
+// Vertaallaag: zet de Nederlandse teksten op het scherm om naar een andere taal, zonder de app zelf te veranderen.
+// Woordenlijst: [[nederlands, vertaling], …]. In het Nederlands staat ⟨x⟩ voor iets dat wisselt (naam, prijs, zinsdeel) en
+// ⟨n⟩ voor een getal; in de vertaling ⟨1⟩, ⟨2⟩ … voor die stukken, en ⟨s1⟩ voor een meervouds-s (leeg als stuk 1 "1" is).
+// Begint de Nederlandse tekst met §, dan geldt hij alleen binnen een andere zin (bv. "A en B" in "Alles bij A en B"),
+// zodat productnamen als "Mix Puur en Vanille" niet worden vertaald.
+// Veiligheid: een stuk dat de vertaling niet gebruikt, mag hooguit 20 tekens zijn (aan begin of eind 3); anders telt het patroon niet
+// (zo slokt een kort patroon als "⟨x⟩ winkel⟨x⟩" geen hele zin op). Wat met " · " is samengesteld, wordt per deel vertaald.
+// Elementen met translate="no" blijven zoals ze zijn.
+(function (root) {
+  const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const DROP_MAX = 20;
+
+  function compile(pairs) {
+    const exact = new Map(), pats = [], inner = [];
+    for (const [nl0, tr] of pairs || []) {
+      let k = norm(nl0);
+      const only = k.startsWith('§');
+      if (only) k = k.slice(1);
+      if (!k) continue;
+      if (!/⟨[xn]⟩/.test(k)) { if (!only) exact.set(k, tr); continue; }
+      const parts = k.split(/(⟨[xn]⟩)/);
+      const re = new RegExp('^' + parts.map((p) => (p === '⟨x⟩' ? '(.*?)' : p === '⟨n⟩' ? '(\\d+(?:[.,]\\d+)?)' : escRe(p))).join('') + '$');
+      const n = parts.filter((p) => p === '⟨x⟩' || p === '⟨n⟩').length, used = new Set([...String(tr).matchAll(/⟨s?(\d)⟩/g)].map((m) => +m[1]));
+      // Ongebruikt stuk aan het begin of eind (meervoud: "en", "s") hooguit 3 tekens, in het midden hooguit 20.
+      const caps = parts.map((p, j) => (p === '⟨x⟩' || p === '⟨n⟩' ? j : -1)).filter((j) => j >= 0);
+      const edge = (j) => parts.slice(0, j).every((p) => !p) || parts.slice(j + 1).every((p) => !p);
+      const unused = Array.from({ length: n }, (_, i) => i + 1).filter((i) => !used.has(i)).map((i) => [i, edge(caps[i - 1]) ? 3 : DROP_MAX]);
+      const pat = { re, tr, lit: k.replace(/⟨[xn]⟩/g, '').length, dot: k.includes(' · '), unused };
+      (only ? inner : pats).push(pat);
+    }
+    const bySpec = (a, b) => b.lit - a.lit; // meest specifiek (meeste vaste tekst) eerst
+    pats.sort(bySpec);
+    inner.sort(bySpec);
+    return { exact, pats, inner };
+  }
+
+  function fill(tr, caps, D) {
+    return tr.replace(/⟨(s?)(\d)⟩/g, (m, s, i) => {
+      const c = caps[+i - 1] == null ? '' : caps[+i - 1];
+      if (s) return norm(c) === '1' ? '' : 's';
+      const w = /^(\s*)((?:[·,;:]\s+)?)([\s\S]*?)(\s*)$/.exec(c), t = translate(norm(w[3]), D, false, true); // ook stukken met " · " erin
+      return t == null ? c : w[1] + w[2] + t + w[4];
+    });
+  }
+  function tryPats(list, s, D) {
+    for (const p of list) {
+      const m = p.re.exec(s);
+      if (!m) continue;
+      if (p.unused.some(([i, max]) => norm(m[i]).length > max)) continue;
+      return fill(p.tr, m.slice(1), D);
+    }
+    return null;
+  }
+
+  // Vertaling van een (genormaliseerde) tekst, of null als er niets te vertalen is.
+  // part: deel van een " · "-tekst (niet verder splitsen); piece: stuk binnen een zin (dan gelden ook §-patronen).
+  function translate(s, D, part, piece) {
+    if (!s || !/[A-Za-zÀ-ÿ]/.test(s)) return null;
+    const ex = D.exact.get(s);
+    if (ex != null) return ex;
+    if (!part && s.includes(' · ')) {
+      const whole = tryPats(D.pats.filter((p) => p.dot), s, D);
+      if (whole != null) return whole;
+      let changed = false;
+      const out = s.split(' · ').map((x) => { const t = translate(x, D, true, piece); if (t != null) { changed = true; return t; } return x; });
+      return changed ? out.join(' · ') : null;
+    }
+    if (/[.!?]$/.test(s)) { const ex2 = D.exact.get(s.slice(0, -1)); if (ex2 != null) return ex2 + s.slice(-1); } // zonder punt in de woordenlijst
+    const sents = s.split(/(?<=[.!?])\s+(?=\S)/), weak = (p) => p.lit <= 3; // "⟨x⟩: ⟨x⟩" e.d.
+    const t = tryPats(sents.length > 1 ? D.pats.filter((p) => !weak(p)) : D.pats, s, D) ?? (piece ? tryPats(D.inner, s, D) : null);
+    if (t != null) return t;
+    // Alinea met meerdere zinnen zonder eigen vertaling: per zin (algemene patronen pas daarna).
+    if (sents.length > 1) {
+      let changed = false;
+      const out = sents.map((x) => { const r = translate(x, D, part, piece); if (r != null) { changed = true; return r; } return x; });
+      if (changed) return out.join(' ');
+      return tryPats(D.pats.filter(weak), s, D);
+    }
+    return null;
+  }
+
+  // Tekst zoals hij op de pagina staat (witruimte eromheen blijft).
+  function text(s, D) {
+    const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(String(s == null ? '' : s));
+    const t = translate(norm(m[2]), D);
+    return t == null ? null : m[1] + t + m[3];
+  }
+
+  // Op de pagina: nu alles, daarna alles wat de app tekent (MutationObserver).
+  const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
+  const skip = (el) => !!(el && el.closest && el.closest('script,style,[translate="no"]'));
+  function walk(n, D, done) {
+    if (n.nodeType === 3) {
+      if (skip(n.parentElement) || done.get(n) === n.data) return;
+      const t = text(n.data, D);
+      if (t != null && t !== n.data) n.data = t;
+      done.set(n, n.data);
+    } else if (n.nodeType === 1 && !skip(n)) {
+      for (const a of ATTRS) { const v = n.getAttribute(a); if (v) { const t = text(v, D); if (t != null && t !== v) n.setAttribute(a, t); } }
+      for (const c of Array.from(n.childNodes)) walk(c, D, done);
+    }
+  }
+  function start(rootNode, pairs) {
+    const D = compile(pairs), done = new WeakMap();
+    walk(rootNode, D, done);
+    const mo = new MutationObserver((ms) => {
+      for (const m of ms) {
+        if (m.type === 'characterData') walk(m.target, D, done);
+        else if (m.type === 'attributes') { const v = m.target.getAttribute(m.attributeName); if (v && !skip(m.target)) { const t = text(v, D); if (t != null && t !== v) m.target.setAttribute(m.attributeName, t); } }
+        else for (const a of m.addedNodes) walk(a, D, done);
+      }
+    });
+    mo.observe(rootNode, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    return { D, stop: () => mo.disconnect(), t: (s) => { const r = text(s, D); return r == null ? s : r; } };
+  }
+
+  const API = { norm, compile, translate, text, start };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.I18n = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+})();</script>
+<script>(function(){
+// Engelse woordenlijst voor de vertaallaag (lib/i18n.js): [nederlands, engels].
+// In het Nederlands staat ⟨x⟩ voor een stuk dat wisselt (getal, naam, prijs); in het Engels ⟨1⟩, ⟨2⟩ … en ⟨s1⟩ voor een meervouds-s.
+// Nieuwe of gewijzigde tekst in de app? Zet hem hier bij (anders blijft hij in het Engels Nederlands). test/i18n.test.js controleert de lijst.
+(function (root) {
+  const W = [
+  ["Lijstje", "List"],
+  ["statiegeld", "deposit"],
+  ["⟨x⟩ statiegeld", "⟨1⟩ deposit"],
+  ["producten", "products"],
+  ["liter", "litre"],
+  ["kilo", "kilo"],
+  ["stuk", "item"],
+  ["elders", "elsewhere"],
+  ["Nederland", "Netherlands"],
+  ["Duitsland", "Germany"],
+  ["België", "Belgium"],
+  ["Luxemburg", "Luxembourg"],
+  ["Frankrijk", "France"],
+  ["Oostenrijk", "Austria"],
+  ["⟨x⟩: ⟨x⟩ bij ⟨x⟩.", "⟨1⟩: ⟨2⟩ at ⟨3⟩."],
+  ["In ⟨x⟩ nog geen prijs bekend.", "No price known yet in ⟨1⟩."],
+  ["Buurlanden", "Neighbouring countries"],
+  ["morgen", "tomorrow"],
+  ["ma", "Mon"],
+  ["di", "Tue"],
+  ["wo", "Wed"],
+  ["do", "Thu"],
+  ["vr", "Fri"],
+  ["za", "Sat"],
+  ["zo", "Sun"],
+  ["open tot ⟨x⟩, nog ⟨x⟩ min", "open until ⟨1⟩, ⟨2⟩ min left"],
+  ["Dichtstbijzijnde ⟨x⟩: ⟨x⟩", "Nearest ⟨1⟩: ⟨2⟩"],
+  ["⟨x⟩ van je", "⟨1⟩ from you"],
+  ["Advies", "Advice"],
+  ["Gevonden bij ⟨x⟩", "Found at ⟨1⟩"],
+  ["Niets gevonden bij ⟨x⟩", "Nothing found at ⟨1⟩"],
+  ["Nog niets gevonden bij ⟨x⟩", "Nothing found yet at ⟨1⟩"],
+  ["Verbergen", "Hide"],
+  ["⟨x⟩ toegevoegd", "⟨1⟩ added"],
+  ["Nederlands", "Nederlands"],
+  ["English", "English"],
+  ["Taal / Language", "Taal / Language"],
+  ["laagste", "lowest"],
+  ["even duur", "same price"],
+  ["⟨x⟩ goedkoper", "⟨1⟩ cheaper"],
+  ["⟨x⟩ duurder", "⟨1⟩ more expensive"],
+  ["Hier het goedkoopst", "Cheapest here"],
+  ["Elders goedkoper: ⟨x⟩ ⟨x⟩", "Cheaper elsewhere: ⟨1⟩ ⟨2⟩"],
+  ["aanbieding", "offer"],
+  ["van €⟨x⟩", "was €⟨1⟩"],
+  ["controleer variant", "check variant"],
+  ["Gevonden als: ⟨x⟩", "Found as: ⟨1⟩"],
+  ["Kies een winkel hieronder", "Choose a shop below"],
+  ["Alle ⟨x⟩ tonen", "Show all ⟨1⟩"],
+  ["Opnieuw zoeken", "Search again"],
+  ["⟨n⟩ product⟨x⟩", "⟨1⟩ product⟨s1⟩"],
+  ["▼ ⟨x⟩ sinds toevoegen", "▼ ⟨1⟩ since adding"],
+  ["▲ ⟨x⟩ sinds toevoegen", "▲ ⟨1⟩ since adding"],
+  ["⟨x⟩ bespaard", "⟨1⟩ saved"],
+  ["Weekbudget ⟨x⟩: nog ⟨x⟩", "Weekly budget ⟨1⟩: ⟨2⟩ left"],
+  ["§⟨x⟩ en ⟨x⟩", "⟨1⟩ and ⟨2⟩"],
+  ["alle ⟨n⟩ product⟨x⟩", "all ⟨1⟩ product⟨s1⟩"],
+  ["⟨n⟩ van ⟨n⟩ product⟨x⟩", "⟨1⟩ of ⟨2⟩ product⟨s2⟩"],
+  ["Gebaseerd op prijzen van ⟨x⟩.", "Based on prices from ⟨1⟩."],
+  ["zojuist", "just now"],
+  ["⟨n⟩ minuten geleden", "⟨1⟩ minutes ago"],
+  ["⟨n⟩ uur geleden", "⟨1⟩ hours ago"],
+  ["⟨n⟩ dag geleden", "⟨1⟩ day ago"],
+  ["⟨n⟩ dagen geleden", "⟨1⟩ days ago"],
+  ["Afvinken: ⟨x⟩", "Tick off: ⟨1⟩"],
+  ["Terug op lijstje: ⟨x⟩", "Back on the list: ⟨1⟩"],
+  ["Minder", "Less"],
+  ["Uit Vaste boodschappen halen", "Remove from Regular groceries"],
+  ["Bekijk", "View"],
+  ["Andere groottes en verpakkingen (⟨n⟩)", "Other sizes and packages (⟨1⟩)"],
+  ["Andere smaken en varianten (⟨n⟩)", "Other flavours and variants (⟨1⟩)"],
+  ["bevat: ⟨x⟩", "contains: ⟨1⟩"],
+  ["ingrediënten en voeding", "ingredients and nutrition"],
+  ["Palmolie: ⟨x⟩", "Palm oil: ⟨1⟩"],
+  ["geen", "none"],
+  ["bevat palmolie", "contains palm oil"],
+  ["mogelijk", "possibly"],
+  ["wel bij ⟨x⟩ ⟨x⟩", "available at ⟨1⟩ ⟨2⟩"],
+  ["Melk", "Milk"],
+  ["Eieren", "Eggs"],
+  ["Pinda's", "Peanuts"],
+  ["Noten", "Nuts"],
+  ["Soja", "Soy"],
+  ["Vis", "Fish"],
+  ["Schaaldieren", "Crustaceans"],
+  ["Weekdieren", "Molluscs"],
+  ["Selderij", "Celery"],
+  ["Mosterd", "Mustard"],
+  ["Sesamzaad", "Sesame seeds"],
+  ["Lupine", "Lupin"],
+  ["Sulfiet", "Sulphites"],
+  ["melk", "milk"],
+  ["eieren", "eggs"],
+  ["pinda's", "peanuts"],
+  ["noten", "nuts"],
+  ["soja", "soy"],
+  ["vis", "fish"],
+  ["schaaldieren", "crustaceans"],
+  ["weekdieren", "molluscs"],
+  ["selderij", "celery"],
+  ["mosterd", "mustard"],
+  ["sesamzaad", "sesame seeds"],
+  ["lupine", "lupin"],
+  ["sulfiet", "sulphites"],
+  ["Groente en fruit", "Fruit and vegetables"],
+  ["Brood en gebak", "Bread and pastries"],
+  ["Vlees, vis en vega", "Meat, fish and vegetarian"],
+  ["Kaas en vleeswaren", "Cheese and cold cuts"],
+  ["Zuivel en eieren", "Dairy and eggs"],
+  ["Ontbijt en beleg", "Breakfast and spreads"],
+  ["Pasta, rijst en wereldkeuken", "Pasta, rice and world food"],
+  ["Soep, saus en conserven", "Soups, sauces and tins"],
+  ["Koek, snoep en chips", "Biscuits, sweets and crisps"],
+  ["Frisdrank, sap, koffie en thee", "Soft drinks, juice, coffee and tea"],
+  ["Bier en wijn", "Beer and wine"],
+  ["Diepvries", "Frozen"],
+  ["Drogisterij en baby", "Personal care and baby"],
+  ["Huishouden en dieren", "Household and pets"],
+  ["Overig", "Other"],
+  ["Afgevinkt", "Ticked off"],
+  ["onbewerkt", "unprocessed"],
+  ["bewerkte ingrediënten", "processed ingredients"],
+  ["bewerkt", "processed"],
+  ["ultrabewerkt", "ultra-processed"],
+  ["+ Nieuwe winkel toevoegen…", "+ Add a new shop…"],
+  ["⟨n⟩ van ⟨n⟩ producten, mist: ⟨x⟩", "⟨1⟩ of ⟨2⟩ products, missing: ⟨3⟩"],
+  ["⟨n⟩ van ⟨n⟩ product, mist: ⟨x⟩", "⟨1⟩ of ⟨2⟩ product, missing: ⟨3⟩"],
+  ["⟨x⟩. Supermarktprijzen zijn online prijzen; check de actie-links voor weekaanbiedingen.", "⟨1⟩. Supermarket prices are online prices; check the promotion links for weekly offers."],
+  ["geen resultaten in de testcategorie (⟨x⟩: geen resultaten in de testcategorie)", "no results in the test category (⟨1⟩: no results in the test category)"],
+  ["⟨n⟩ prijzen", "⟨1⟩ prices"],
+  ["⟨n⟩ prijs", "⟨1⟩ price"],
+  ["laatste download uitgepakt ⟨x⟩ (over het netwerk gecomprimeerd, ongeveer een kwart) in ⟨x⟩", "last download unpacked ⟨1⟩ (compressed over the network, about a quarter) in ⟨2⟩"],
+  ["laatste download uitgepakt ⟨x⟩ in ⟨x⟩", "last download unpacked ⟨1⟩ in ⟨2⟩"],
+  ["⟨x⟩: ⟨x⟩", "⟨1⟩: ⟨2⟩"],
+  ["⟨x⟩ (⟨x⟩)", "⟨1⟩ (⟨2⟩)"],
+  ["Gezocht in: ⟨x⟩ en de productdatabases Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library.", "Searched: ⟨1⟩ and the product databases Open Food Facts, Open Beauty Facts, Open Products Facts and Open Library."],
+  ["§supermarkten, webshops⟨x⟩", "supermarkets, web shops⟨1⟩"],
+  ["Verzendkosten staan erbij als de winkel ze meegeeft.", "Shipping costs are shown when the shop provides them."],
+  ["Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.", "Links may be affiliate links: the app then gets a fee, you pay nothing extra."],
+  ["Huismerk, andere groottes en gezondere keuzes", "Own brand, other sizes and healthier choices"],
+  ["Zet ⟨x⟩ op lijstje ⟨x⟩ (⟨n⟩ als tekst)", "Put ⟨1⟩ on the ⟨2⟩ list (⟨3⟩ as text)"],
+  ["Zet ⟨x⟩ op lijstje ⟨x⟩", "Put ⟨1⟩ on the ⟨2⟩ list"],
+  ["Op lijstje ⟨x⟩ (⟨n⟩)", "Add to ⟨1⟩ list (⟨2⟩)"],
+  ["Energie", "Energy"],
+  ["Vet", "Fat"],
+  ["waarvan verzadigd", "of which saturates"],
+  ["Koolhydraten", "Carbohydrates"],
+  ["waarvan suikers", "of which sugars"],
+  ["Vezels", "Fibre"],
+  ["Eiwitten", "Protein"],
+  ["Zout", "Salt"],
+  ["per portie", "per serving"],
+  ["Voedingswaarden", "Nutrition"],
+  ["Barcodelezer", "Barcode reader"],
+  ["Beveiligde verbinding", "Secure connection"],
+  ["Supermarktprijzen", "Supermarket prices"],
+  ["weghalen", "remove"],
+  ["Toch zo verdelen", "Split like this anyway"],
+  ["Goedkopere soortgenoot tot ⟨n⟩% goedkoper", "Cheaper alternative up to ⟨1⟩% cheaper"],
+  ["⟨n⟩ andere groottes", "⟨1⟩ other sizes"],
+  ["⟨n⟩ andere grootte", "⟨1⟩ other size"],
+  ["⟨n⟩ andere varianten", "⟨1⟩ other variants"],
+  ["⟨n⟩ andere variant", "⟨1⟩ other variant"],
+  ["Goedkopere ⟨x⟩ (⟨n⟩)", "Cheaper ⟨1⟩ (⟨2⟩)"],
+  ["⟨x⟩ (andere grootte)", "⟨1⟩ (other size)"],
+  ["⟨x⟩ (andere variant)", "⟨1⟩ (other variant)"],
+  ["Bevat: ⟨x⟩", "Contains: ⟨1⟩"],
+  ["§⟨x⟩, ⟨x⟩", "⟨1⟩, ⟨2⟩"],
+  ["Mijn allergieën instellen", "Set my allergies"],
+  ["⟨x⟩ aanbiedingen ↗", "⟨1⟩ offers ↗"],
+  ["Beste aanbiedingen (Supermarktscanner) ↗", "Best offers (Supermarktscanner) ↗"],
+  ["afdeling", "aisle"],
+  ["· ⟨n⟩ producten", "· ⟨1⟩ products"],
+  ["· ⟨n⟩ product", "· ⟨1⟩ product"],
+  ["Nieuw in Nederland", "New in the Netherlands"],
+  ["⟨n⟩ supermarkten, goedkoopst ⟨x⟩", "⟨1⟩ supermarkets, cheapest ⟨2⟩"],
+  ["⟨n⟩ supermarkten", "⟨1⟩ supermarkets"],
+  ["⟨n⟩ supermarkt", "⟨1⟩ supermarket"],
+  ["vanaf ⟨x⟩", "from ⟨1⟩"],
+  ["Onbekend product", "Unknown product"],
+  ["Herkomst", "Origin"],
+  ["§Goedkopere ⟨x⟩", "Cheaper ⟨1⟩"],
+  ["(boeken),", "(books),"],
+  ["(het vierkantje met de pijl omhoog) en kies", "(the square with the arrow pointing up) and choose"],
+  ["(muziek en films) en", "(music and films) and"],
+  [", met gegevens van de Markttransparenzstelle für Kraftstoffe (licentie CC BY 4.0).", ", with data from the Markttransparenzstelle für Kraftstoffe (licence CC BY 4.0)."],
+  [". Dan opent de app schermvullend en sneller, en werkt hij ook zonder internet.", ". The app then opens full screen and faster, and also works without internet."],
+  ["0 op je lijstje", "0 on your list"],
+  ["400 g spaghetti 1 rode ui 2 tenen knoflook", "400 g spaghetti 1 red onion 2 cloves of garlic"],
+  [": aanbiedingen uit de weekfolders van Albert Heijn, Jumbo, Hoogvliet, Aldi en Nettorama, onder de MIT-licentie.", ": offers from the weekly leaflets of Albert Heijn, Jumbo, Hoogvliet, Aldi and Nettorama, under the MIT licence."],
+  [": online supermarktprijzen onder de MIT-licentie.", ": online supermarket prices under the MIT licence."],
+  [": productgegevens onder de Open Database License (ODbL), losse gegevens onder de Database Contents License, productfoto's onder Creative Commons Naamsvermelding-GelijkDelen (CC BY-SA).", ": product data under the Open Database License (ODbL), individual data under the Database Contents License, product photos under Creative Commons Attribution-ShareAlike (CC BY-SA)."],
+  [": productgegevens van verzorging, dierenvoer en andere producten, onder dezelfde licenties als Open Food Facts.", ": product data for personal care, pet food and other products, under the same licences as Open Food Facts."],
+  [": productnamen bij barcodes die de andere bronnen niet kennen.", ": product names for barcodes the other sources don't know."],
+  ["; jij kiest wat erop komt.", "; you choose what goes on it."],
+  ["Achter elkaar scannen", "Scan one after another"],
+  ["Actuele prijzen van tankstations binnen 5 km, goedkoopste eerst. Je locatie gaat (afgerond op ongeveer 1 km) alleen naar je eigen server en de bron, en alleen als je op de knop tikt.", "Current prices at petrol stations within 5 km, cheapest first. Your location (rounded to about 1 km) only goes to your own server and the source, and only when you tap the button."],
+  ["Alle lijstjes bestellen", "Order all lists"],
+  ["Alle lijstjes samen vergelijken", "Compare all lists together"],
+  ["Alle winkels", "All shops"],
+  ["Allergenen", "Allergens"],
+  ["Alles", "Everything"],
+  ["Alles wat je invoert (lijstjes, eigen prijzen, winkels, productnamen, voorkeuren en allergieën) blijft op dit apparaat. Niemand anders kan erbij, ook de maker van de app niet. Je wist het door je browsergegevens voor deze site te wissen.", "Everything you enter (lists, your own prices, shops, product names, preferences and allergies) stays on this device. Nobody else can access it, not even the maker of the app. You erase it by clearing your browser data for this site."],
+  ["Andere winkels", "Other shops"],
+  ["Annuleren", "Cancel"],
+  ["Back-up", "Backup"],
+  ["Back-up maken", "Make a backup"],
+  ["Back-up terugzetten", "Restore a backup"],
+  ["Bekijk de actie van deze week bij de winkel zelf.", "See this week's offer at the shop itself."],
+  ["Bekijk de actuele prijs op de site van de winkel zelf.", "See the current price on the shop's own website."],
+  ["Bespaar meer", "Save more"],
+  ["Bestellen", "Order"],
+  ["Bron:", "Source:"],
+  ["Bronnen en licenties", "Sources and licences"],
+  ["Buitenland", "Abroad"],
+  ["De bespaarteller laat zien hoeveel er deze week nog over is, en bij je lijstje of het erin past. Leeg = geen budget.", "The savings counter shows how much is left this week, and with your list whether it fits. Empty = no budget."],
+  ["Deel", "Share"],
+  ["Deel lijstje", "Share list"],
+  ["Deze diensten zien, zoals elke website, je IP-adres. De app wordt gehost op GitHub Pages; ook GitHub ziet je IP-adres als je de app opent.", "Like any website, these services see your IP address. The app is hosted on GitHub Pages; GitHub also sees your IP address when you open the app."],
+  ["Deze maand", "This month"],
+  ["Deze week", "This week"],
+  ["Deze week in de aanbieding", "On offer this week"],
+  ["Elk product gaat meteen op het lijstje van de winkel waar het het goedkoopst is. Werkt de camera niet? Typ de barcode hierboven.", "Each product goes straight onto the list of the shop where it is cheapest. Camera not working? Type the barcode above."],
+  ["Elke week", "Every week"],
+  ["Er is geen account, geen advertenties, geen tracking en geen statistieken.", "There is no account, no advertising, no tracking and no statistics."],
+  ["Geen medisch advies", "No medical advice"],
+  ["Gegevens van Open Food Facts (ODbL), ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen \"past\" als de gegevens dat duidelijk laten zien; ontbreken ze, dan staat er een vraagteken. Halal: \"past\" alleen met een halal-keurmerk volgens Open Food Facts; varkensvlees of alcohol in de ingrediënten geeft een waarschuwing, en zonder keurmerk staat er een vraagteken. Dit is geen medisch advies: controleer altijd de verpakking.", "Data from Open Food Facts (ODbL), filled in by volunteers and often incomplete. The app only says \"suits you\" when the data clearly shows it; if data is missing, you see a question mark. Halal: \"suits you\" only with a halal certification according to Open Food Facts; pork or alcohol in the ingredients gives a warning, and without certification you see a question mark. This is not medical advice: always check the packaging."],
+  ["Gekochte weghalen", "Remove bought items"],
+  ["Geluidje bij een gelukte scan", "Sound on a successful scan"],
+  ["Gezondere keuzes in dezelfde categorie", "Healthier choices in the same category"],
+  ["Halal", "Halal"],
+  ["Hoe tellen we?", "How do we count?"],
+  ["Hoe vaak", "How often"],
+  ["Hoofdmenu", "Main menu"],
+  ["In de aanbieding?", "On offer?"],
+  ["Ingrediënten", "Ingredients"],
+  ["Inzoomen", "Zoom in"],
+  ["Je voorkeuren en allergieën worden nooit verstuurd: het filteren gebeurt op je telefoon.", "Your preferences and allergies are never sent: the filtering happens on your phone."],
+  ["Kassabon", "Receipt"],
+  ["Kassabon fotograferen", "Photograph a receipt"],
+  ["Kies de winkels waar je komt. \"Goedkoopst\" gaat dan over deze winkels; de rest staat ingeklapt. Niets gekozen = alle winkels.", "Choose the shops you go to. \"Cheapest\" then refers to these shops; the rest is collapsed. Nothing chosen = all shops."],
+  ["Klaar", "Done"],
+  ["Kopieer resultaat", "Copy result"],
+  ["Laagste en hoogste prijs per winkel", "Lowest and highest price per shop"],
+  ["Laat zien", "Show"],
+  ["Laatst bekeken", "Recently viewed"],
+  ["Lamp aan", "Light on"],
+  ["Lijstje leegmaken", "Empty list"],
+  ["Lijstjes", "Lists"],
+  ["Lijstjes worden op dit apparaat bewaard en zijn niet gesynchroniseerd met andere apparaten.", "Lists are stored on this device and are not synced with other devices."],
+  ["Lijstjes, vaste boodschappen, eigen prijzen, winkels, voorkeuren en de bespaarteller staan alleen op dit apparaat. Maak een back-up (bijvoorbeeld in iCloud Drive of je mail) en zet die terug op een ander apparaat of na het wissen van je browser.", "Lists, regular groceries, your own prices, shops, preferences and the savings counter are only on this device. Make a backup (for example in iCloud Drive or your mail) and restore it on another device or after clearing your browser."],
+  ["Links naar winkels, folders en webshops openen pas als je erop tikt. Bij veel winkels (zoals Gamma, Hema en IKEA) zoekt de knop via DuckDuckGo binnen de site van die winkel.", "Links to shops, leaflets and web shops only open when you tap them. For many shops (such as Gamma, Hema and IKEA) the button searches within that shop's site via DuckDuckGo."],
+  ["Meer", "More"],
+  ["Meer opties", "More options"],
+  ["Mijn voorkeuren", "My preferences"],
+  ["Mijn winkels", "My shops"],
+  ["Naam van de nieuwe winkel", "Name of the new shop"],
+  ["Naam van de winkel", "Name of the shop"],
+  ["Naar lijstjes", "To lists"],
+  ["Nieuw", "New"],
+  ["Nieuwe scan", "New scan"],
+  ["Nooit", "Never"],
+  ["Nutri-Score, allergenen, vegetarisch/vegan en halal-keurmerken komen uit Open Food Facts, ingevuld door vrijwilligers, en kunnen onvolledig of verouderd zijn. Dit is geen medisch advies: controleer altijd de verpakking.", "Nutri-Score, allergens, vegetarian/vegan and halal labels come from Open Food Facts, filled in by volunteers, and may be incomplete or outdated. This is not medical advice: always check the packaging."],
+  ["Oké", "OK"],
+  ["Om de week", "Every other week"],
+  ["Op afdeling", "By aisle"],
+  ["Op welke dag", "On which day"],
+  ["Opslaan", "Save"],
+  ["Over deze app en privacy", "About this app and privacy"],
+  ["Over deze prijzen", "About these prices"],
+  ["Overslaan", "Skip"],
+  ["Plak de ingrediënten, één per regel. Per ingrediënt zoeken we het product bij", "Paste the ingredients, one per line. For each ingredient we look for the product at"],
+  ["Prijs", "Price"],
+  ["Prijs in euro", "Price in euros"],
+  ["Prijs, bv. 2,49", "Price, e.g. 2.49"],
+  ["Prijsscanner zoekt bij een barcode of productnaam de prijzen op die openlijk beschikbaar zijn en laat zien waar het product het goedkoopst is. Supermarktprijzen zijn online prijzen en kunnen in de winkel anders zijn; weekacties (zoals de Bonus) staan er niet in. Prijzen zijn een indicatie.", "Prijsscanner looks up the openly available prices for a barcode or product name and shows where the product is cheapest. Supermarket prices are online prices and may differ in the shop; weekly promotions (such as the AH Bonus) are not included. Prices are an indication."],
+  ["Prijsverloop afgelopen jaar", "Price history over the past year"],
+  ["Prijzen die je zelf invoert worden op dit apparaat bewaard en tellen mee in de vergelijking.", "Prices you enter yourself are stored on this device and count in the comparison."],
+  ["Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur", "Automatically refresh prices on your lists when they are older than 12 hours"],
+  ["Prijzen van een maand geleden", "Prices from a month ago"],
+  ["Privacy", "Privacy"],
+  ["Product", "Product"],
+  ["Product onbekend of fout? Typ de naam, bv. Calvé pindakaas 650 g", "Product unknown or wrong? Type the name, e.g. Calvé peanut butter 650 g"],
+  ["Product toevoegen", "Add product"],
+  ["Productnaam", "Product name"],
+  ["Recept naar lijstje", "Recipe to list"],
+  ["Recept plakken", "Paste a recipe"],
+  ["Richt de camera op de streepjescode van een product", "Point the camera at the barcode of a product"],
+  ["Scan een product", "Scan a product"],
+  ["Scannen", "Scan"],
+  ["Sluiten", "Close"],
+  ["Stoppen", "Stop"],
+  ["Tanken in Duitsland", "Fuel in Germany"],
+  ["Tanken in Duitsland: alleen als je op \"Zoek tankstations bij mij\" tikt, je locatie (afgerond op ongeveer 1 km) en de gekozen brandstof naar onze eigen server (bij Cloudflare) en van daar naar Tankerkönig, voor de prijzen van de Markttransparenzstelle für Kraftstoffe.", "Fuel in Germany: only when you tap \"Find petrol stations near me\", your location (rounded to about 1 km) and the chosen fuel go to our own server (at Cloudflare) and from there to Tankerkönig, for the prices of the Markttransparenzstelle für Kraftstoffe."],
+  ["Teller op nul zetten", "Reset counter"],
+  ["Test de app", "Test the app"],
+  ["Test of de camera, de opslag en alle prijsbronnen op dit apparaat werken. Kost een paar kleine verzoeken, en de supermarktdata als die nog niet geladen was.", "Test whether the camera, storage and all price sources work on this device. Costs a few small requests, and the supermarket data if it wasn't loaded yet."],
+  ["Tik onderin Safari op", "At the bottom of Safari, tap"],
+  ["Tip: zet de app op je beginscherm", "Tip: put the app on your home screen"],
+  ["Toevoegen", "Add"],
+  ["Tweedehands", "Second-hand"],
+  ["Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstjes staat.", "From this week's leaflets, for your regular groceries and what's on your lists."],
+  ["Uitleg bekijken", "View explanation"],
+  ["Vaste boodschappen", "Regular groceries"],
+  ["Vaste boodschappen vanzelf op je lijstje", "Regular groceries automatically on your list"],
+  ["Vegan", "Vegan"],
+  ["Vegetarisch", "Vegetarian"],
+  ["Verkeerd product? Zoek op naam", "Wrong product? Search by name"],
+  ["Versie", "Version"],
+  ["Vervangen", "Replace"],
+  ["Volgende", "Next"],
+  ["Waar doe je boodschappen?", "Where do you shop?"],
+  ["Waar is je lijstje het goedkoopst?", "Where is your list cheapest?"],
+  ["Wat de app doet", "What the app does"],
+  ["Wat de telefoon wel verlaat:", "What does leave the phone:"],
+  ["Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.", "What you tick off counts as bought, at the price at that shop. Saved is the difference with the average price at the other shops whose price we knew when you put it on your list. If you untick something within 12 hours, it doesn't count."],
+  ["Wat zit erin?", "What's in it?"],
+  ["Wat zoek je? Naam of barcode", "What are you looking for? Name or barcode"],
+  ["Webshops en prijsvergelijkers", "Web shops and price comparison sites"],
+  ["Weekbudget in euro", "Weekly budget in euros"],
+  ["Weekbudget voor boodschappen", "Weekly grocery budget"],
+  ["Werkt alles?", "Is everything working?"],
+  ["Winkel", "Shop"],
+  ["Winkel van de bon", "Shop on the receipt"],
+  ["Winkel verwijderen", "Remove shop"],
+  ["Winkel zoeken of toevoegen", "Search or add a shop"],
+  ["Wissen", "Clear"],
+  ["ZXing (barcodelezer): Apache-licentie 2.0.", "ZXing (barcode reader): Apache License 2.0."],
+  ["Zelf een prijs invoeren", "Enter a price yourself"],
+  ["Zet al je lijstjes in één keer klaar bij de webshops van de winkels.", "Get all your lists ready at the shops' web shops in one go."],
+  ["Zet op beginscherm", "Add to home screen"],
+  ["Zoek", "Search"],
+  ["Zoek bij de winkel", "Search at the shop"],
+  ["Zoek een product op naam of barcode", "Search for a product by name or barcode"],
+  ["Zoek een winkel of typ een nieuwe", "Search for a shop or type a new one"],
+  ["Zoek in alle winkels op naam of barcode", "Search all shops by name or barcode"],
+  ["Zoek in de supermarkt", "Search in the supermarket"],
+  ["Zoek in supermarkten, webshops, bol en eBay tegelijk. Je ziet alleen echte prijzen, van laag naar hoog.", "Search supermarkets, web shops, bol and eBay at once. You only see real prices, from low to high."],
+  ["Zoek product of barcode", "Search product or barcode"],
+  ["Zoek producten", "Find products"],
+  ["Zoek tankstations bij mij", "Find petrol stations near me"],
+  ["Zoeken", "Search"],
+  ["bij \"Afstand meetellen\" en \"Ook winkels bij mij in de buurt\": de lijst met winkels van je regio (een vak van ongeveer 25 km) van GitHub, gemaakt uit OpenStreetMap. Je locatie zelf gaat nergens heen; de afstanden rekent je telefoon uit;", "with \"Include distance\" and \"Also shops near me\": the list of shops in your region (an area of about 25 km) from GitHub, made from OpenStreetMap. Your location itself goes nowhere; your phone calculates the distances;"],
+  ["bij \"Deel lijstje\": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;", "with \"Share list\": only what you share, with whom you choose. The list is in the link itself (after the # sign) and does not go through a server of this app. Anyone with the link can read the list;"],
+  ["bij \"Gezondere keuzes\": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);", "with \"Healthier choices\": the product category to Open Food Facts (search.openfoodfacts.org, and if that doesn't answer, world.openfoodfacts.org);"],
+  ["bij \"Kassabon fotograferen\": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;", "with \"Photograph a receipt\": the text recognition Tesseract and the Dutch language data from cdn.jsdelivr.net (a few MB, once). The photo itself stays on your phone: the text is read on your phone;"],
+  ["bij \"Prijsverloop afgelopen jaar\": twee kleine bestanden van GitHub (de meetdatums en het bestand waar dit product in staat); er gaat niets over jou mee;", "with \"Price history over the past year\": two small files from GitHub (the measurement dates and the file containing this product); nothing about you is sent;"],
+  ["bij \"Prijzen van een maand geleden\": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;", "with \"Prices from a month ago\": a question to GitHub (api.github.com) which version of the supermarket prices belongs to that date, and that version via jsDelivr or GitHub;"],
+  ["bij Lijstjes, als je een winkel kiest of toevoegt waarvan de app geen supermarktprijzen heeft: de naam van die winkel naar Open Prices, om de prijzen op te halen die gebruikers bij winkels met die naam hebben ingestuurd (één keer per winkel);", "in Lists, when you choose or add a shop the app has no supermarket prices for: the name of that shop to Open Prices, to fetch the prices users have submitted at shops with that name (once per shop);"],
+  ["bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;", "with a scanned food product: the product category to Open Food Facts (world.openfoodfacts.org), to fetch the Dutch name of the type for cheaper alternatives;"],
+  ["bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts, Open Products Facts en Open Pet Food Facts (van dezelfde organisatie). Kennen die, de webshopcatalogus en bol hem ook niet, dan gaat alleen de barcode, één voor één, naar Open Library (boeken; de omslag komt van covers.openlibrary.org), MusicBrainz (muziek en films; rechtstreeks, en als die te druk is via onze eigen server bij Cloudflare) en als laatste, via onze eigen server, UPCitemdb (een Amerikaanse barcodedatabank, gratis tot 100 opvragingen per dag; gevonden namen bewaart de server 30 dagen);", "when scanning and refreshing: the barcode or product name to Open Food Facts and Open Prices; if Open Food Facts doesn't know the barcode, also to Open Beauty Facts, Open Products Facts and Open Pet Food Facts (from the same organisation). If those, the web shop catalogue and bol don't know it either, only the barcode goes, one at a time, to Open Library (books; the cover comes from covers.openlibrary.org), MusicBrainz (music and films; directly, and if it is too busy via our own server at Cloudflare) and finally, via our own server, UPCitemdb (an American barcode database, free up to 100 lookups per day; the server keeps found names for 30 days);"],
+  ["bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt. Wat je tijdens het typen ziet, wordt op je telefoon gezocht;", "when searching by name: your search words to Open Food Facts (search.openfoodfacts.org), but only when you press Search. What you see while typing is searched on your phone;"],
+  ["bijv. 80", "e.g. 80"],
+  ["bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;", "bol: when scanning the barcode, and after Search your search words, to our own bol server (at Cloudflare) and from there to bol, to fetch the current bol price. What you see while typing does not go to bol;"],
+  ["de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;", "the barcode reader ZXing from unpkg.com, only if your browser can't read barcodes itself;"],
+  ["de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;", "the supermarket prices: one file from Checkjebon, downloaded via jsDelivr or GitHub;"],
+  ["de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;", "the web shop prices: one file per day from GitHub, made from the product files of affiliate programmes (such as Awin, TradeTracker, Daisycon and bol). Links to web shops may be affiliate links: if you tap one and buy something, the app gets a fee from the shop. You pay nothing extra, but the shop and the network see that you came via the app;"],
+  ["de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;", "the weekly offers: one file with this week's leaflets, downloaded via jsDelivr or GitHub (at most once every 6 hours). Nothing about you or your search words is sent;"],
+  ["dinsdag", "Tuesday"],
+  ["donderdag", "Thursday"],
+  ["eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;", "eBay: when you search in the Search tab, your search words or barcode to our own server (at Cloudflare) and from there to eBay (Netherlands, Germany and Belgium). If you tap an eBay result, the listing opens at eBay. The buttons for Marktplaats, Amazon, 2dehands and Google Shopping only open their own search page; the app fetches nothing from them itself;"],
+  ["eenmalig ongeveer 2 MB", "about 2 MB, once"],
+  ["en", "and"],
+  ["in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);", "in the Search tab also your search words to Open Food Facts, Open Beauty Facts, Open Products Facts and Open Library, and the barcodes of the products found to Open Food Facts and Open Prices (for photo and user price);"],
+  ["maandag", "Monday"],
+  ["of kies een foto van de barcode", "or choose a photo of the barcode"],
+  ["ontwikkelversie", "development version"],
+  ["productfoto's van Open Food Facts.", "product photos from Open Food Facts."],
+  ["van Open Food Facts: door gebruikers ingestuurde prijzen onder de Open Database License (ODbL).", "from Open Food Facts: user-submitted prices under the Open Database License (ODbL)."],
+  ["vrijdag", "Friday"],
+  ["woensdag", "Wednesday"],
+  ["zaterdag", "Saturday"],
+  ["zondag", "Sunday"],
+  ["€ prijs", "€ price"],
+  ["↻ Prijzen verversen", "↻ Refresh prices"],
+  ["(over het netwerk gecomprimeerd, ongeveer een kwart)", "(compressed over the network, about a quarter)"],
+  ["Probeer andere woorden, of kijk via de links hieronder.", "Try other words, or look via the links below."],
+  ["bij", "at"],
+  ["duurder", "more expensive"],
+  ["en de productdatabases Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library.", "and the product databases Open Food Facts, Open Beauty Facts, Open Products Facts and Open Library."],
+  ["goedkoper", "cheaper"],
+  ["van", "of"],
+  ["via het netwerk, uitgepakt", "via the network, unpacked"],
+  ["· ? niet zeker of het past", "· ? not sure whether it suits you"],
+  ["· Alleen jouw winkels (Mijn winkels).", "· Only your shops (My shops)."],
+  ["· Geen prijzen van jouw winkels: alle winkels vergeleken.", "· No prices from your shops: all shops compared."],
+  ["· prijs niet meer gevonden bij deze winkel", "· price no longer found at this shop"],
+  ["· ✓ past bij je voorkeuren", "· ✓ suits your preferences"],
+  ["(een winkel ligt verder dan ⟨x⟩ km)", "(a shop is further than ⟨1⟩ km away)"],
+  ["(⟨x⟩ per extra winkel)", "(⟨1⟩ per extra shop)"],
+  ["(⟨x⟩ van ⟨x⟩ producten)", "(⟨1⟩ of ⟨2⟩ products)"],
+  ["(⟨x⟩ winkels)⟨x⟩.", "(⟨1⟩ shops)⟨2⟩."],
+  ["). Geef toestemming in je browser, of gebruik 'Foto kiezen'.", "). Give permission in your browser, or use 'Choose photo'."],
+  ["+ winkel", "+ shop"],
+  ["+ ⟨x⟩ toevoegen", "+ add ⟨1⟩"],
+  ["+ ⟨x⟩ ⟨x⟩ per blikje", "+ ⟨1⟩ ⟨2⟩ per can"],
+  [", bevat gelatine van onbekende herkomst", ", contains gelatine of unknown origin"],
+  [", nog ⟨x⟩ min", ", ⟨1⟩ min left"],
+  [". Supermarktprijzen zijn online prijzen; check de actie-links voor weekaanbiedingen.", ". Supermarket prices are online prices; check the promotion links for weekly offers."],
+  [". Verzendkosten staan erbij als de winkel ze meegeeft. Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.", ". Shipping costs are shown when the shop provides them. Links may be affiliate links: the app then gets a fee, you pay nothing extra."],
+  ["24 uur open", "open 24 hours"],
+  [": winkels naast elkaar maken een extra winkel minder moeite, een winkel ver weg meer. Vraagt eenmalig je locatie.", ": shops next to each other make an extra shop less effort, a shop far away more. Asks for your location once."],
+  ["; bol en eBay zijn net opgevraagd", "; bol and eBay were just checked"],
+  ["? Niet zeker of het past: ⟨x⟩.", "? Not sure whether it suits you: ⟨1⟩."],
+  ["Acties van deze week bij de winkels", "This week's promotions at the shops"],
+  ["Afdeling voor ⟨x⟩", "Aisle for ⟨1⟩"],
+  ["Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ⟨x⟩). Naast een andere winkel kost een extra winkel ⟨x⟩, verder dan ⟨x⟩ km ⟨x⟩.", "Distance included: shops near you (© OpenStreetMap contributors, ⟨1⟩). Next to another shop an extra shop costs ⟨2⟩, further than ⟨3⟩ km ⟨4⟩."],
+  ["Afstand tot de winkels wordt meegeteld", "Distance to the shops is now included"],
+  ["Al een jaar dezelfde prijs", "Same price for a year"],
+  ["Alarm uit", "Alert off"],
+  ["Alle producten", "All products"],
+  ["Alle supermarkten op een rij, van goedkoop naar duur. Kies bij Meer jouw winkels, dan gaat “goedkoopst” over de winkels waar je komt.", "All supermarkets side by side, from cheap to expensive. Choose your shops under More, and “cheapest” then refers to the shops you go to."],
+  ["Alle voedingsmiddelen", "All food products"],
+  ["Allergenen onbekend: de ingrediëntenlijst is onvolledig", "Allergens unknown: the ingredient list is incomplete"],
+  ["Alles bij ⟨x⟩⟨x⟩", "Everything at ⟨1⟩⟨2⟩"],
+  ["Alles op het lijstje van ⟨x⟩", "Everything on the ⟨1⟩ list"],
+  ["Andere winkels (⟨x⟩)", "Other shops (⟨1⟩)"],
+  ["Back-up⟨x⟩: ⟨x⟩.⟨x⟩ Dit vervangt wat nu op dit apparaat staat.", "Backup⟨1⟩: ⟨2⟩.⟨3⟩ This replaces what is on this device now."],
+  ["Bestel deze producten in de app van ⟨x⟩:", "Order these products in the ⟨1⟩ app:"],
+  ["Betaald voor ⟨x⟩", "Paid for ⟨1⟩"],
+  ["Bewaard bij Vaste boodschappen", "Saved to Regular groceries"],
+  ["Bezig met testen…", "Testing…"],
+  ["Bezig met zoeken…", "Searching…"],
+  ["Bij de kassa komt er ⟨x⟩ bij⟨x⟩; dat krijg je terug als je ze inlevert.", "At the checkout ⟨1⟩ is added⟨2⟩; you get it back when you return them."],
+  ["Bij jouw winkels het goedkoopst", "Cheapest at your shops"],
+  ["Bijgewerkt om ⟨x⟩.", "Updated at ⟨1⟩."],
+  ["Boek van", "Book by"],
+  ["Boeken, muziek en meer", "Books, music and more"],
+  ["Bon lezen… De eerste keer haalt de app eenmalig de tekstherkenning op (enkele MB).", "Reading receipt… The first time, the app fetches the text recognition once (a few MB)."],
+  ["Bron: ⟨x⟩. Ingevuld door vrijwilligers, dus controleer altijd de verpakking.", "Source: ⟨1⟩. Filled in by volunteers, so always check the packaging."],
+  ["Camera niet beschikbaar. Open de app via https, of gebruik 'Foto kiezen' of typ de barcode.", "Camera not available. Open the app via https, or use 'Choose photo' or type the barcode."],
+  ["Controleer altijd de verpakking.", "Always check the packaging."],
+  ["Dat lijkt geen geldige barcode.", "That doesn't look like a valid barcode."],
+  ["Dat lukte niet. Probeer het zo nog eens.", "That didn't work. Try again in a moment."],
+  ["De lamp gaat op deze telefoon niet aan vanuit de browser", "The light can't be turned on from the browser on this phone"],
+  ["De open bronnen (Open Prices, webshopcatalogus en weekaanbiedingen) kennen nog geen producten met prijs van deze winkel. Voeg producten zelf toe.", "The open sources (Open Prices, web shop catalogue and weekly offers) don't know any products with prices from this shop yet. Add products yourself."],
+  ["De tankprijzen staan nog niet aan op je eigen server: de sleutel TANKERKOENIG_KEY ontbreekt nog.", "Fuel prices are not switched on yet on your own server: the key TANKERKOENIG_KEY is still missing."],
+  ["De tankprijzen zijn nu niet bereikbaar. Probeer het later opnieuw.", "Fuel prices can't be reached right now. Try again later."],
+  ["Deel dit lijstje met een link. Wat jij of de ander toevoegt of afvinkt, zie je allebei binnen een paar seconden. Iedereen met de link kan het lijstje zien en wijzigen.", "Share this list with a link. What you or the other person adds or ticks off, you both see within a few seconds. Anyone with the link can see and change the list."],
+  ["Deze back-up komt van een nieuwere versie van de app. Werk de app eerst bij.", "This backup comes from a newer version of the app. Update the app first."],
+  ["Deze telefoon houdt dit lijstje niet meer samen bij", "This phone no longer keeps this list together"],
+  ["Dit bestand is geen back-up van Prijsscanner.", "This file is not a Prijsscanner backup."],
+  ["Dit bestand is geen geldige back-up (geen JSON).", "This file is not a valid backup (not JSON)."],
+  ["Dit gedeelde lijstje bestaat niet (meer).", "This shared list doesn't exist (any more)."],
+  ["Dit lijstje (⟨x⟩) is ⟨x⟩ meer dan je nog over hebt van je weekbudget (⟨x⟩).", "This list (⟨1⟩) is ⟨2⟩ more than you have left of your weekly budget (⟨3⟩)."],
+  ["Dit product in de folder", "This product in the leaflet"],
+  ["Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.", "The app doesn't know this product without internet yet. Type the name below to compare with the saved prices."],
+  ["Dit product staat in de folder", "This product is in the leaflet"],
+  ["Dit werkt alleen in Duitsland.", "This only works in Germany."],
+  ["Drempel voor een extra winkel", "Threshold for an extra shop"],
+  ["Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.", "Press Search for all food products, also outside the supermarket."],
+  ["Duitse winkels tellen als jouw winkels (tenzij je hieronder zelf winkels kiest), net als prijzen die mensen in Duitsland hebben ingestuurd. Statiegeld heet Pfand en volgt de Duitse regels, je eerste lijstje is bij een Duitse winkel en de kassabon wordt ook in het Duits gelezen. Nederlandse supermarktprijzen blijven zichtbaar onder Andere winkels.", "German shops count as your shops (unless you choose shops yourself below), as do prices people in Germany have submitted. Deposit is called Pfand and follows the German rules, your first list is at a German shop and receipts are also read in German. Dutch supermarket prices remain visible under Other shops."],
+  ["Eco-Score: milieu-impact, A is het gunstigst", "Eco-Score: environmental impact, A is best"],
+  ["Eerder gescande producten en bewaarde prijzen werken wel.", "Previously scanned products and saved prices do work."],
+  ["Eigen winkels", "Your own shops"],
+  ["Elk product bij de goedkoopste winkel:", "Each product at the cheapest shop:"],
+  ["Elke twee weken gemeten: online prijzen uit Checkjebon. Bijgewerkt ⟨x⟩.", "Measured every two weeks: online prices from Checkjebon. Updated ⟨1⟩."],
+  ["Er is een nieuwe versie van de app.", "There is a new version of the app."],
+  ["Er staat niets op je lijstjes om te bestellen.", "There is nothing on your lists to order."],
+  ["Even geen verbinding met je server; wordt bijgewerkt zodra het weer kan.", "No connection to your server right now; will update as soon as possible."],
+  ["Extra winkel de moeite waard vanaf", "Extra shop worth it from"],
+  ["Gebaseerd op de prijzen op het moment dat je een product op het lijstje zette.", "Based on the prices at the moment you put a product on the list."],
+  ["Gedeeld lijstje", "Shared list"],
+  ["Gedeeld lijstje ontvangen: ⟨x⟩, ⟨x⟩ ⟨x⟩.", "Shared list received: ⟨1⟩, ⟨2⟩ ⟨3⟩."],
+  ["Gedeeld lijstje van ⟨x⟩ (⟨x⟩ ⟨x⟩): samen bijhouden?", "Shared list from ⟨1⟩ (⟨2⟩ ⟨3⟩): keep it together?"],
+  ["Geen Nutri-Score bekend", "No Nutri-Score known"],
+  ["Geen allergenen gemeld", "No allergens reported"],
+  ["Geen barcode gevonden op de foto. Probeer van dichterbij en scherp, of typ de code.", "No barcode found in the photo. Try closer and sharper, or type the code."],
+  ["Geen betere alternatieven gevonden in deze categorie.", "No better alternatives found in this category."],
+  ["Geen enkele winkel heeft alle ⟨x⟩ producten. De meeste (⟨x⟩ van ⟨x⟩) heeft", "No shop has all ⟨1⟩ products. The most (⟨2⟩ of ⟨3⟩) are at"],
+  ["Geen exact zelfde product gevonden. Kies hieronder een grootte.", "No exactly matching product found. Choose a size below."],
+  ["Geen ingrediënten gevonden. Zet elk ingrediënt op een eigen regel, bijvoorbeeld “400 g spaghetti”.", "No ingredients found. Put each ingredient on its own line, for example “400 g spaghetti”."],
+  ["Geen internet.", "No internet."],
+  ["Geen prijs voor precies dit product. Hieronder staan andere groottes en varianten.", "No price for exactly this product. Other sizes and variants are below."],
+  ["Geen producten met een prijs gevonden. Maak de foto recht van boven, met de hele bon in beeld en goed licht.", "No products with a price found. Take the photo straight from above, with the whole receipt in view and good light."],
+  ["Geen supermarktprijzen gevonden op ⟨x⟩.", "No supermarket prices found on ⟨1⟩."],
+  ["Geen tankstations gevonden binnen 5 km.", "No petrol stations found within 5 km."],
+  ["Geen toegang tot de camera (", "No access to the camera ("],
+  ["Geen toestemming voor je locatie. Sta die toe in de instellingen van Safari (Privacy → Locatievoorzieningen).", "No permission for your location. Allow it in Safari's settings (Privacy → Location Services)."],
+  ["Geen winkelprijzen gevonden voor ‘⟨x⟩’.⟨x⟩", "No shop prices found for ‘⟨1⟩’.⟨2⟩"],
+  ["Gekopieerd. Plak het in een bericht.", "Copied. Paste it in a message."],
+  ["Gelezen ⟨x⟩, op de bon ⟨x⟩: controleer de bedragen.", "Read ⟨1⟩, on the receipt ⟨2⟩: check the amounts."],
+  ["Gelezen: ⟨x⟩⟨x⟩. Geen totaal op de bon gevonden: controleer de bedragen.", "Read: ⟨1⟩⟨2⟩. No total found on the receipt: check the amounts."],
+  ["Gevonden als: ⟨x⟩⟨x⟩", "Found as: ⟨1⟩⟨2⟩"],
+  ["Gezocht op ‘⟨x⟩’.", "Searched for ‘⟨1⟩’."],
+  ["GitHub staat een beperkt aantal opvragingen per uur toe. Probeer het later opnieuw.", "GitHub allows a limited number of requests per hour. Try again later."],
+  ["Goedkoopst bij", "Cheapest at"],
+  ["Goedkoper huismerk", "Cheaper own brand"],
+  ["Het bestand kon niet gelezen worden.", "The file could not be read."],
+  ["Het gedeelde lijstje bestaat niet meer op de server (90 dagen niet gebruikt?). Stop en start opnieuw.", "The shared list no longer exists on the server (unused for 90 days?). Stop and start again."],
+  ["Het gedeelde lijstje is nu niet bereikbaar.", "The shared list can't be reached right now."],
+  ["Het lijstje is leeg", "The list is empty"],
+  ["Het prijsverloop is nu niet bereikbaar. Klap het blok later opnieuw open.", "The price history can't be reached right now. Open the section again later."],
+  ["Houd samen met mij het boodschappenlijstje van ⟨x⟩ bij: ⟨x⟩", "Keep the ⟨1⟩ shopping list together with me: ⟨2⟩"],
+  ["In de folder bij ⟨x⟩: ⟨x⟩⟨x⟩", "In the leaflet at ⟨1⟩: ⟨2⟩⟨3⟩"],
+  ["In de folder deze week", "In the leaflet this week"],
+  ["In de supermarkt", "In the supermarket"],
+  ["Je hebt nog geen vaste boodschappen: tik op de ster bij een product.", "You have no regular groceries yet: tap the star on a product."],
+  ["Je houdt nu samen het lijstje van ⟨x⟩ bij", "You now keep the ⟨1⟩ list together"],
+  ["Je lijstjes staan al zo verdeeld.", "Your lists are already split like this."],
+  ["Je lijstjes zijn verdeeld.", "Your lists have been split."],
+  ["Je locatie is op dit apparaat niet beschikbaar.", "Your location is not available on this device."],
+  ["Je locatie kon niet bepaald worden. Probeer het opnieuw.", "Your location could not be determined. Try again."],
+  ["Je rekent af in de webshop van de winkel: daar log je in en kies je een bezorg- of ophaalmoment. Prijzen kunnen afwijken van wat de app toont.", "You pay in the shop's web shop: you log in there and choose a delivery or pickup time. Prices may differ from what the app shows."],
+  ["Je server is niet bereikbaar. Probeer het zo nog eens.", "Your server can't be reached. Try again in a moment."],
+  ["Je vaste boodschappen (ster op de productkaart) gaan dan vanzelf op het lijstje van hun winkel.", "Your regular groceries (star on the product card) then go onto their shop's list automatically."],
+  ["Je ziet bewaarde prijzen van ⟨x⟩.", "You're seeing saved prices from ⟨1⟩."],
+  ["Jumbo heeft geen knop om alles tegelijk toe te voegen. Tik op elk product en kies daar \"In winkelmandje\".", "Jumbo has no button to add everything at once. Tap each product and choose \"In winkelmandje\" (add to basket) there."],
+  ["Kan sporen bevatten", "May contain traces"],
+  ["Kan sporen bevatten: ⟨x⟩", "May contain traces: ⟨1⟩"],
+  ["Kassabon opgeslagen: ⟨x⟩ afgevinkt op je lijstje⟨x⟩", "Receipt saved: ⟨1⟩ ticked off on your list⟨2⟩"],
+  ["Kies ⟨x⟩", "Choose ⟨1⟩"],
+  ["Kon de gegevens niet ophalen. Probeer het later opnieuw.", "Couldn't fetch the data. Try again later."],
+  ["Kon de gegevens niet ophalen. Probeer het opnieuw.", "Couldn't fetch the data. Try again."],
+  ["Kopiëren lukt niet op dit apparaat", "Copying doesn't work on this device"],
+  ["Laagste prijs bij de laatste meting (⟨x⟩): ⟨x⟩ · ⟨x⟩: ⟨x⟩ (⟨x⟩)", "Lowest price at the last measurement (⟨1⟩): ⟨2⟩ · ⟨3⟩: ⟨4⟩ (⟨5⟩)"],
+  ["Laagste prijs per meetmoment van ⟨x⟩ tot ⟨x⟩: van ⟨x⟩ naar ⟨x⟩, laagst ⟨x⟩, hoogst ⟨x⟩", "Lowest price per measurement from ⟨1⟩ to ⟨2⟩: from ⟨3⟩ to ⟨4⟩, lowest ⟨5⟩, highest ⟨6⟩"],
+  ["Lamp uit", "Light off"],
+  ["Lezen lukte niet (⟨x⟩). Controleer je verbinding en probeer het opnieuw.", "Reading failed (⟨1⟩). Check your connection and try again."],
+  ["Lijstje gekopieerd", "List copied"],
+  ["Link gekopieerd: stuur hem naar wie meedoet", "Link copied: send it to whoever joins"],
+  ["Locatie is op dit apparaat niet beschikbaar", "Location is not available on this device"],
+  ["Maak eerst het lijstje leeg", "Empty the list first"],
+  ["Meer winkels (⟨x⟩)", "More shops (⟨1⟩)"],
+  ["Meer winkels is niet goedkoper.", "More shops is not cheaper."],
+  ["Met één tik op het lijstje van de goedkoopste winkel. Thuis de kast langs? Gebruik “Achter elkaar scannen”.", "One tap to put it on the cheapest shop's list. Going through the cupboard at home? Use “Scan one after another”."],
+  ["NOVA-groep: hoe sterk een product is bewerkt", "NOVA group: how heavily a product is processed"],
+  ["Nederlandse supermarktprijzen, statiegeld volgens de Nederlandse regels. Ga je in Duitsland boodschappen doen, kies dan Duitsland.", "Dutch supermarket prices, deposit according to the Dutch rules. If you shop in Germany, choose Germany."],
+  ["Niet gevonden bij ⟨x⟩ in de supermarktprijzen van ⟨x⟩.", "Not found at ⟨1⟩ in the supermarket prices of ⟨2⟩."],
+  ["Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.", "Not found in the supermarket data. Press Search to search all food products."],
+  ["Niet online te bestellen. Neem dit lijstje mee naar de winkel:", "Can't be ordered online. Take this list to the shop:"],
+  ["Niets gevonden bij Open Food Facts.", "Nothing found at Open Food Facts."],
+  ["Niets gevonden.", "Nothing found."],
+  ["Nog geen prijzen gevonden. Probeer hierboven de productnaam te typen, zoek via de links hieronder, of voeg zelf een prijs toe.", "No prices found yet. Try typing the product name above, search via the links below, or add a price yourself."],
+  ["Nog niet ververst", "Not refreshed yet"],
+  ["Nog niets op het lijstje van ⟨x⟩. Voeg hierboven iets toe, of kies bij een scan \"Op lijstje\".", "Nothing on the ⟨1⟩ list yet. Add something above, or choose \"Add to list\" after a scan."],
+  ["Nog te kopen", "Still to buy"],
+  ["Normale prijs: het afgelopen jaar ⟨x⟩ tot ⟨x⟩", "Normal price: over the past year ⟨1⟩ to ⟨2⟩"],
+  ["Nu duurder dan normaal: meestal ⟨x⟩", "Now more expensive than usual: usually ⟨1⟩"],
+  ["Nutri-Score: A is het gunstigst, E het minst gunstig", "Nutri-Score: A is best, E is worst"],
+  ["Onbekende winkel", "Unknown shop"],
+  ["Ook in de folder", "Also in the leaflet"],
+  ["Ook winkels bij mij in de buurt", "Also shops near me"],
+  ["Ook zoeken in productdatabases…", "Also searching product databases…"],
+  ["Op het lijstje van ⟨x⟩", "On the ⟨1⟩ list"],
+  ["Op lijstje", "Add to list"],
+  ["Op lijstje ⟨x⟩", "Add to ⟨1⟩ list"],
+  ["Op lijstje: ⟨x⟩", "Add to list: ⟨1⟩"],
+  ["Op naam gevonden als", "Found by name as"],
+  ["Open Food Facts is even druk. Kies zo nog eens.", "Open Food Facts is busy. Choose again in a moment."],
+  ["Open Food Facts is even druk. Klap dit over een minuut opnieuw open.", "Open Food Facts is busy. Open this again in a minute."],
+  ["Open Food Facts kent geen product dat precies past bij “⟨x⟩”. Scan de barcode, dan zie je precies wat erin zit.", "Open Food Facts doesn't know a product that exactly matches “⟨1⟩”. Scan the barcode to see exactly what's in it."],
+  ["Open Food Facts product", "Open Food Facts product"],
+  ["Open Food Facts staat 10 zoekopdrachten per minuut toe. Probeer het over een minuut opnieuw.", "Open Food Facts allows 10 searches per minute. Try again in a minute."],
+  ["Open Food Facts zoeken", "Open Food Facts search"],
+  ["Open Food Facts zoeken op naam", "Open Food Facts search by name"],
+  ["Open Prices (gebruikersprijzen)", "Open Prices (user prices)"],
+  ["Open Prices niet bereikbaar", "Open Prices not reachable"],
+  ["Open Prices niet bereikbaar; probeer het later opnieuw.", "Open Prices not reachable; try again later."],
+  ["Ophalen lukt nu niet. Probeer het later opnieuw.", "Fetching doesn't work right now. Try again later."],
+  ["Opslag op dit apparaat", "Storage on this device"],
+  ["Opzoeken mislukt: de server is niet bereikbaar.", "Lookup failed: the server can't be reached."],
+  ["Past in je weekbudget: nog ⟨x⟩, na dit lijstje ⟨x⟩.", "Fits your weekly budget: ⟨1⟩ left, ⟨2⟩ after this list."],
+  ["Prijs per winkel (⟨x⟩)", "Price per shop (⟨1⟩)"],
+  ["Prijs van een maand geleden", "Price a month ago"],
+  ["Prijsalarm gezet op ⟨x⟩", "Price alert set at ⟨1⟩"],
+  ["Prijsalarm uit", "Price alert off"],
+  ["Prijsalarm voor ⟨x⟩", "Price alert for ⟨1⟩"],
+  ["Prijzen ophalen…", "Fetching prices…"],
+  ["Prijzen van een maand geleden ophalen…", "Fetching prices from a month ago…"],
+  ["Prijzen vergelijken voor ‘⟨x⟩’", "Compare prices for ‘⟨1⟩’"],
+  ["Prijzen zijn actueel", "Prices are up to date"],
+  ["Producten met Nutri-Score A of B", "Products with Nutri-Score A or B"],
+  ["Productnaam uit", "Product name from"],
+  ["Richt de camera op de streepjescode, of typ de naam. Je ziet meteen waar het het goedkoopst is.", "Point the camera at the barcode, or type the name. You'll see right away where it's cheapest."],
+  ["Samen bijhouden staat nog niet aan op je eigen server (KV-opslag LISTS, zie de uitleg).", "Keeping lists together is not switched on yet on your own server (KV storage LISTS, see the instructions)."],
+  ["Scanbibliotheek kon niet laden", "Scan library couldn't load"],
+  ["Stap ⟨x⟩ van ⟨x⟩", "Step ⟨1⟩ of ⟨2⟩"],
+  ["Stoppen op deze telefoon", "Stop on this phone"],
+  ["Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.", "Supermarket data not reachable. Press Search to search Open Food Facts."],
+  ["Supermarktdata niet bereikbaar: je krijgt zoeklinks in plaats van productlinks.", "Supermarket data not reachable: you get search links instead of product links."],
+  ["Supermarktprijzen niet beschikbaar (⟨x⟩⟨x⟩)", "Supermarket prices not available (⟨1⟩⟨2⟩)"],
+  ["Supermarktprijzen op ⟨x⟩ en nu:", "Supermarket prices on ⟨1⟩ and now:"],
+  ["Supermarktprijzen uit Checkjebon (⟨x⟩ winkels gekoppeld, bijgewerkt ⟨x⟩⟨x⟩)", "Supermarket prices from Checkjebon (⟨1⟩ shops linked, updated ⟨2⟩⟨3⟩)"],
+  ["Supermarktprijzen waren niet bereikbaar.", "Supermarket prices could not be reached."],
+  ["Supermarktprijzen zijn online prijzen", "Supermarket prices are online prices"],
+  ["Terugzetten kan niet meer: je lijstjes zijn intussen veranderd", "Can't undo any more: your lists have changed in the meantime"],
+  ["Tik op een punt voor de prijs op die datum.", "Tap a point for the price on that date."],
+  ["Totaal op de bon ⟨x⟩: klopt ✓", "Total on the receipt ⟨1⟩: correct ✓"],
+  ["Typ hieronder de naam om toch te vergelijken", "Type the name below to compare anyway"],
+  ["Typ minstens 2 letters of een barcode.", "Type at least 2 letters or a barcode."],
+  ["Uit Open Food Facts, door vrijwilligers ingevuld. Tik op een product voor prijzen, Nutri-Score en allergenen.", "From Open Food Facts, filled in by volunteers. Tap a product for prices, Nutri-Score and allergens."],
+  ["Uit Vaste boodschappen gehaald", "Removed from Regular groceries"],
+  ["Uit de weekfolders van deze week. Controleer in de folder of jouw variant meedoet.", "From this week's leaflets. Check in the leaflet whether your variant is included."],
+  ["Uit dezelfde productcategorie bij Open Food Facts. Controleer altijd de verpakking: Open Food Facts wordt door vrijwilligers ingevuld.⟨x⟩", "From the same product category at Open Food Facts. Always check the packaging: Open Food Facts is filled in by volunteers.⟨1⟩"],
+  ["Uit open bronnen. Prijzen uit Open Prices zijn door gebruikers ingestuurd en kunnen ouder zijn of van een andere vestiging.", "From open sources. Prices from Open Prices were submitted by users and may be older or from another branch."],
+  ["Uit open productdatabases. Prijzen hier zijn door gebruikers ingestuurd (Open Prices). Tik op een product om de prijzen in winkels te vergelijken.", "From open product databases. Prices here were submitted by users (Open Prices). Tap a product to compare prices in shops."],
+  ["Uitgave van", "Release by"],
+  ["Vergelijk de winkels", "Compare the shops"],
+  ["Vergelijkbaar in de folder", "Similar in the leaflet"],
+  ["Vergelijkbaar product in de folder", "Similar product in the leaflet"],
+  ["Volgens Open Food Facts, controleer altijd de verpakking.", "According to Open Food Facts, always check the packaging."],
+  ["Voor dit product is nog geen prijsverloop bekend.", "No price history is known for this product yet."],
+  ["Vul een bedrag in, bijvoorbeeld 80", "Enter an amount, for example 80"],
+  ["Vul een geldige prijs in, bijvoorbeeld 2,49", "Enter a valid price, for example 2.49"],
+  ["Wat koop je dan waar", "What do you buy where"],
+  ["Wat koop je waar", "What do you buy where"],
+  ["Webshops (bijgewerkt ⟨x⟩; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)", "Web shops (updated ⟨1⟩; links may be affiliate links: the app then gets a fee, you pay nothing extra)"],
+  ["Webshops niet bereikbaar", "Web shops not reachable"],
+  ["Welk product bedoel je? Kies het precieze product, dan zie je wat erin zit. Of scan de barcode.", "Which product do you mean? Choose the exact product to see what's in it. Or scan the barcode."],
+  ["Winkels in de buurt ophalen lukt nu niet. Probeer het later nog eens.", "Fetching nearby shops doesn't work right now. Try again later."],
+  ["Winkels voor dit product", "Shops for this product"],
+  ["ZXing kon niet laden van unpkg.com", "ZXing couldn't load from unpkg.com"],
+  ["ZXing laadt niet binnen 20 seconden", "ZXing doesn't load within 20 seconds"],
+  ["Zeker? Tik nog een keer", "Sure? Tap again"],
+  ["Zet het op je lijstje", "Put it on your list"],
+  ["Zet zo op de lijstjes", "Put them on the lists like this"],
+  ["Zoek elk product in de webshop van ⟨x⟩:", "Search for each product in the ⟨1⟩ web shop:"],
+  ["Zoek ook op", "Also search at"],
+  ["Zoek toch op ‘⟨x⟩’", "Search for ‘⟨1⟩’ anyway"],
+  ["Zoeken bij Open Food Facts lukt nu niet. Probeer het later opnieuw.", "Searching Open Food Facts doesn't work right now. Try again later."],
+  ["Zoeken bij Open Food Facts…", "Searching Open Food Facts…"],
+  ["Zoeken in alle bronnen…", "Searching all sources…"],
+  ["Zoeken lukt nu niet. Probeer het later opnieuw.", "Searching doesn't work right now. Try again later."],
+  ["Zoeken naar producten van ⟨x⟩ in open bronnen…", "Searching open sources for products from ⟨1⟩…"],
+  ["Zoeken…", "Searching…"],
+  ["Zonder toestemming voor je locatie kan de app de afstand niet meetellen", "Without permission for your location the app can't include the distance"],
+  ["alle Duitse winkels", "all German shops"],
+  ["alle winkels", "all shops"],
+  ["bereikbaar, ⟨x⟩ voor het testproduct", "reachable, ⟨1⟩ for the test product"],
+  ["beschikbaar, toestemming wordt gevraagd bij starten", "available, permission is asked when starting"],
+  ["bol (live opgevraagd; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)", "bol (checked live; links may be affiliate links: the app then gets a fee, you pay nothing extra)"],
+  ["bol en eBay doen mee zodra je eigen server is ingesteld.", "bol and eBay join in once your own server is set up."],
+  ["bol niet bereikbaar", "bol not reachable"],
+  ["bol-server geeft geen antwoord binnen 10 seconden", "bol server gives no answer within 10 seconds"],
+  ["bol-server niet bereikbaar", "bol server not reachable"],
+  ["bron niet volledig", "source incomplete"],
+  ["de oude zoekfunctie", "the old search function"],
+  ["dicht", "closed"],
+  ["dicht, opent ⟨x⟩om ⟨x⟩", "closed, opens ⟨1⟩at ⟨2⟩"],
+  ["doet mee zodra je eigen server is ingesteld", "joins in once your own server is set up"],
+  ["download mislukt", "download failed"],
+  ["eBay doet mee zodra de eBay-sleutels op je eigen server staan.", "eBay joins in once the eBay keys are on your own server."],
+  ["eBay gaf nu geen antwoord.", "eBay gave no answer just now."],
+  ["eBay ⟨x⟩ gaf nu geen antwoord.", "eBay ⟨1⟩ gave no answer just now."],
+  ["een andere taal", "another language"],
+  ["een jaar", "a year"],
+  ["een maand geleden", "a month ago"],
+  ["eigen prijs", "own price"],
+  ["eigen prijzen", "own prices"],
+  ["eigen winkel", "own shop"],
+  ["eigen winkels", "own shops"],
+  ["geen antwoord", "no answer"],
+  ["geen antwoord binnen 20 seconden", "no answer within 20 seconds"],
+  ["geen antwoord binnen 60 seconden", "no answer within 60 seconds"],
+  ["geen data", "no data"],
+  ["geen halal-keurmerk bekend", "no halal certification known"],
+  ["geen https: de camera werkt alleen via https", "no https: the camera only works via https"],
+  ["geen prijzen gevonden", "no prices found"],
+  ["geen resultaten in de testcategorie", "no results in the test category"],
+  ["geen van beide zoekdiensten bereikbaar", "neither search service reachable"],
+  ["geen versie gevonden", "no version found"],
+  ["gezocht op naam", "searched by name"],
+  ["gezondst eerst", "healthiest first"],
+  ["goedkoopste eerst", "cheapest first"],
+  ["heb je meestal in huis", "you usually have it at home"],
+  ["heeft een naam", "has a name"],
+  ["het Duits", "German"],
+  ["het Engels", "English"],
+  ["het Frans", "French"],
+  ["ingebouwd in de browser", "built into the browser"],
+  ["je andere winkels", "your other shops"],
+  ["je eigen server", "your own server"],
+  ["je voorkeuren", "your preferences"],
+  ["kan sporen van ⟨x⟩ bevatten", "may contain traces of ⟨1⟩"],
+  ["kies er een, of niets: dan komt \"⟨x⟩\" als tekst op je lijstje", "choose one, or none: then \"⟨1⟩\" goes on your list as text"],
+  ["komt als tekst op je lijstje (supermarktprijzen nu niet bereikbaar)", "goes on your list as text (supermarket prices not reachable right now)"],
+  ["komt niet op je lijstje", "won't go on your list"],
+  ["laag naar hoog", "low to high"],
+  ["landbouw uit de EU", "EU agriculture"],
+  ["lijstjes en voorkeuren worden bewaard", "lists and preferences are saved"],
+  ["limiet bereikt (100 per dag)", "limit reached (100 per day)"],
+  ["limiet bereikt, probeer het over een minuut opnieuw", "limit reached, try again in a minute"],
+  ["met stukjes", "with pieces"],
+  ["niet bereikbaar", "not reachable"],
+  ["niet bereikbaar (⟨x⟩)", "not reachable (⟨1⟩)"],
+  ["niet beschikbaar (privévenster?), lijstjes worden niet bewaard", "not available (private window?), lists are not saved"],
+  ["niet beschikbaar; gebruik 'Foto kiezen' of typ de barcode", "not available; use 'Choose photo' or type the barcode"],
+  ["niet bij ⟨x⟩⟨x⟩", "not at ⟨1⟩⟨2⟩"],
+  ["niet gevonden", "not found"],
+  ["niet gevonden bij jouw winkels", "not found at your shops"],
+  ["niet gevonden, komt als tekst op je lijstje", "not found, goes on your list as text"],
+  ["niet gevonden, niet toegevoegd", "not found, not added"],
+  ["niet gevraagd", "not requested"],
+  ["niet halal: bevat ⟨x⟩", "not halal: contains ⟨1⟩"],
+  ["niet op je lijstje: telt mee bij je uitgaven", "not on your list: counts towards your spending"],
+  ["niet vegetarisch", "not vegetarian"],
+  ["niet zeker of het ⟨x⟩ is", "not sure whether it is ⟨1⟩"],
+  ["niet ⟨x⟩", "not ⟨1⟩"],
+  ["nog niet ingesteld: zet BOL_CLIENT_ID en BOL_CLIENT_SECRET in je eigen server zodra bol je heeft goedgekeurd", "not set up yet: put BOL_CLIENT_ID and BOL_CLIENT_SECRET in your own server once bol has approved you"],
+  ["nog niet ingesteld: zet EBAY_CLIENT_ID en EBAY_CLIENT_SECRET in je eigen server", "not set up yet: put EBAY_CLIENT_ID and EBAY_CLIENT_SECRET in your own server"],
+  ["nog niet ververst", "not refreshed yet"],
+  ["nu niet gevonden", "not found now"],
+  ["online prijs", "online price"],
+  ["open tot ⟨x⟩", "open until ⟨1⟩"],
+  ["opgeslagen gegevens", "saved data"],
+  ["opzoeken mislukt, niet toegevoegd", "lookup failed, not added"],
+  ["per stuk", "per item"],
+  ["per ⟨x⟩", "per ⟨1⟩"],
+  ["prijs nog onbekend", "price not known yet"],
+  ["prijs onbekend", "price unknown"],
+  ["server antwoordt met fout ⟨x⟩", "server responds with error ⟨1⟩"],
+  ["server niet bereikbaar", "server not reachable"],
+  ["staat bij jouw allergieën (⟨x⟩). Controleer altijd de verpakking.", "is among your allergies (⟨1⟩). Always check the packaging."],
+  ["tekstherkenning niet bereikbaar", "text recognition not reachable"],
+  ["tekstherkenning niet geladen", "text recognition not loaded"],
+  ["testproduct niet gevonden", "test product not found"],
+  ["testproduct niet gevonden of antwoord onleesbaar", "test product not found or answer unreadable"],
+  ["toch op eigen woord", "search for your own word anyway"],
+  ["tot ⟨x⟩ goedkoper dan ⟨x⟩", "up to ⟨1⟩ cheaper than ⟨2⟩"],
+  ["van jouw winkels", "of your shops"],
+  ["vegetarisch (niet vegan)", "vegetarian (not vegan)"],
+  ["verbonden, maar geen partnerlink ingesteld (BOL_SITE_ID of BOL_LINK), dus geen vergoeding", "connected, but no affiliate link set (BOL_SITE_ID or BOL_LINK), so no fee"],
+  ["verbonden, partnerlinks aan", "connected, affiliate links on"],
+  ["verbonden: zoeken op eBay Nederland, Duitsland en België werkt", "connected: searching eBay Netherlands, Germany and Belgium works"],
+  ["werkt via de oude zoekfunctie,", "works via the old search function,"],
+  ["werkt via ⟨x⟩, ⟨x⟩ voor pindakaas⟨x⟩", "works via ⟨1⟩, ⟨2⟩ for peanut butter⟨3⟩"],
+  ["zoekt per supermarkt het best passende product", "finds the best matching product per supermarket"],
+  ["zonder prijzen", "without prices"],
+  ["één winkel of meer", "one shop or more"],
+  ["… met stukjes", "… with pieces"],
+  ["★ ⟨x⟩ ⟨x⟩ gezonder én goedkoper per ⟨x⟩", "★ ⟨1⟩ ⟨2⟩ healthier and cheaper per ⟨3⟩"],
+  ["⚠ Past niet bij je voorkeuren: ⟨x⟩.", "⚠ Doesn't suit your preferences: ⟨1⟩."],
+  ["✓ Laagste prijs in ⟨x⟩ (meestal ⟨x⟩)", "✓ Lowest price in ⟨1⟩ (usually ⟨2⟩)"],
+  ["✓ Past bij je voorkeuren, volgens Open Food Facts.", "✓ Suits your preferences, according to Open Food Facts."],
+  ["⟨x⟩ (⟨x⟩) · tot ⟨x⟩% goedkoper", "⟨1⟩ (⟨2⟩) · up to ⟨3⟩% cheaper"],
+  ["⟨x⟩ Controleer altijd de verpakking.", "⟨1⟩ Always check the packaging."],
+  ["⟨x⟩ Lijstje", "⟨1⟩ List"],
+  ["⟨x⟩ Prijzen buiten Nederland komen van Open Prices: door mensen ingestuurd, per winkel en soms wat ouder (hooguit een jaar). Statiegeld of Pfand zit er niet in.", "⟨1⟩ Prices outside the Netherlands come from Open Prices: submitted by people, per shop and sometimes a bit older (at most a year). Deposit or Pfand is not included."],
+  ["⟨x⟩ bereikbaar, maar geen resultaten voor pindakaas", "⟨1⟩ reachable, but no results for peanut butter"],
+  ["⟨x⟩ bij ⟨x⟩ is per ⟨x⟩ ⟨x⟩% goedkoper: ⟨x⟩ (⟨x⟩/⟨x⟩).", "⟨1⟩ at ⟨2⟩ is ⟨4⟩% cheaper per ⟨3⟩: ⟨5⟩ (⟨6⟩/⟨7⟩)."],
+  ["⟨x⟩ bij ⟨x⟩: ⟨x⟩⟨x⟩⟨x⟩", "⟨1⟩ at ⟨2⟩: ⟨3⟩⟨4⟩⟨5⟩"],
+  ["⟨n⟩ gevonden", "⟨1⟩ found"],
+  ["⟨x⟩ gevonden, alle velden aanwezig", "⟨1⟩ found, all fields present"],
+  ["⟨x⟩ gevonden, maar velden ontbreken: ⟨x⟩", "⟨1⟩ found, but fields missing: ⟨2⟩"],
+  ["⟨x⟩ heeft nog geen ingrediënten of voedingswaarden voor dit product.", "⟨1⟩ doesn't have ingredients or nutrition values for this product yet."],
+  ["⟨x⟩ ligt vlak bij ⟨x⟩ (⟨x⟩ m)", "⟨1⟩ is right next to ⟨2⟩ (⟨3⟩ m)"],
+  ["⟨x⟩ niet gelezen worden en ⟨x⟩ overgeslagen.", "⟨1⟩ could not be read and ⟨2⟩ skipped."],
+  ["⟨n⟩ op je lijstje", "⟨1⟩ on your list"],
+  ["⟨x⟩ per ⟨x⟩", "⟨1⟩ per ⟨2⟩"],
+  ["⟨n⟩ producten, maar het scorefilter werd genegeerd (de app filtert dan zelf)", "⟨1⟩ products, but the score filter was ignored (the app then filters itself)"],
+  ["⟨x⟩ tot ⟨x⟩% goedkoper", "⟨1⟩ up to ⟨2⟩% cheaper"],
+  ["⟨n⟩ vaste ⟨x⟩ op je lijstje gezet", "⟨1⟩ regular item⟨s1⟩ put on your list"],
+  ["⟨n⟩ winkels", "⟨1⟩ shops"],
+  ["⟨n⟩ winkels (⟨x⟩): ⟨x⟩, ⟨x⟩ goedkoper⟨x⟩: minder dan ⟨x⟩⟨x⟩, niet de moeite waard.", "⟨1⟩ shops (⟨2⟩): ⟨3⟩, ⟨4⟩ cheaper⟨5⟩: less than ⟨6⟩⟨7⟩, not worth it."],
+  ["⟨n⟩ winkels, goedkoopst ⟨x⟩", "⟨1⟩ shops, cheapest ⟨2⟩"],
+  ["⟨n⟩ winkels, ⟨x⟩ producten, bijgewerkt ⟨x⟩ · testkoppeling: melk bij ⟨x⟩ winkels⟨x⟩", "⟨1⟩ shops, ⟨2⟩ products, updated ⟨3⟩ · test match: milk at ⟨4⟩ shops⟨5⟩"],
+  ["⟨n⟩ winkel⟨x⟩", "⟨1⟩ shop⟨s1⟩"],
+  ["⟨n⟩ ⟨x⟩ geen prijs en ⟨x⟩ niet mee.", "⟨1⟩ product⟨s1⟩ without a price, not counted."],
+  ["⟨n⟩ ⟨x⟩ gelezen⟨x⟩. Controleer de regels en bedragen.", "⟨1⟩ line⟨s1⟩ read⟨3⟩. Check the lines and amounts."],
+  ["⟨n⟩ ⟨x⟩ niet gelukt, oude prijs blijft staan", "⟨1⟩ product⟨s1⟩ failed, the old price stays"],
+  ["⟨n⟩ ⟨x⟩ op het lijstje van ⟨x⟩", "⟨1⟩ product⟨s1⟩ on the ⟨3⟩ list"],
+  ["⟨n⟩ ⟨x⟩ op je lijstje van ⟨x⟩", "⟨1⟩ product⟨s1⟩ on your ⟨3⟩ list"],
+  ["⟨x⟩ ⟨x⟩ per blikje", "⟨1⟩ ⟨2⟩ per can"],
+  ["⟨n⟩ ⟨x⟩ verdeeld over ⟨x⟩", "⟨1⟩ product⟨s1⟩ split across ⟨3⟩"],
+  ["⟨x⟩, online prijs", "⟨1⟩, online price"],
+  ["⟨x⟩: geen resultaten", "⟨1⟩: no results"],
+  ["🔔 Richtprijs gehaald: ⟨x⟩ ⟨x⟩ bij ⟨x⟩", "🔔 Target price reached: ⟨1⟩ ⟨2⟩ at ⟨3⟩"],
+  ["🔔 ⟨n⟩ producten onder je richtprijs", "🔔 ⟨1⟩ products below your target price"],
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = W; else root.I18N_EN = W;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+})();</script>
 <script>
 {
+// Taal: Nederlands (standaard) of Engels. Engels = de vertaallaag (lib/i18n.js) over de pagina; prijzen en datums in het Engels.
+const LANG=(()=>{try{return JSON.parse(localStorage.getItem("lang"))==="en"?"en":"nl"}catch(e){return "nl"}})(),LOC=LANG==="en"?"en-GB":"nl-NL";
+if(LANG==="en"&&typeof I18n!=="undefined"&&typeof I18N_EN!=="undefined"&&typeof document!=="undefined"&&document.documentElement){document.documentElement.lang="en";I18n.start(document.documentElement,I18N_EN)}
 const SHOPS=[
  ["Albert Heijn","https://www.ah.nl/zoeken?query="],
  ["Jumbo","https://www.jumbo.com/zoeken/producten?searchTerms="],
@@ -3779,8 +4690,8 @@ const SHOPS=[
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const eur=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(n);
-const money=(n,c)=>{try{return new Intl.NumberFormat("nl-NL",{style:"currency",currency:c||"EUR"}).format(n)}catch(e){return n.toFixed(2)+" "+(c||"")}};
+const eur=n=>new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"}).format(n);
+const money=(n,c)=>{try{return new Intl.NumberFormat(LOC,{style:"currency",currency:c||"EUR"}).format(n)}catch(e){return n.toFixed(2)+" "+(c||"")}};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let stream=null,scanning=false,zx=null,current=null,lastCode="",lastAt=0;
 let myShops=store.get("myShops",[]),favs=store.get("favs",[]),batch=null; // Mijn winkels, Vaste boodschappen, Achter elkaar scannen
@@ -4110,7 +5021,7 @@ async function lookup(code,q){
 /* ---------- Zonder bereik: eerder gescande producten en bewaarde prijzen ---------- */
 function seenGet(c){const x=store.get("seen",[]).find(y=>y[0]===c);return x?x[1]:null}
 function seenPut(c,p){const keep={...p,cats:(p.cats||[]).slice(-8)};delete keep.desc;store.set("seen",[[c,keep],...store.get("seen",[]).filter(y=>y[0]!==c)].slice(0,300))}
-const whenTxt=t=>{const d=new Date(t),n=new Date(),tm=d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});return d.toDateString()===n.toDateString()?"vandaag "+tm:d.toLocaleDateString("nl-NL",{day:"numeric",month:"short"})+" "+tm};
+const whenTxt=t=>{const d=new Date(t),n=new Date(),tm=d.toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"});return d.toDateString()===n.toDateString()?"vandaag "+tm:d.toLocaleDateString(LOC,{day:"numeric",month:"short"})+" "+tm};
 function updateOffline(){
   const el=$("offBanner");if(!el)return;const off=navigator.onLine===false;
   el.hidden=!(off||cjbStale);
@@ -4389,7 +5300,7 @@ const countryOf=shop=>typeof Shops!=="undefined"&&Shops.isDe&&shop&&Shops.isDe(s
 function drawBorder(rows){
   const el=$("border"),r=typeof Border!=="undefined"?Border.compare(rows,{home:country==="de"?"DE":"NL",isDe:n=>typeof Shops!=="undefined"&&Shops.isDe(n)}):null;
   if(!r){el.innerHTML="";el.hidden=true;return}
-  const day=d=>d?new Date(d).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"}):"";
+  const yr=new Date().getFullYear(),day=d=>{if(!d)return "";const t=new Date(d);return t.toLocaleDateString(LOC,{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
   const row=o=>`<li><div><strong>${esc(o.name)}</strong><div class="sub">${esc([[o.shop,(o.place||"").split(",")[0]].filter(Boolean).join(", "),day(o.date)].filter(Boolean).join(" · "))}</div></div><div><div class="p">${eur(o.price)}</div>${o.diff!=null?`<div class="diff ${o.diff<0?"down":o.diff>0?"up":"best"}">${o.diff<0?eur(-o.diff)+" goedkoper":o.diff>0?eur(o.diff)+" duurder":"even duur"}</div>`:""}</div></li>`;
   el.innerHTML=`<h3 class="ch" style="margin-top:14px">Buurlanden</h3><ul class="list">${r.others.map(row).join("")}</ul>`
     +`<p class="mut" style="margin:6px 0 0">${r.home?`${esc(r.homeName)}: ${eur(r.home.price)} bij ${esc(r.home.shop)}.`:`In ${esc(r.homeName)} nog geen prijs bekend.`} Prijzen buiten Nederland komen van Open Prices: door mensen ingestuurd, per winkel en soms wat ouder (hooguit een jaar). Statiegeld of Pfand zit er niet in.</p>`;
@@ -4437,7 +5348,7 @@ function render(){
   const priceRow=(x,i)=>{
     const dd=best&&x.cur==="EUR"?x.price-best.price:null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
-    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
     return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
   $("prices").innerHTML=list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
@@ -4512,7 +5423,7 @@ const favCfg=()=>store.get("favAuto",{every:0,day:6});
 function drawFavAuto(){
   const c=favCfg();$("favEvery").value=String(c.every);$("favDay").value=String(c.day);
   const nx=typeof Recent!=="undefined"?Recent.nextOcc(Date.now(),c,store.get("favAutoLast",null)):null;
-  $("favAutoInfo").textContent=!c.every?"Je vaste boodschappen (ster op de productkaart) gaan dan vanzelf op het lijstje van hun winkel.":!favs.length?"Je hebt nog geen vaste boodschappen: tik op de ster bij een product.":`Volgende keer: ${new Date(nx).toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"})} (${favs.length} vaste ${favs.length===1?"boodschap":"boodschappen"}).`;
+  $("favAutoInfo").textContent=!c.every?"Je vaste boodschappen (ster op de productkaart) gaan dan vanzelf op het lijstje van hun winkel.":!favs.length?"Je hebt nog geen vaste boodschappen: tik op de ster bij een product.":`Volgende keer: ${new Date(nx).toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"})} (${favs.length} vaste ${favs.length===1?"boodschap":"boodschappen"}).`;
 }
 function favAutoRun(){
   const c=favCfg();if(!c.every||!favs.length||typeof Recent==="undefined")return;
@@ -4578,6 +5489,9 @@ function renderCountry(){
 $("countryPick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-country]"))||e.target,k=(t.dataset||{}).country;if(k!=="nl"&&k!=="de"||k===country)return;
   country=k;store.set("country",k);renderCountry();renderMyShops();fillShopSelect();renderLists();if(current&&!$("result").hidden)render();refreshDeals()});
 renderCountry();
+// Taal kiezen: opnieuw laden, zodat de pagina in één keer in de nieuwe taal staat.
+$("langPick").innerHTML=[["nl","Nederlands"],["en","English"]].map(([k,l])=>`<button type="button" data-lang="${k}" aria-pressed="${LANG===k}">${l}</button>`).join("");
+$("langPick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-lang]"))||e.target,k=(t.dataset||{}).lang;if((k==="nl"||k==="en")&&k!==LANG){store.set("lang",k);location.reload()}});
 /* ---------- Achter elkaar scannen: elk product meteen op het lijstje van de goedkoopste (van jouw) winkel(s) ---------- */
 function startBatch(){unlockAudio();batch={n:0,items:[]};$("batchPanel").hidden=false;drawBatch();if(!stream)startCam()}
 function stopBatch(){batch=null;$("batchPanel").hidden=true;if(stream)stopCam()}
@@ -4637,7 +5551,7 @@ async function tankFetch(lat,lng){
   if(j.disabled)return tankMsg("De tankprijzen staan nog niet aan op je eigen server: de sleutel TANKERKOENIG_KEY ontbreekt nog.");
   if(st===400&&/Duitsland/.test(j.error||""))return tankMsg("Dit werkt alleen in Duitsland.");
   if(j.error)return tankMsg(j.error);
-  const s=j.stations||[],km=d=>d.toLocaleString("nl-NL",{maximumFractionDigits:1})+" km",p3=v=>"€ "+v.toLocaleString("nl-NL",{minimumFractionDigits:3,maximumFractionDigits:3});
+  const s=j.stations||[],km=d=>d.toLocaleString(LOC,{maximumFractionDigits:1})+" km",p3=v=>"€ "+v.toLocaleString(LOC,{minimumFractionDigits:3,maximumFractionDigits:3});
   if(!s.length)return tankMsg("Geen tankstations gevonden binnen 5 km.");
   $("tankOut").innerHTML=s.map(x=>`<li><div><strong>${esc(x.brand||x.name)}</strong><div class="sub">${x.dist!=null?km(x.dist)+" · ":""}${x.open?"":"<b>dicht</b> · "}${esc(x.address||x.name)}</div></div><div class="p">${x.price!=null?p3(x.price):"–"}</div></li>`).join("");
   $("tankSrc").hidden=false;$("tankSum").textContent=TANKS.find(t=>t[0]===tankType)[1]+(s[0].price!=null?" vanaf "+p3(s[0].price):"");
@@ -4698,7 +5612,7 @@ function renderAllergens(){
 }
 $("allergens").addEventListener("click",e=>{if(e.target.dataset&&e.target.dataset.openPrefs){showTab("more");$("prefsBox").open=true;$("prefsWrap").scrollIntoView({behavior:"smooth",block:"start"})}});
 const diffHTML=d=>d==null?"":d===0?" (gelijk)":` (<span class="${d<0?"okx":"warnx"}">${d<0?"▼":"▲"} ${eur(Math.abs(d))}</span>)`;
-const fmtDay=t=>new Date(t).toLocaleDateString("nl-NL",{day:"numeric",month:"short"});
+const fmtDay=t=>new Date(t).toLocaleDateString(LOC,{day:"numeric",month:"short"});
 // Prijsverloop: sparklijn (rustige lijn, laatste punt in nadrukkleur) en de prijs van een maand geleden of sinds toevoegen.
 function trendLine(x){
   const now=Date.now(),tr=Match.priceTrend(x.ph,now);if(!tr)return "";
@@ -4847,7 +5761,7 @@ async function runDiag(){
       const ch=await withTimeout(loadCjb(),60000),n=ch.reduce((a,c)=>a+c.items.length,0);
       const m=Match.findMatches(ch,Match.buildQuery({q:"halfvolle melk 1 l"})),s=store.get("cjbStat",null);
       const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"uitgepakt "+Diag.fmtBytes(s.size)+" (over het netwerk gecomprimeerd, ongeveer een kwart)"} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
-      add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString("nl-NL")} · testkoppeling: melk bij ${m.length} winkels${dl}`});
+      add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString(LOC)} · testkoppeling: melk bij ${m.length} winkels${dl}`});
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
     if(typeof Barcodes!=="undefined"){
       const res=await Promise.all(Barcodes.DIAG.map(async d=>{
@@ -4888,7 +5802,7 @@ $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reloa
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
 $("diagCopy").addEventListener("click",async()=>{
-  const t=Diag.report(diagRes,{version:window.APP_VERSION||"ontwikkelversie",ua:navigator.userAgent||"",at:new Date().toLocaleString("nl-NL")});
+  const t=Diag.report(diagRes,{version:window.APP_VERSION||"ontwikkelversie",ua:navigator.userAgent||"",at:new Date().toLocaleString(LOC)});
   try{await navigator.clipboard.writeText(t);toast("Gekopieerd. Plak het in een bericht.")}catch(e){toast("Kopiëren lukt niet op dit apparaat")}
 });
 
@@ -5081,7 +5995,7 @@ async function loadWorldProducts(name,my){
   }));
   if(got.some(Boolean)&&my===zSeq)drawWorld();
 }
-const fmtD=d=>{try{return new Date(d).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
+const fmtD=d=>{try{return new Date(d).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
 function prodRow(p){
   const sub=[p.brand,p.qty,p.db,p.op?`gebruikersprijs${p.op.shop?" bij "+p.op.shop:""}${p.op.place?" ("+p.op.place+")":""}${p.op.date?", "+fmtD(p.op.date):""}`:""].filter(Boolean).join(" · ");
   return `<button class="sr wt" data-code="${esc(p.code)}">${thumb(p.img,"")}<span><strong>${esc(p.name)}</strong><span class="sub">${esc(sub)}</span></span><span class="r">${p.op?eur(p.op.price):"bekijk ›"}</span></button>`;
@@ -5180,7 +6094,7 @@ function pvChart(ser){
   const X=v=>L+(t1>t0?(v-t0)/(t1-t0):0.5)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
   // Traplijn: een prijs blijft gelijk tot de volgende meting (geen schuine lijn alsof hij geleidelijk veranderde).
   const d=ser.map((p,i)=>i?"H"+X(t[i]).toFixed(1)+" V"+Y(p.price).toFixed(1):"M"+X(t[0]).toFixed(1)+" "+Y(p.price).toFixed(1)).join(" ");
-  const mn=Math.min(...ps),mx=Math.max(...ps),mon=s=>{try{return new Date(s).toLocaleDateString("nl-NL",{month:"short",year:"numeric"})}catch(e){return s}};
+  const mn=Math.min(...ps),mx=Math.max(...ps),mon=s=>{try{return new Date(s).toLocaleDateString(LOC,{month:"short",year:"numeric"})}catch(e){return s}};
   const grid=[mn,mx].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(eur(v))}</text>`).join("");
   // Alleen het laatste punt zichtbaar; de andere zijn onzichtbare, ruime tikvlakken.
   const last=ser.length-1,pts=ser.map((p,i)=>`<circle data-pi="${i}" cx="${X(t[i]).toFixed(1)}" cy="${Y(p.price).toFixed(1)}" r="${i===last?5:10}" fill="${i===last?"var(--ink)":"transparent"}"${i===last?' stroke="var(--card)" stroke-width="2"':""}><title>${esc(fmtD(p.date))}: ${esc(eur(p.price))}</title></circle>`).join("");
@@ -5303,7 +6217,7 @@ $("bkFile").addEventListener("change",async e=>{
   if(!parts.length)parts.push("opgeslagen gegevens");
   const skip=r.skipped.length?` ${r.skipped.length===1?"1 onderdeel kon":r.skipped.length+" onderdelen konden"} niet gelezen worden en ${r.skipped.length===1?"wordt":"worden"} overgeslagen.`:"";
   bkPending=r.data;$("bkMsg").textContent="";
-  $("bkSum").textContent=`Back-up${s.at?" van "+new Date(s.at).toLocaleDateString("nl-NL"):""}: ${parts.join(", ")}.${skip} Dit vervangt wat nu op dit apparaat staat.`;
+  $("bkSum").textContent=`Back-up${s.at?" van "+new Date(s.at).toLocaleDateString(LOC):""}: ${parts.join(", ")}.${skip} Dit vervangt wat nu op dit apparaat staat.`;
   $("bkConfirm").hidden=false;
 });
 $("bkYes").addEventListener("click",()=>{if(!bkPending)return;Backup.applyBackup(localStorage,bkPending);bkPending=null;location.reload()});
@@ -5436,7 +6350,7 @@ function planHTML(plan){
   }
   if(alts.length===0&&rec.n===1)h+=`<p class="mut" style="margin:6px 0 0">Meer winkels is niet goedkoper.</p>`;
   h+=`<p class="mut planmin">Extra winkel de moeite waard vanaf <select data-act="splitmin" aria-label="Drempel voor een extra winkel">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===thr?" selected":""}>${eur(v)}</option>`).join("")}</select>${plan.mine==="used"?" · Alleen jouw winkels (Mijn winkels).":plan.mine==="none"?" · Geen prijzen van jouw winkels: alle winkels vergeleken.":""}</p>`;
-  if(HAS_NEAR)h+=near?`<p class="mut" style="margin:4px 0 0">Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ${esc(new Date(near.at).toLocaleDateString("nl-NL"))}). Naast een andere winkel kost een extra winkel ${eur(thr/3)}, verder dan ${Nearby.FAR_KM} km ${eur(thr*2)}. <button class="lnk" data-act="nearby">Vernieuwen</button> <button class="lnk" data-act="nearbyOff">Uitzetten</button></p>`
+  if(HAS_NEAR)h+=near?`<p class="mut" style="margin:4px 0 0">Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ${esc(new Date(near.at).toLocaleDateString(LOC))}). Naast een andere winkel kost een extra winkel ${eur(thr/3)}, verder dan ${Nearby.FAR_KM} km ${eur(thr*2)}. <button class="lnk" data-act="nearby">Vernieuwen</button> <button class="lnk" data-act="nearbyOff">Uitzetten</button></p>`
     :`<p class="mut" style="margin:4px 0 0"><button class="lnk" data-act="nearby">Afstand meetellen</button>: winkels naast elkaar maken een extra winkel minder moeite, een winkel ver weg meer. Vraagt eenmalig je locatie.</p>`;
   return h;
 }
@@ -5617,7 +6531,7 @@ $("rcFile").addEventListener("change",async e=>{
   finally{try{$("rcFile").value=""}catch(e){}}
   const r=Receipt.parse(text);
   rc={...r,items:r.items.map(x=>({...x,on:true})),shop:r.shop||listShop};
-  $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString("nl-NL")})`:""}. Controleer de regels en bedragen.`;
+  $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString(LOC)})`:""}. Controleer de regels en bedragen.`;
   $("rcShop").innerHTML=rcShops(rc.shop);$("rcShop").value=rc.shop;$("rcShopRow").hidden=false;
   drawRc();
 });
@@ -5790,7 +6704,7 @@ function drawLive(){
   const st=live[listShop],arr=lists[listShop]||[],srv=store.get("liveSrv",null);
   $("liveCard").hidden=!st&&(!arr.length||(srv&&srv.ok===false));
   if(!st){$("liveCard").innerHTML=`<p class="lt1">Samen bijhouden</p><p class="mut">Deel dit lijstje met een link. Wat jij of de ander toevoegt of afvinkt, zie je allebei binnen een paar seconden. Iedereen met de link kan het lijstje zien en wijzigen.</p><button type="button" data-act="liveStart">Samen bijhouden</button>`;return}
-  const tm=st.at?new Date(st.at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):"";
+  const tm=st.at?new Date(st.at).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"}):"";
   const when=st.err==="gone"?"Het gedeelde lijstje bestaat niet meer op de server (90 dagen niet gebruikt?). Stop en start opnieuw.":st.err?"Even geen verbinding met je server; wordt bijgewerkt zodra het weer kan.":tm?`Bijgewerkt om ${tm}.`:"";
   $("liveCard").innerHTML=`<p class="lt1">Samen bijgehouden</p><p class="mut">${when}</p><div class="row"><button type="button" data-act="liveLink">Link delen</button><button type="button" data-act="liveStop">Stoppen op deze telefoon</button></div>`;
 }
@@ -5962,7 +6876,7 @@ function drawShopFound(){
     else{
       const show=shopFoundAll?f.items:f.items.slice(0,8);
       const many=new Set(f.items.map(x=>x.src)).size>1,yr=new Date().getFullYear();
-      const day=d=>{const t=new Date(d);return t.toLocaleDateString("nl-NL",{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
+      const day=d=>{const t=new Date(d);return t.toLocaleDateString(LOC,{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
       const row=(x,i)=>{const sub=[many||x.src!=="Open Prices"?x.src:"",x.deal,x.place&&x.place+(x.country&&x.country!=="NL"?" ("+x.country+")":""),x.date&&day(x.date)].filter(Boolean).join(" · ");
         return `<li><div><strong>${esc(x.name)}</strong>${x.qty?` <span class="mut">${esc(x.qty)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}<div class="sub">${esc(sub)}</div></div><div><div class="p">${x.price!=null?eur(x.price):"prijs onbekend"}</div></div><button type="button" class="addi" data-sfadd="${i}" aria-label="Op lijstje: ${esc(x.name)}">${PLUSSVG}</button></li>`};
       h=`<div class="sfhead"><p style="margin:0"><strong>Gevonden bij ${shop}</strong></p><span class="mut">${f.items.length} product${f.items.length===1?"":"en"}</span></div>`
