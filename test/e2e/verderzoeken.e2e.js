@@ -33,4 +33,47 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   // terug naar scannen
   click('newScan'); await wait(10);
   ok(mk('scanBox').hidden === false && mk('result').hidden === true && mk('eanInput').placeholder === 'Zoek product of barcode', 'Scannen: camera terug, gewone tekst in het veld');
+
+  // 2. Scherm 1 → 2: na een tik op een zoekresultaat "‹ N resultaten"; terug = dezelfde lijst, net bekeken gemarkeerd
+  await type('pinda');
+  const lijst = mk('searchOut').innerHTML, n = (lijst.match(/class="sr wt/g) || []).length;
+  const sq = (lijst.match(/data-sq="([^"]+)"/) || [])[1];
+  ok(n > 0 && !!sq, 'zoekresultaten voor "pinda": ' + n);
+  click('searchOut', { sq }); await wait(400);
+  ok(mk('result').hidden === false && mk('backRes').hidden === false && mk('newScan').hidden === true, 'product open, knop terug naar de resultaten');
+  const lab = (k) => (k === 1 ? '1 resultaat' : k + ' resultaten');
+  ok(strip(mk('backRes').innerHTML) === lab(n), 'knop: "' + lab(n) + '": ' + strip(mk('backRes').innerHTML));
+  ok(mk('eanInput').value === 'pinda', 'zoekwoord staat nog in het veld');
+  click('backRes'); await wait(10);
+  let terug = mk('searchOut').innerHTML;
+  ok(mk('result').hidden === true && mk('scanBox').hidden === false && mk('backBar').hidden === true, 'terug: geen product meer, zoekscherm');
+  ok(mk('eanInput').value === 'pinda' && (terug.match(/class="sr wt/g) || []).length === n, 'dezelfde lijst met hetzelfde zoekwoord');
+  ok((terug.match(/ seen"/g) || []).length === 1 && new RegExp('class="sr wt seen" data-sq="' + sq.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"').test(terug) && /net bekeken/.test(strip(terug)), 'net bekeken product gemarkeerd');
+  // doorklikken op het productscherm (Bekijk) houdt de weg terug; een scan niet
+  click('searchOut', { sq }); await wait(400);
+  click('others', { oq: 'Calvé Pindakaas 350 g' }); await wait(400);
+  ok(mk('backRes').hidden === false && mk('eanInput').value === 'pinda', 'na Bekijk (andere variant): nog steeds terug naar de resultaten');
+  await t.scan('8712100000000');
+  ok(mk('backRes').hidden === true && mk('newScan').hidden === false && mk('eanInput').value === '', 'na een scan: weer "Scannen", veld leeg');
+  // Zoek (Open Food Facts): ook een rij met alleen een barcode wordt gemarkeerd
+  mk('eanInput').value = 'pindakaas'; t.submit('eanForm'); await wait(450);
+  ok(/data-code="5000000000002"/.test(mk('searchOut').innerHTML), 'Open Food Facts-resultaat in de lijst');
+  click('searchOut', { code: '5000000000002' }); await wait(400);
+  ok(mk('backRes').hidden === false && mk('eanInput').value === 'pindakaas', 'Open Food Facts-resultaat: terug naar resultaten');
+  click('backRes'); await wait(10);
+  ok(/class="sr wt seen" data-code="5000000000002"/.test(mk('searchOut').innerHTML), 'en dat resultaat is gemarkeerd');
+
+  // tabblad Zoeken: terug naar dat tabblad, met de lijst en het net bekeken product
+  const z = setup({ routes, ls: { introDone: 'true' } });
+  await z.wait(30);
+  z.click('tabZoek'); z.mk('zoekInput').value = 'pindakaas'; z.submit('zoekForm'); await z.wait(700);
+  const zl = z.mk('zoekOut').innerHTML, zsq = (zl.match(/data-sq="([^"]+)"/) || [])[1], zn = (zl.match(/class="sr wt/g) || []).length;
+  z.ok(!!zsq && zn > 0, 'tabblad Zoeken: resultaten: ' + zn);
+  z.click('zoekOut', { sq: zsq }); await z.wait(400);
+  z.ok(z.mk('scanView').hidden === false && z.mk('backRes').hidden === false && z.strip(z.mk('backRes').innerHTML) === (zn === 1 ? '1 resultaat' : zn + ' resultaten') && z.mk('eanInput').value === 'pindakaas', 'product geopend vanuit Zoeken: knop terug naar de resultaten');
+  z.click('backRes'); await z.wait(10);
+  z.ok(z.mk('zoekView').hidden === false && z.mk('scanView').hidden === true, 'terug naar het tabblad Zoeken');
+  z.ok(/ seen"/.test(z.mk('zoekOut').innerHTML) && /net bekeken/.test(z.strip(z.mk('zoekOut').innerHTML)), 'met het net bekeken product gemarkeerd');
+  z.mk('zoekInput').value = 'melk'; z.submit('zoekForm'); await z.wait(700);
+  z.ok(!/ seen"/.test(z.mk('zoekOut').innerHTML), 'nieuwe zoekopdracht: geen oude markering');
 })().catch((e) => { console.error(e); process.exitCode = 1; });

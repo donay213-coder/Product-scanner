@@ -188,7 +188,9 @@ button.ghost{border:0;background:none;color:var(--ink)}
 #stopBtn{justify-content:center}
 .photolink{min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .backbar{display:flex;align-items:center;justify-content:space-between;margin:-4px -8px 4px}
-.backbar #newScan{font-weight:700;padding:0 8px;gap:4px}
+.backbar #newScan,.backbar #backRes{font-weight:700;padding:0 8px;gap:4px}
+.sr.seen{background:color-mix(in srgb,var(--tag) 22%,var(--card));border-radius:12px}
+.seenlbl{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--tag);color:#111;font-size:12px;font-weight:700;line-height:18px;vertical-align:1px}
 /* product */
 .prodcard{padding:2px 2px 0}
 .prod{grid-template-columns:64px minmax(0,1fr)}.prod img,.prod .ph{width:64px;height:64px;border-radius:12px}.prod .pimg{width:64px;height:64px}
@@ -1166,7 +1168,7 @@ function othersHTML(o,noSame,tip){
     +(openSize?`<p class="mut">Geen exact zelfde product gevonden. Kies hieronder een grootte.</p>`:"")
     +sec("size","Andere groottes en verpakkingen",o.size,openSize)+sec("variant","Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
 }
-$("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
+$("others").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q,true)});
 $("others").addEventListener("toggle",onOpen,true);
 function othersOf(d){const same=(d.prices||[]).filter(x=>x.source==="Checkjebon");return othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(same,d.others):null)}
 /* ---------- Goedkoper huismerk (pas na de prijzen: de eerste keer kost het even rekenwerk) ---------- */
@@ -1297,7 +1299,7 @@ async function renderHouse(d,same){
     d.houseItems=h;$("house").innerHTML=houseHTML(d);if(current&&current.data===d)$("saveHint").textContent=saveHintText(d);
   }catch(e){}
 }
-$("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q)});
+$("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup("",q,true)});
 $("house").addEventListener("toggle",onOpen,true);
 function houseHTML(d){
   const h=d.houseItems||[],cat=d.altCat;if(!h.length)return "";
@@ -1814,7 +1816,7 @@ async function findAlternatives(){
   }finally{altBusy=false;$("altBtn").disabled=false}
 }
 $("altBtn").addEventListener("click",findAlternatives);
-$("altOut").addEventListener("click",e=>{const c=e.target.dataset&&e.target.dataset.alt;if(c)lookup(c)});
+$("altOut").addEventListener("click",e=>{const c=e.target.dataset&&e.target.dataset.alt;if(c)lookup(c,undefined,true)});
 initPrefs();
 
 /* ---------- Testknop: werkt alles? ---------- */
@@ -1910,7 +1912,25 @@ $("diagCopy").addEventListener("click",async()=>{
 const SEARCH=HEALTH&&typeof Search!=="undefined";
 let sIndex=null,sIndexFor=null,sT=0,sSeq=0;const offCache=new Map();
 async function searchIndex(){const ch=await loadCjb();if(sIndexFor!==ch){sIndex=Search.buildIndex(ch,k=>Shops.chainInfo(k).name);sIndexFor=ch}return sIndex}
-function clearSearch(){sSeq++;clearTimeout(sT);$("searchOut").innerHTML=""}
+function clearSearch(){sSeq++;clearTimeout(sT);setOut("")}
+// De lijst zoals de app hem tekende (voor terug naar de resultaten), met het aantal resultaten en het net bekeken product.
+let sHtml="";
+function setOut(h){sHtml=h;$("searchOut").innerHTML=h}
+const nRes=h=>(String(h).match(/class="sr wt/g)||[]).length;
+function markSeen(h,attr,val){
+  const i=h.indexOf(`data-${attr}="${esc(val)}"`);if(i<0)return h;
+  const st=h.lastIndexOf("<",i),end=h.indexOf(">",i)+1,open=h.slice(st,end).replace(/class="([^"]*)"/,'class="$1 seen"');
+  let rest=h.slice(end);const k=rest.indexOf("</strong>");
+  if(k>=0)rest=rest.slice(0,k)+'<span class="seenlbl">net bekeken</span>'+rest.slice(k);
+  return h.slice(0,st)+open+rest;
+}
+function scrollSeen(id){try{const el=document.querySelector&&document.querySelector("#"+id+" .seen");if(el)el.scrollIntoView({block:"center"})}catch(e){}}
+function backToResults(){
+  const b=backTo;if(!b)return;
+  if(b.kind==="zoek"){zSeen={attr:b.attr,val:b.val};drawWorld();showTab("zoek");scrollSeen("zoekOut");return}
+  onProd(false);$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;
+  $("eanInput").value=b.q;setClear();lastFull=!!b.full;setOut(markSeen(b.html,b.attr,b.val));scrollSeen("searchOut");
+}
 const pickHint=`<p class="mut" style="margin:8px 0 0">Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.</p>`;
 // Zoekresultaten: eerst de best passende kiezen, dan tonen van laag naar hoog (zonder prijs achteraan).
 const byMinPrice=a=>[...a].sort((x,y)=>(x.minPrice??Infinity)-(y.minPrice??Infinity));
@@ -1962,7 +1982,7 @@ async function webSearch(q,max){try{const cat=await loadCatalog();return cat?Cat
 const webHTML=w=>w.length?`<h3>In webshops</h3>`+byMinPrice(w).map(g=>`<button class="sr wt" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}>${thumb(g.img||"",g.cheapest)}<span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
 async function liveSearch(){
   const q=$("eanInput").value.trim(),my=++sSeq;
-  if(!SEARCH||q.length<2||/^\d+$/.test(q)){$("searchOut").innerHTML="";return}
+  if(!SEARCH||q.length<2||/^\d+$/.test(q)){setOut("");return}
   lastFull=false;
   const fx=await fixQuery(q,exactQ===q);if(my!==sSeq)return;
   const qq=fx.text;
@@ -1970,7 +1990,7 @@ async function liveSearch(){
   if(my!==sSeq)return;
   const top=w.length?res.slice(0,5):res;
   const seen=offCache.get(qq.toLowerCase());
-  $("searchOut").innerHTML=`<div class="sres">${fixHint(fx,q,"data-exact")}${top.length||!w.length?localHTML(top,err,seen&&seen.items):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`;
+  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${top.length||!w.length?localHTML(top,err,seen&&seen.items):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`);
 }
 // Open Food Facts op naam: eerst de nieuwe zoekdienst, bij een fout of niets gevonden de oude. Alleen geslaagde zoekopdrachten worden bewaard.
 // Werkt de nieuwe dienst niet en de oude wel, dan slaat de app de nieuwe de rest van de sessie over (scheelt een verloren verzoek per zoekopdracht).
@@ -2004,7 +2024,7 @@ async function fullSearch(q0){
   const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
-  $("searchOut").innerHTML=head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp;
+  setOut(head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp);
   const [r,b]=await Promise.all([offNameSearch(q),bolP]);
   if(my!==sSeq)return;
   head=headOf(b,r.error?null:r.items);
@@ -2013,7 +2033,7 @@ async function fullSearch(q0){
   else if(!r.items.length)body=`<p class="mut">Niets gevonden bij Open Food Facts.</p>`;
   let shown=[];
   if(!r.error&&r.items.length){shown=Search.rankForPrefs(r.items,prefsOn()?prefs:null).slice(0,10);body=()=>shown.map(offRow).join("")+`<p class="mut" style="margin:6px 0 0">Uit Open Food Facts, door vrijwilligers ingevuld. Tik op een product voor prijzen, Nutri-Score en allergenen.</p>`;}
-  const draw=()=>{$("searchOut").innerHTML=headOf(b,r.error?null:r.items)+(typeof body==="function"?body():body)+cmp};
+  const draw=()=>setOut(headOf(b,r.error?null:r.items)+(typeof body==="function"?body():body)+cmp);
   draw();
   // Foto's die de zoekdienst niet meegeeft: via de barcode ophalen en dan opnieuw tekenen.
   if(r.error||!HAS_PIC)return;
@@ -2029,7 +2049,7 @@ async function fullSearch(q0){
 // Sites zonder open koppeling (Marktplaats, Amazon …) krijgen alleen een link naar hun eigen zoekresultaten.
 const HAS_WORLD=typeof World!=="undefined";
 const LAND={NL:"Nederland",DE:"Duitsland",BE:"België",FR:"Frankrijk",AT:"Oostenrijk",IT:"Italië",ES:"Spanje",IE:"Ierland",LU:"Luxemburg",PL:"Polen",GB:"Verenigd Koninkrijk",US:"Verenigde Staten",CN:"China",HK:"Hongkong"};
-let zSeq=0,zFilter="alles",zLast=null,zExact="";
+let zSeq=0,zFilter="alles",zLast=null,zExact="",zSeen=null,zHtml="";
 async function ebayGet(q){
   if(!BOL_BASE)return {items:[],off:true};
   try{const j=await bolGet("ebay?q="+encodeURIComponent(q.slice(0,80)),12000);if(!j)return {items:[],err:true};if(j.disabled)return {items:[],off:true};return {items:Array.isArray(j.items)?j.items:[],markets:j.markets||[],errors:j.errors||[]}}
@@ -2045,7 +2065,7 @@ async function nameForCode(code){
 }
 async function worldSearch(raw){
   if(!HAS_WORLD)return;
-  const q=String(raw||"").trim().replace(/\s+/g," "),my=++zSeq;
+  const q=String(raw||"").trim().replace(/\s+/g," "),my=++zSeq;zSeen=null;
   if(q.length<2){$("zoekOut").innerHTML=`<p class="mut">Typ minstens 2 letters of een barcode.</p>`;return}
   $("zoekOut").innerHTML=`<p class="mut">Zoeken in alle bronnen…</p>`;$("zoekNote").textContent="";
   const code=/^\d{8,14}$/.test(q)?q:"";
@@ -2132,17 +2152,19 @@ function drawWorld(){
   const z=zLast;if(!z)return;
   const g=World.group(z.rows,z.code||z.q),n=g.nieuw.length+g.tweedehands.length+g.buitenland.length;
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
-  $("zoekOut").innerHTML=fixHint(z.fx,z.raw,"data-zexact")+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
+  let h=fixHint(z.fx,z.raw,"data-zexact")+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
     +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
     +(z.folders&&z.folders.length&&(zFilter==="alles"||zFilter==="nieuw")?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
     +prodSection(z)
     +`<h3 class="zh"><span>Zoek ook op</span><span>zonder prijzen</span></h3><div class="chips">${World.links(z.q).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("")}</div>`
     +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
+  if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
+  zHtml=h;$("zoekOut").innerHTML=h;
   $("zoekNote").textContent=worldNote(z);
 }
 $("zoekForm").addEventListener("submit",e=>{e.preventDefault();worldSearch($("zoekInput").value)});
 $("zoekFilter").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,f=b.dataset&&b.dataset.f;if(!f)return;zFilter=f;for(const x of document.querySelectorAll?document.querySelectorAll("#zoekFilter button"):[])x.setAttribute("aria-pressed",String(x.dataset.f===f));drawWorld()});
-$("zoekOut").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};if(d.zexact){zExact=d.zexact;worldSearch(d.zexact);return}if(d.sq)lookup("",d.sq);else if(d.code)lookup(d.code)});
+$("zoekOut").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};if(d.zexact){zExact=d.zexact;worldSearch(d.zexact);return}const zb=attr=>({kind:"zoek",q:$("zoekInput").value.trim(),n:nRes(zHtml),attr,val:d[attr]});if(d.sq)lookup("",d.sq,zb("sq"));else if(d.code)lookup(d.code,undefined,zb("code"))});
 
 /* ---------- Prijsverloop afgelopen jaar (pas bij openklappen) ---------- */
 // GitHub maakt elke week per product een prijsreeks (elke twee weken gemeten) en zet die op de tak 'prijsverloop',
@@ -3200,6 +3222,7 @@ function onProd(on){
 function setClear(){$("eanClear").hidden=!$("eanInput").value}
 $("eanClear").addEventListener("click",()=>{$("eanInput").value="";clearSearch();setClear();$("eanInput").focus()});
 $("newScan").addEventListener("click",()=>newScan(false));
+$("backRes").addEventListener("click",backToResults);
 $("fixName").addEventListener("click",()=>{$("nameForm").hidden=false;$("fixName").hidden=true;$("nameInput").focus()});
 $("stopBtn").addEventListener("click",stopCam);
 $("photo").addEventListener("change",e=>{const f=e.target.files[0];if(f)scanPhoto(f);e.target.value=""});
@@ -3215,13 +3238,15 @@ $("eanInput").addEventListener("focus",()=>prefetchCjb(true));
 $("searchOut").addEventListener("click",e=>{
   const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};
   if(d.exact){exactQ=d.exact;if(lastFull)fullSearch(d.exact);else liveSearch();return}
-  if(d.sq){clearSearch();lookup("",d.sq)}else if(d.code){clearSearch();lookup(d.code)}else if(d.q){clearSearch();lookup("",d.q)}
+  const attr=d.sq?"sq":d.code?"code":d.q?"q":"";if(!attr)return;
+  const back={kind:"scan",q:$("eanInput").value.trim(),html:sHtml,n:nRes(sHtml),attr,val:d[attr],full:lastFull};
+  clearSearch();if(attr==="code")lookup(d.code,undefined,back);else lookup("",d[attr],back);
 });
 $("nameForm").addEventListener("submit",e=>{
   e.preventDefault();const q=$("nameInput").value.trim();if(!q)return;
   const code=current&&current.code;
-  if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code]);return}
-  lookup("",q);
+  if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code],true);return}
+  lookup("",q,true);
 });
 drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();$("dealWrap").hidden=true;setTimeout(refreshDeals,1200);
 if(window.addEventListener){window.addEventListener("online",updateOffline);window.addEventListener("offline",updateOffline)}$("intro").hidden=true;$("batchPanel").hidden=true;
