@@ -56,11 +56,11 @@ test('fileName met datum', () => {
 
 test('back-up neemt ook vaste boodschappen, Mijn winkels, bespaarteller en afdelingen mee', () => {
   const own = { favs: [{ code: '871', name: 'Calvé', p0: 2.49, t: 1 }], myShops: ['Lidl'], spent: [{ id: 'a', t: 1, name: 'X', shop: 'Lidl', price: 1, qty: 1, saved: null }],
-    listGroup: true, aisleFix: { cadeaukaart: 'snoep' }, scanSound: false, tankType: 'e10' };
+    listGroup: true, aisleFix: { cadeaukaart: 'snoep' }, scanSound: false, tankType: 'e10', country: 'de' };
   const e = B.exportData(mem(S(own)), 0);
   assert.deepStrictEqual(Object.keys(e.data).sort(), Object.keys(own).sort());
   const p = B.parseBackup(JSON.stringify(e));
   assert.ok(p.ok && !p.skipped.length, JSON.stringify(p.skipped));
-  const bad = B.parseBackup(JSON.stringify({ ...e, data: { listGroup: true, aisleFix: { a: 5 }, spent: [{ t: 'x' }], myShops: [1] } }));
-  assert.deepStrictEqual([...bad.skipped].sort(), ['aisleFix', 'myShops', 'spent']);
+  const bad = B.parseBackup(JSON.stringify({ ...e, data: { listGroup: true, aisleFix: { a: 5 }, spent: [{ t: 'x' }], myShops: [1], country: 'fr' } }));
+  assert.deepStrictEqual([...bad.skipped].sort(), ['aisleFix', 'country', 'myShops', 'spent']);
 });

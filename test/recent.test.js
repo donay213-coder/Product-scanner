@@ -49,6 +49,14 @@ test('splitMine: mijn winkels apart (hoofdletters maken niet uit), zonder keuze 
   assert.deepStrictEqual(Shops.splitMine(rows, null), { mine: rows, rest: [] });
 });
 
+test('splitMine met land: prijzen uit dat land tellen ook als de jouwe (Duitsland-stand)', () => {
+  const rows = [{ shop: 'Jumbo', price: 1 }, { shop: 'REWE City', price: 2, country: 'DE' }, { shop: 'EDEKA', price: 3 }, { shop: 'Carrefour', price: 4, country: 'fr' }];
+  const s = Shops.splitMine(rows, ['REWE', 'EDEKA'], { country: 'DE' });
+  assert.deepStrictEqual(s.mine.map((x) => x.shop), ['REWE City', 'EDEKA']);
+  assert.deepStrictEqual(s.rest.map((x) => x.shop), ['Jumbo', 'Carrefour']);
+  assert.deepStrictEqual(Shops.splitMine(rows, [], { country: 'DE' }).mine.map((x) => x.shop), ['REWE City'], 'zonder namen: alleen het land');
+});
+
 test('Duitse winkels: namen en zoeklinks (Google, alleen binnen de site van de winkel)', () => {
   const names = Shops.DE_SHOPS.map((x) => x.name);
   for (const n of ['REWE', 'EDEKA', 'Aldi Süd', 'Aldi Nord', 'Lidl Duitsland', 'Kaufland', 'Netto', 'Penny', 'dm', 'Rossmann']) assert.ok(names.includes(n), n);
