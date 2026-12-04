@@ -595,7 +595,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-c884899";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-3d2b7d2";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1386,13 +1386,15 @@ function salUrl(tag, grades, { halal = false } = {}) {
 }
 
 // Nederlandse naam van een categorie ("en:hazelnut-spreads" → "Hazelnootpasta's") uit de taxonomie van Open Food Facts.
-function catNamesUrl(tags) {
-  const p = new URLSearchParams({ tagtype: 'categories', tags: (tags || []).join(','), fields: 'name', lc: 'nl' });
+function catNamesUrl(tags, lc = 'nl') {
+  const p = new URLSearchParams({ tagtype: 'categories', tags: (tags || []).join(','), fields: 'name', lc: lc === 'en' ? 'en' : 'nl' });
   return 'https://world.openfoodfacts.org/api/v2/taxonomy?' + p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':');
 }
-function catNames(json, tags) {
+// Naam per soort in de taal van de app (lc); het veld heet om historische redenen 'nl'.
+function catNames(json, tags, lc = 'nl') {
   if (!json || typeof json !== 'object') return [];
-  return (tags || []).map((tag) => ({ tag, nl: json[tag] && json[tag].name && typeof json[tag].name.nl === 'string' ? json[tag].name.nl.trim() : '' })).filter((x) => x.nl);
+  const L = lc === 'en' ? 'en' : 'nl';
+  return (tags || []).map((tag) => ({ tag, nl: json[tag] && json[tag].name && typeof json[tag].name[L] === 'string' ? json[tag].name[L].trim() : '' })).filter((x) => x.nl);
 }
 
 function normProduct(o) {
@@ -1452,7 +1454,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 
 const HOSTS = ['world.openfoodfacts.org', 'world.openbeautyfacts.org', 'world.openpetfoodfacts.org', 'world.openproductsfacts.org'];
 const DETAIL_FIELDS = 'product_name,product_name_nl,brands,lang,quantity,ingredients_text_nl,ingredients_text,ingredients_text_en,nutriments,nutrition_data_per,serving_size,additives_tags,ingredients_analysis_tags';
-const DESC_FIELDS = 'generic_name_nl,generic_name,lang,origins'; // extra bij de eerste opvraging (keurmerken en soorten komen al mee)
+const DESC_FIELDS = 'generic_name_nl,generic_name_en,generic_name,lang,origins'; // extra bij de eerste opvraging (keurmerken en soorten komen al mee)
 const TAXTYPES = ['categories', 'labels', 'additives', 'origins'];
 
 const str = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
@@ -1464,20 +1466,21 @@ function detailUrl(host, code) {
   if (!HOSTS.includes(host) || !/^\d{1,14}$/.test(String(code || ''))) return '';
   return `https://${host}/api/v2/product/${code}.json?fields=${DETAIL_FIELDS}`;
 }
-function taxUrl(tagtype, tags) {
+// lang: taal van de namen ('nl' of 'en', de taal van de app).
+function taxUrl(tagtype, tags, lang = 'nl') {
   if (!TAXTYPES.includes(tagtype)) return '';
   const t = (tags || []).map((x) => encodeURIComponent(String(x)).replace(/%3A/gi, ':')).join(',');
-  return `https://world.openfoodfacts.org/api/v2/taxonomy?tagtype=${tagtype}&tags=${t}&fields=name&lc=nl`;
+  return `https://world.openfoodfacts.org/api/v2/taxonomy?tagtype=${tagtype}&tags=${t}&fields=name&lc=${lang === 'en' ? 'en' : 'nl'}`;
 }
 
 // Keurmerken die niets over het product zeggen (verpakking, recycling, de score zelf, "landbouw uit de EU").
 const NOISE_LABEL = /green-dot|triman|nutriscore|recycl|agriculture|^en:fsc|^en:pefc|^en:made-in|^en:produced-in/;
-function descInfo(o) {
+function descInfo(o, lang = 'nl') {
   if (!o) return { gen: '', origins: '', labels: [] };
-  const nl = String(o.lang || '').toLowerCase() === 'nl';
+  const main = String(o.lang || '').toLowerCase(), nl = main === 'nl';
   return {
-    gen: str(o.generic_name_nl) || (nl ? str(o.generic_name) : ''),
-    origins: nl ? str(o.origins) : '',
+    gen: lang === 'en' ? str(o.generic_name_en) || (main === 'en' ? str(o.generic_name) : '') : str(o.generic_name_nl) || (nl ? str(o.generic_name) : ''),
+    origins: nl || (lang === 'en' && main === 'en') ? str(o.origins) : '',
     labels: [...new Set(lc(o.labels_tags))].filter((t) => !NOISE_LABEL.test(t)).slice(0, 4),
   };
 }
@@ -1501,10 +1504,12 @@ function describe(info, names) {
 // Ingrediënten: Nederlands, anders de hoofdtaal als die Nederlands is, anders Engels, anders wat er is.
 // Open Food Facts zet allergenen tussen liggende streepjes: "_soja_lecithine"; op echte etiketten staan ze vaak in
 // HOOFDLETTERS ("HAZELNOTEN, [SOJA]"). Die worden ook vet, behalve als de hele tekst in hoofdletters staat.
-function ingredients(o) {
+function ingredients(o, lang = 'nl') {
   if (!o) return null;
   const main = String(o.lang || '').toLowerCase();
-  const pick = [[o.ingredients_text_nl, 'nl'], [main === 'nl' ? o.ingredients_text : '', 'nl'], [o.ingredients_text_en, 'en'], [o.ingredients_text, main]].find(([t]) => str(t));
+  const order = lang === 'en' ? [[o.ingredients_text_en, 'en'], [main === 'en' ? o.ingredients_text : '', 'en'], [o.ingredients_text_nl, 'nl'], [main === 'nl' ? o.ingredients_text : '', 'nl']]
+    : [[o.ingredients_text_nl, 'nl'], [main === 'nl' ? o.ingredients_text : '', 'nl'], [o.ingredients_text_en, 'en']];
+  const pick = [...order, [o.ingredients_text, main]].find(([t]) => str(t));
   if (!pick) return null;
   const text = str(pick[0]), segs = [];
   const letters = text.match(/\p{L}/gu) || [], caps = (text.match(/\p{Lu}/gu) || []).length > letters.length / 2;
@@ -4999,12 +5004,12 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
   // Elke bron een eigen tijdslimiet: een hangende server mag de scan niet laten vastlopen.
   const bolP=BOL_BASE&&code?bolGet("ean/"+encodeURIComponent(code),6000).then(b=>({b}),e=>({e})):null;
   const [p,pr]=await Promise.allSettled([
-    code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,packaging_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags,generic_name_nl,generic_name,lang,origins`),12000):null,
+    code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,packaging_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags,generic_name_nl,generic_name_en,generic_name,lang,origins`),12000):null,
     code?withTimeout(getJSON(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&size=100&order_by=-date`),6000):null
   ]);
   let o=p.status==="fulfilled"&&p.value&&p.value.status===1?p.value.product:null,nonfood="";
   if(code&&!known&&!o){ // niet in Open Food Facts: misschien verzorging of gereedschap (zelfde open organisatie)
-    const alt=await Promise.allSettled(NONFOOD_DBS.map(([,h])=>withTimeout(getJSON(`https://${h}/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,generic_name_nl,generic_name,lang,labels_tags`),8000)));
+    const alt=await Promise.allSettled(NONFOOD_DBS.map(([,h])=>withTimeout(getJSON(`https://${h}/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,generic_name_nl,generic_name_en,generic_name,lang,labels_tags`),8000)));
     alt.forEach((v,i)=>{if(!o&&v.status==="fulfilled"&&v.value&&v.value.status===1){o=v.value.product;nonfood=NONFOOD_DBS[i][0]}});
   }
   let extra=null;
@@ -5015,7 +5020,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     if(!elsewhere)extra=(await lookupExtra(code)).extra;
   }
   const offOff=code&&!known&&p.status==="rejected"; // Open Food Facts onbereikbaar (geen internet)
-  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],pack:o.packaging_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
+  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],pack:o.packaging_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
   if(!product&&offOff){const sv=seenGet(code);if(sv)product={...sv}} // eerder gescand: ook zonder internet bekend
   if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src,desc:extra.desc||""};
   const prices=[],seen=new Set(),sources={standalone:true,...(offOff?{offline:true}:{}),...(extra?{product:{bron:extra.src}}:{}),openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
@@ -5172,8 +5177,8 @@ const catNameCache=new Map(); // sleutel: soort|tag (categories, labels)
 async function taxNl(type,tags){
   const k=t=>type+"|"+t,miss=tags.filter(t=>!catNameCache.has(k(t)));
   if(miss.length){
-    const url=typeof Food!=="undefined"?Food.taxUrl(type,miss):type==="categories"?Health.catNamesUrl(miss):"";
-    try{if(url){const j=await withTimeout(getJSON(url),6000);const got=new Map(Health.catNames(j,miss).map(x=>[x.tag,x.nl]));miss.forEach(t=>catNameCache.set(k(t),got.get(t)||""))}}
+    const url=typeof Food!=="undefined"?Food.taxUrl(type,miss,LANG):type==="categories"?Health.catNamesUrl(miss,LANG):"";
+    try{if(url){const j=await withTimeout(getJSON(url),6000);const got=new Map(Health.catNames(j,miss,LANG).map(x=>[x.tag,x.nl]));miss.forEach(t=>catNameCache.set(k(t),got.get(t)||""))}}
     catch(e){} // niet bewaren: later opnieuw proberen
   }
   return tags.map(tag=>({tag,nl:catNameCache.get(k(tag))||""})).filter(x=>x.nl);
@@ -5211,7 +5216,7 @@ async function foodDetail(src,code){
   try{const j=await withTimeout(getJSON(Food.detailUrl(src[0],code)),10000);o=j&&j.status===1?j.product:null}
   catch(e){if(!e||e.message!=="404")throw e}
   if(o&&Food.additives(o).length)await loadETable();
-  if(o&&prefs.allergens.length&&Food.ingredients(o))await loadAlgTable();
+  if(o&&prefs.allergens.length&&Food.ingredients(o,LANG))await loadAlgTable();
   return o;
 }
 // Barcode: precies dat product. Op naam: alleen als het merk genoemd is en er precies één soort past; anders laten kiezen.
@@ -5250,7 +5255,7 @@ function drawFood(d){
     return;
   }
   const eten=f.src[1]!=="Open Beauty Facts"; // E-nummers en palmolie zijn begrippen voor eten, niet voor crème of shampoo
-  const o=f.o,ing=o&&Food.ingredients(o),nut=o&&Food.nutrition(o),add=o&&eten?Food.additives(o):[],palm=o&&eten?Food.palmOil(o):"",out=[];
+  const o=f.o,ing=o&&Food.ingredients(o,LANG),nut=o&&Food.nutrition(o),add=o&&eten?Food.additives(o):[],palm=o&&eten?Food.palmOil(o):"",out=[];
   if(f.via)out.push(`<p class="mut">Op naam gevonden als <b>${esc(f.via)}</b>. Controleer of dit hetzelfde product is.</p>`);
   if(f.chosen)out.push(`<p class="mut">Gekozen: <b>${esc(f.chosen)}</b> <button class="linkbtn" data-fback="1">Ander product kiezen</button></p>`);
   if(ing){
