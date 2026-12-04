@@ -263,3 +263,40 @@ test('pickHit met echte gevallen uit de wekelijkse controle: verpakkingswoorden,
   assert.strictEqual(S.pickHit(eggs, { name: 'Biologische eieren 10 stuks' }), null, 'zonder merk: geen foto');
   assert.strictEqual(S.foodCandidates([P('9', 'Nutella', 'Nutella', '1000g'), P('10', 'Ferrero, Nutella', 'Nutella', '400 g')], 'nutella').pick.code, '9', 'zelfde product, alleen de fabrikant erbij: kiezen');
 });
+
+test('zoeken: het product zelf vóór een smaak (appels vóór rode kool met appel en babyhapjes met appel)', () => {
+  const it = (n, p, s) => M.prepareItem({ n, p, s });
+  const ix = S.buildIndex([
+    { key: 'ah', items: [it('Rode kool met appel', 0.54, '340 g'), it('Olvarit Appel Banaan Peer', 1.29, '200 g'), it('Elstar appels', 2.99, '1,5 kg'), it('Appelmoes', 0.99, '355 g')] },
+    { key: 'jumbo', items: [it('Rode kool met appel', 0.59, '340 g'), it('Olvarit Appel Banaan Peer', 1.35, '200 g')] },
+    { key: 'dirk', items: [it('Olvarit Appel Banaan Peer', 1.31, '200 g'), it('Rode kool met appel', 0.55, '340 g')] },
+  ], (k) => NAMES[k] || k);
+  const r = S.searchLocal(ix, 'appel').map((g) => g.name);
+  assert.strictEqual(r[0], 'Elstar appels', r.join(' | '));
+  assert.ok(r.includes('Rode kool met appel') && r.includes('Olvarit Appel Banaan Peer') && r.includes('Appelmoes'));
+});
+
+test('groupKinds: vanzelf per soort; de groep met het product zelf eerst; per groep de populairste, goedkoopste bovenaan', () => {
+  const it = (n, p, s) => M.prepareItem({ n, p, s });
+  const ix = S.buildIndex([
+    { key: 'ah', items: [it('Calvé Pindakaas', 3.19, '650 g'), it('AH Pindakaas', 2.19, '600 g'), it('Calvé Pindasaus mild', 2.49, '350 g'), it("G'woon Pindas gezouten", 0.85, '250 g')] },
+    { key: 'jumbo', items: [it('Calvé Pindakaas', 3.09, '650 g'), it("Duyvis Pinda's", 2.34, '225 g'), it("G'woon Pindas gezouten", 0.89, '250 g')] },
+    { key: 'dirk', items: [it('Calvé Pindakaas', 2.99, '650 g'), it("Duyvis Pinda's", 2.39, '225 g'), it('Pinda rotsjes', 1.49, '200 g')] },
+  ], (k) => NAMES[k] || k);
+  const A = require('../lib/aisles');
+  const g = S.groupKinds(S.searchLocal(ix, 'pinda', { max: 50 }), A.byName, { groups: 3, per: 2 });
+  assert.deepStrictEqual(g.map((x) => x.key), ['snoep', 'ontbijt', 'conserven'], JSON.stringify(g.map((x) => [x.key, x.items.map((i) => i.name)])));
+  assert.strictEqual(g[0].total, 3);
+  assert.deepStrictEqual(g[0].items.map((i) => i.name), ["G'woon Pindas gezouten", "Duyvis Pinda's"], 'twee per groep: populairste gekozen, goedkoopste eerst');
+  assert.deepStrictEqual(g[1].items.map((i) => i.name), ['AH Pindakaas', 'Calvé Pindakaas']);
+  assert.deepStrictEqual(S.groupKinds([], A.byName), []);
+  const one = S.groupKinds(S.searchLocal(ix, 'pindakaas'), A.byName);
+  assert.strictEqual(one.length, 1, 'alleen pindakaas: één groep');
+  assert.strictEqual(S.groupKinds(S.searchLocal(ix, 'pinda'), () => null)[0].key, 'overig', 'onbekende soort: overig');
+});
+
+test('groupKinds: de inhoud telt mee bij het indelen (appel-perensap van 750 ml is drinken, geen fruit)', () => {
+  const A = require('../lib/aisles');
+  const g = S.groupKinds([{ name: 'Smaakt Appel perensap', size: '750 ml', score: 5, shops: 2, minPrice: 2.99 }], A.byName);
+  assert.strictEqual(g[0].key, 'dranken');
+});
