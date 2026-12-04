@@ -95,7 +95,7 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
 .asub.dep{color:var(--mut)}.asub.pvv{font-weight:600}.asub.pvv.ok{color:var(--ok)}.asub.pvv.hi{color:var(--red)}.depl{white-space:nowrap}
-.recbar{margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.recbar{margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 20px}.pershop{margin-top:10px}.pershop>summary{font-weight:700}
 .rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .rcrow .sub{display:block;color:var(--mut);font-size:14px}.rcrow input{min-height:40px;font-size:16px;text-align:right;padding:4px 8px;width:100%;box-sizing:border-box}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
@@ -193,7 +193,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .alg{margin-top:8px;font-size:14px}
 .fixname{font-size:14px;color:var(--mut);margin-top:4px!important}
 .answer{background:var(--tag);color:#111;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.arow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.arow{display:flex;justify-content:space-between;align-items:flex-end;gap:4px 12px;flex-wrap:wrap}.arow .where{min-width:0;overflow-wrap:anywhere}
 .alab{font-size:14px;font-weight:600}
 .answer .where{font-size:26px;font-weight:800;line-height:1.1}.answer .place{display:block;font-size:13px;font-weight:600}
 .answer .big{font-size:clamp(34px,10vw,44px);font-weight:900;letter-spacing:-1px;line-height:1;white-space:nowrap}
@@ -412,7 +412,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <input id="liPrice" inputmode="decimal" placeholder="€ prijs" aria-label="Prijs in euro">
     <button class="pri sq" type="submit" aria-label="Toevoegen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
-  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Ingrediënten van een recept plakken</button><label class="linkbtn" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden></div>
+  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Recept plakken</button><label class="linkbtn" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden></div>
   <div class="card" id="rcPanel" hidden>
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Kassabon</p>
     <p class="mut" id="rcStatus" aria-live="polite" style="margin:0 0 8px"></p>
@@ -2204,7 +2204,7 @@ function planHTML(plan){
   for(const o of alts.filter(o=>o.n>rec.n)){
     const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n,need=Math.round((o.need-rec.need)*100)/100,nt=nextTo(o);
     const why=near&&Math.abs(need-thr*extra)>0.005?(nt?` (${nt})`:` (een winkel ligt verder dan ${Nearby.FAR_KM} km)`):extra>1?` (${eur(thr)} per extra winkel)`:"";
-    h+=`<div class="planalt"><div>${o.n} winkels (${esc(shopsKm(o))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, dus volgens je drempel de moeite niet waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
+    h+=`<div class="planalt"><div>${o.n} winkels (${esc(shopsKm(o))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, niet de moeite waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
   }
   if(alts.length===0&&rec.n===1)h+=`<p class="mut" style="margin:6px 0 0">Meer winkels is niet goedkoper.</p>`;
   h+=`<p class="mut planmin">Extra winkel de moeite waard vanaf <select data-act="splitmin" aria-label="Drempel voor een extra winkel">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===thr?" selected":""}>${eur(v)}</option>`).join("")}</select>${plan.mine==="used"?" · Alleen jouw winkels (Mijn winkels).":plan.mine==="none"?" · Geen prijzen van jouw winkels: alle winkels vergeleken.":""}</p>`;
@@ -2226,6 +2226,8 @@ function renderBasket(){
   h+=r.rows.slice(0,4).map(rowH).join("")+(r.rows.length>4?`<details class="morerows"><summary>Nog ${r.rows.slice(4,10).length} ${r.rows.slice(4,10).length===1?"winkel":"winkels"}</summary>${r.rows.slice(4,10).map(rowH).join("")}</details>`:"");
   const plan=typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,planOpts()):null,pairH=plan?planHTML(plan):"";
   const last=plan&&plan.options.length?plan.options[plan.options.length-1]:null;
+  // Met een advies erboven staat de vergelijking per winkel ingeklapt (rustiger); zonder advies open.
+  if(pairH)h=`<details class="morerows pershop"><summary>Prijs per winkel (${r.rows.length})</summary>${h}</details>`;
   h+=undoLine;
   if(r.mix.shops.length>1&&!(last&&(r.mix.shops.length<=last.n||r.mix.total>=last.total-0.005)))h+=`<div class="sav">Elk product bij de goedkoopste winkel: <strong>${eur(r.mix.total)}</strong> (${r.mix.shops.length} winkels)${r.saving>=0.01?`, dat scheelt ${eur(r.saving)} met de beste enkele winkel`:""}.</div><details><summary>Wat koop je waar</summary>${r.mix.picks.map(x=>`<div class="br"><div>${x.qty>1?x.qty+"x ":""}${esc(x.name)}</div><div class="p">${esc(x.shop)} · ${eur(x.price)}</div></div>`).join("")}</details>`;
   const upds=bi.filter(x=>x.pm&&Object.keys(x.pm).length&&x.upd).map(x=>x.upd);

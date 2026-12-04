@@ -81,6 +81,12 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Aanbiedingen voor jouw boodschappen: vaste boodschappen en lijstjes naast de folders van deze week
 - Werkt zonder bereik: bewaarde supermarktprijzen (ook als ze ouder zijn, met de datum erbij), eerder gescande producten en de scanner zelf
 - Sneller de eerste keer: de supermarktprijzen worden al opgehaald zodra je de camera opent of gaat zoeken
+- Is dit een goede prijs? Bij het goedkoopste staat of de prijs nu laag is ("laagste prijs in een jaar", "in 6 of 3 maanden"), duurder dan normaal (minstens 10% boven wat je meestal betaalt) of normaal, uit het prijsverloop van die winkel
+- Afstand meetellen bij "één winkel of meer": winkels bij jou in de buurt uit OpenStreetMap. Ligt een extra winkel binnen 400 m van een andere winkel uit het rondje, dan telt hij voor een derde van de drempel; ligt hij verder dan 5 km van je af, dubbel. De vestigingen staan per vak van ~25 km op de tak `winkels` (wekelijks gemaakt door `tools/winkels/build.js`, workflow *Winkels in de buurt*); de app haalt alleen het vak rond je plek op, je locatie gaat nergens heen. Gegevens © OpenStreetMap-bijdragers (ODbL)
+- Weekbudget (Meer): de bespaarteller laat zien hoeveel er deze week nog over is, en bij je lijstje of het erin past
+- Vaste boodschappen vanzelf op je lijstje (Meer): elke week of om de week op een gekozen dag; wat er al op staat blijft staan
+- Zaklamp en inzoomen bij scannen, als de camera van de telefoon dat vanuit de browser toestaat (op de iPhone vaak niet)
+- Duitsland: Pfand (€ 0,25 per wegwerpfles van plastic en per blikje, ook sap en melk) bij Duitse winkels of als al je winkels Duits zijn; Duitse kassabonnen (REWE, EDEKA, Aldi, Lidl, Kaufland, Penny, dm, Rossmann) worden ook gelezen
 - Melding "Er is een nieuwe versie" als een open tabblad na een tijdje terugkomt
 - Prijzen verversen (knop en automatisch), prijsgeschiedenis en prijsalarm met richtprijs
 - Prijsverloop per product op aanvraag, en "Prijzen van een maand geleden" uit de bewaarde dagelijkse versies van Checkjebon op GitHub (eenmalig ~2 MB)
@@ -96,7 +102,7 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Een product op je lijstje zonder bekende grootte (bijvoorbeeld ooit gezocht op alleen "pindakaas") wordt niet meer ververst: de oude prijs blijft staan. Zoek het opnieuw op met grootte.
 - De dataset wordt elke 6 uur ververst; zie `/api/health`.
 - Webshopprijzen zijn er pas als een winkel je aanvraag in een partnerprogramma heeft goedgekeurd; tot die tijd zijn er alleen de knoppen naar de winkels. bol werkt niet met een productbestand maar met een API met geheime sleutel; daarvoor is later nog een kleine tussenserver nodig.
-- Weekaanbiedingen (Bonus, acties) zitten er niet in: daar is geen open, gratis bron voor. Alleen betaalde scrapers of de onofficiële apps van AH en Jumbo hebben ze, en die zijn niet vanaf een statische site te gebruiken.
+- Weekaanbiedingen komen uit de weekfolders van AH, Jumbo, Hoogvliet, Aldi en Nettorama (folder_scraper, open bestand). Andere ketens en acties buiten de folder ontbreken, en de koppeling aan een product gaat op naam: controleer de actie in de winkel.
 - Huismerken worden herkend aan de merknaam vooraan (AH, Jumbo, 1 de Beste enzovoort). Bij Lidl staat het merk niet in de naam; daar telt een product als eigen merk als alle woorden ook in huismerken van andere winkels voorkomen. Huismerk, beste koop, verdelen en delen werken alleen in de statische versie (GitHub Pages).
 - Gezondere alternatieven en voorkeuren (vegetarisch, vegan, allergenen) komen uit Open Food Facts, ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" bij een duidelijke melding; ontbreken ingrediënten, dan is het "onbekend" en wordt zo'n alternatief overgeslagen. Dit is geen medisch advies; controleer altijd de verpakking. Alleen in de statische versie.
 - Open Food Facts staat 10 zoekopdrachten en 15 productopvragen per minuut per IP toe; bij rechtstreekse aanvragen vanaf de telefoon geldt dat per gebruiker. Zoekresultaten worden per sessie bewaard.
