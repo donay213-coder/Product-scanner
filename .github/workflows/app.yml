@@ -38,11 +38,19 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git commit -m "App gebouwd en gepubliceerd na geslaagde tests (${GITHUB_SHA::7})"
-          # Is er intussen een nieuwere versie gepubliceerd (twee wijzigingen kort na elkaar), dan botst de gebouwde app.
-          # De run van de nieuwere wijziging publiceert die al; deze stopt dan netjes in plaats van met een fout.
+          # Is er intussen een andere build gepubliceerd (twee wijzigingen kort na elkaar), dan botst de gebouwde app.
+          # Staat er nieuwere broncode op main, dan publiceert de run daarvan; deze stopt netjes.
+          # Is deze broncode nog de nieuwste (alleen de build van een oudere wijziging kwam ertussen), dan komt deze build
+          # bovenop main: anders zou de nieuwste wijziging nooit online komen.
           if ! git pull --rebase origin main; then
             git rebase --abort
-            echo "Intussen is er een nieuwere versie; die wordt door de volgende run gepubliceerd."
-            exit 0
+            newest=$(git log --format='%H %an' origin/main | grep -v ' github-actions\[bot\]$' | head -1 | cut -d' ' -f1)
+            if [ "$newest" != "$GITHUB_SHA" ]; then
+              echo "Intussen is er nieuwere broncode; die wordt door de volgende run gepubliceerd."
+              exit 0
+            fi
+            echo "Alleen de build van een oudere wijziging kwam ertussen: deze build komt bovenop main."
+            git reset --soft origin/main
+            git commit -m "App gebouwd en gepubliceerd na geslaagde tests (${GITHUB_SHA::7})"
           fi
           git push
