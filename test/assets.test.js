@@ -48,7 +48,7 @@ test('privacy: geen Google Fonts of andere lettertypediensten', () => {
 
 test('Over en privacy: licenties, wat de telefoon verlaat en geen medisch advies', () => {
   const html = fs.readFileSync(pub('index.html'), 'utf8');
-  const m = html.match(/<details class="card" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/);
+  const m = html.match(/<details class="[^"]*" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/);
   assert.ok(m, 'blok Over en privacy');
   const t = m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const w of ['Open Database License', 'Creative Commons', 'MIT', 'Apache', 'Open Prices', 'Checkjebon', 'ZXing']) assert.ok(t.includes(w), w);
@@ -57,7 +57,7 @@ test('Over en privacy: licenties, wat de telefoon verlaat en geen medisch advies
 
 test('privacy: elke dienst die de app zelf aanroept staat in de privacytekst', () => {
   const html = fs.readFileSync(pub('index.html'), 'utf8');
-  const about = (html.match(/<details class="card" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/) || [, ''])[1];
+  const about = (html.match(/<details class="[^"]*" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/) || [, ''])[1];
   const lib = ['match.js', 'shops.js', 'health.js', 'diag.js', 'backup.js', 'search.js', 'history.js', 'barcodes.js'].map((n) => fs.readFileSync(path.join(root, 'lib', n), 'utf8')).join('\n');
   const script = (html.match(/<script>([\s\S]*)<\/script>/) || [, ''])[1] + lib;
   // adressen die de app zelf ophaalt (fetch, script src), niet de links waar je zelf op tikt
