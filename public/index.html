@@ -99,6 +99,10 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .rcrow .sub{display:block;color:var(--mut);font-size:14px}.rcrow input{min-height:40px;font-size:16px;text-align:right;padding:4px 8px;width:100%;box-sizing:border-box}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.recitem{border-bottom:1px solid var(--line)}.recitem .recrow{border-bottom:0}
+.ropts{display:flex;flex-direction:column;gap:6px;margin:0 0 10px 38px}
+.ropt{display:flex;justify-content:space-between;gap:10px;text-align:left;min-height:44px;padding:8px 12px;border-radius:12px;font-weight:600;font-size:15px}
+.ropt .rn{min-width:0}.ropt .rp{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-weight:700;white-space:nowrap;flex:none}.ropt .rp small{font-size:12px;font-weight:500;color:var(--mut)}.ropt[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.ropt[aria-pressed="true"] .rp small{color:inherit;opacity:.8}
 .recrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;color:inherit;font:inherit;min-height:0}
 .recrow .rc{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
@@ -2287,15 +2291,20 @@ $("spendClear").addEventListener("click",()=>{if(!spendArm){spendArm=true;$("spe
 const HAS_RECIPE=typeof Recipe!=="undefined"&&typeof Search!=="undefined";
 let recItems=[],recNoData=false;
 const recName=m=>m.name+(m.size&&!Match.norm(m.name).includes(Match.norm(m.size))?" "+m.size:"");
+// Per ingrediënt een paar producten om uit te kiezen (welke melk, welke boter); de app kiest niets vooraf.
+// Niets gekozen: het ingrediënt komt als tekst op je lijstje ("melk"), dan kies je in de winkel.
 function drawRec(){
   const sh=listShop;
   $("recOut").innerHTML=recItems.map((x,i)=>{
-    const m=x.m,low=m&&m.offers&&m.offers.length?m.offers[0]:null;
-    const what=x.pantry&&!m?"heb je meestal in huis":m?`${esc(recName(m))} · ${m.price!=null?eur(m.price):`niet bij ${esc(sh)}${low?`, wel bij ${esc(low.shop)} ${eur(low.price)}`:""}`}`:recNoData?"komt als tekst op je lijstje (supermarktprijzen nu niet bereikbaar)":"niet gevonden, komt als tekst op je lijstje";
-    return `<button type="button" class="recrow" data-ri="${i}" aria-pressed="${x.on}"><span class="rc" aria-hidden="true">${x.on?"✓":""}</span><span><b>${esc(x.line)}</b><span class="sub">${what}</span></span></button>`;
+    const o=x.sel!=null?x.opts[x.sel]:null;
+    const what=!x.on?(x.pantry?"heb je meestal in huis":"komt niet op je lijstje"):o?`gekozen: ${esc(recName(o))}`:x.opts.length?`kies er een, of niets: dan komt "${esc(x.name)}" als tekst op je lijstje`:recNoData?"komt als tekst op je lijstje (supermarktprijzen nu niet bereikbaar)":"niet gevonden, komt als tekst op je lijstje";
+    const opts=x.on&&x.opts.length?`<div class="ropts" role="group" aria-label="Kies ${esc(x.name)}">${x.opts.map((p,j)=>{
+      const up=typeof Match!=="undefined"&&p.price!=null?Match.unitPrice(p.price,Match.parseSize(p.size)||Match.parseSize(p.name)):null;
+      return `<button type="button" class="ropt" data-ri="${i}" data-oi="${j}" aria-pressed="${x.sel===j}"><span class="rn">${esc(recName(p))}</span><span class="rp">${p.price!=null?`${eur(p.price)}${up&&up.label!=="stuk"?`<small>${eur(up.v)} per ${up.label==="l"?"liter":"kilo"}</small>`:""}`:`<small>niet bij ${esc(sh)}${p.low?`,<br>wel bij ${esc(p.low.shop)} ${eur(p.low.price)}`:""}</small>`}</span></button>`}).join("")}</div>`:"";
+    return `<div class="recitem"><button type="button" class="recrow" data-ri="${i}" aria-pressed="${x.on}"><span class="rc" aria-hidden="true">${x.on?"✓":""}</span><span><b>${esc(x.line)}</b><span class="sub">${what}</span></span></button>${opts}</div>`;
   }).join("");
-  const n=recItems.filter(x=>x.on).length;
-  $("recAdd").hidden=!recItems.length;$("recAdd").disabled=!n;$("recAdd").textContent=`Zet ${n} op lijstje ${sh}`;
+  const n=recItems.filter(x=>x.on).length,txt=recItems.filter(x=>x.on&&x.sel==null).length;
+  $("recAdd").hidden=!recItems.length;$("recAdd").disabled=!n;$("recAdd").textContent=`Zet ${n} op lijstje ${sh}${txt?` (${txt} als tekst)`:""}`;
 }
 $("recBtn").hidden=!HAS_RECIPE;
 $("recBtn").addEventListener("click",()=>{const open=$("recPanel").hidden;$("recPanel").hidden=!open;$("recBtn").setAttribute("aria-expanded",String(open));$("recShop").textContent=listShop});
@@ -2308,18 +2317,24 @@ $("recGo").addEventListener("click",async()=>{
   recNoData=!idx;const out=[];
   for(let i=0;i<items.length;i++){
     const it=items[i];let m=null;
-    if(idx&&!it.pantry){try{m=Recipe.pick(Search.searchLocal(idx,Recipe.searchQuery(it.name),{max:300}),it.name,listShop,it)}catch(e){}}
-    out.push({...it,m,on:!it.pantry});
+    let opts=[];
+    if(idx){try{opts=Recipe.options(Search.searchLocal(idx,Recipe.searchQuery(it.name),{max:300}),it.name,listShop,it)}catch(e){}}
+    out.push({...it,opts,sel:null,on:!it.pantry});
     if(i%4===3)await new Promise(r=>setTimeout(r,0)); // scherm blijft bruikbaar bij lange recepten
   }
   recItems=out;drawRec();
 });
-$("recOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,i=(t.dataset||{}).ri;const x=i!=null?recItems[+i]:null;if(!x)return;x.on=!x.on;drawRec()});
+$("recOut").addEventListener("click",e=>{
+  const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,d=t.dataset||{},x=d.ri!=null?recItems[+d.ri]:null;if(!x)return;
+  if(d.oi!=null){const j=+d.oi;x.sel=x.sel===j?null:j;x.on=true}else x.on=!x.on;
+  drawRec();
+});
 $("recAdd").addEventListener("click",()=>{
   const sh=listShop;let n=0;
   for(const x of recItems){
     if(!x.on)continue;n++;
-    if(x.m){const pm={};for(const o of x.m.offers||[])if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;addSimple(sh,{name:recName(x.m),price:x.m.price,q:x.m.q,pm})}
+    const m=x.sel!=null?x.opts[x.sel]:null;
+    if(m){const pm={};for(const o of m.offers||[])if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;addSimple(sh,{name:recName(m),price:m.price,q:m.q,pm})}
     else addSimple(sh,{name:x.name.charAt(0).toUpperCase()+x.name.slice(1)});
   }
   recItems=[];$("recText").value="";$("recOut").innerHTML="";$("recAdd").hidden=true;$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false");

@@ -64,3 +64,20 @@ test('verpakking: genoeg voor het recept, laagste prijs per kilo; geen 1-centart
   const b = R.pick(S.searchLocal(idx, 'bananen', { max: 300 }), 'bananen', 'Albert Heijn', { qty: 2, unit: '' });
   assert.equal(b.name, 'AH Bananen');
 });
+
+test('opties per ingrediënt: alleen echte kandidaten, eerst bij jouw winkel, per soort één verpakking, hooguit 6', () => {
+  const chains = [
+    { key: 'lidl', items: [{ n: 'Halfvolle melk', p: 0.99, s: '1 l' }, { n: 'Halfvolle melk', p: 1.79, s: '2 l' }, { n: 'Volle melk', p: 1.09, s: '1 l' }, { n: 'Magere melk', p: 0.95, s: '1 l' },
+      { n: 'Hagelslag melk', p: 1.59, s: '400 g' }, { n: 'Roomboter ongezouten', p: 2.19, s: '250 g' }, { n: 'Roomboter taartjes', p: 2.19, s: '500 g' }] },
+    { key: 'ah', items: [{ n: 'Campina Halfvolle melk', p: 1.49, s: '1 l' }, { n: 'AH Roomboter gezouten', p: 2.49, s: '250 g' }] },
+  ].map((c) => ({ key: c.key, items: c.items.map((p) => M.prepareItem(p)) }));
+  const idx = S.buildIndex(chains, (k) => ({ lidl: 'Lidl', ah: 'Albert Heijn' })[k]);
+  const opts = (name, shop, need) => R.options(S.searchLocal(idx, R.searchQuery(name), { max: 300 }), name, shop, need);
+  const melk = opts('melk', 'Lidl', { qty: 1, unit: 'l' });
+  assert.deepEqual(melk.map((o) => [o.name, o.size, o.price]), [['Magere melk', '1 l', 0.95], ['Halfvolle melk', '1 l', 0.99], ['Volle melk', '1 l', 1.09], ['Campina Halfvolle melk', '1 l', null]]);
+  assert.equal(melk[3].low.shop, 'Albert Heijn', 'niet bij Lidl: waar dan wel, en voor hoeveel');
+  assert.ok(!melk.some((o) => /Hagelslag/.test(o.name)), 'geen hagelslag melk');
+  const boter = opts('roomboter', 'Lidl', null);
+  assert.deepEqual(boter.map((o) => o.name), ['Roomboter ongezouten', 'AH Roomboter gezouten'], 'geen roombotertaartjes');
+  assert.deepEqual(opts('saffraan', 'Lidl', null), []);
+});
