@@ -1,38 +1,32 @@
-// Aanbiedingen voor jouw boodschappen: vaste boodschappen en lijstje tegen de folders van deze week.
+// Besparen op de productpagina: tip "beste koop per liter" en goedkoper huismerk.
 const setup = require('./harness');
-const day = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
-const W = { shops: {
-  ah: { ok: true, validFrom: day(-1), validUntil: day(3), offers: [{ product: 'Calvé pindakaas', price: 2.49, normalPrice: 3.49, deal: '1+1 gratis' }, { product: 'Hagelslag puur', price: 1.99 }] },
-  jumbo: { ok: true, name: 'Jumbo', validFrom: day(-1), validUntil: day(3), offers: [{ product: 'Calvé pindakaas', price: 2.39, deal: '25% korting' }] },
-} };
-const routes = (u, r) => { if (u.includes('folder_scraper')) return r(JSON.parse(JSON.stringify(W))); };
-const base = () => ({
-  hist: JSON.stringify([{ code: '1', name: 'Oud' }]),
-  favs: JSON.stringify([{ code: '8711200428953', name: 'Calvé Pindakaas 350 g', price: 3.49, p0: 3.49, shop: 'Albert Heijn' }]),
-  lists: JSON.stringify({ Jumbo: [{ id: 'a', ean: '', name: 'Hagelslag puur', price: 2.1, qty: 1, done: false, pm: {} }, { id: 'b', ean: '', name: 'Halfvolle melk', price: 1.1, qty: 1, done: false, pm: {} }] }),
-  listShop: '"Jumbo"',
+const cjb = [
+  { n: 'plus', d: [{ n: 'Coca-Cola Original taste', l: 'p1', p: 0.89, s: 'Per 330 ml' }, { n: 'PLUS Cola', l: 'p2', p: 0.35, s: '330 ml' }] },
+  { n: 'jumbo', d: [{ n: 'Coca-Cola Original Taste 330 ml', l: 'j1', p: 0.95, s: '330 ml' }, { n: 'Jumbo Cola Regular', l: 'j2', p: 1.09, s: '1,5 l' }] },
+  { n: 'lidl', d: [{ n: 'Coca Cola regular 2 l', l: 'l1', p: 1.79, s: '2 l' }, { n: 'Cola', l: 'l2', p: 0.39, s: '0.33 L' }] },
+  { n: 'ah', d: [{ n: 'AH Cola Zero', l: 'wi1/ah-cola-zero', p: 0.45, s: '330 ml' }] },
+];
+const t = setup({
+  routes: (u, r) => {
+    if (u.includes('/api/v2/product/5449000000996')) return r({ status: 1, product: { product_name: 'Original Taste', brands: 'Coca-Cola', quantity: '33 cl' } });
+    if (u.includes('prices.openfoodfacts')) return r({ items: [] });
+    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+  },
 });
+const { ok, strip, scan, click, mk, submit, wait } = t;
 (async () => {
-  const X = { AbortSignal: { timeout: () => undefined } };
-  const t = setup({ routes, ls: base(), extra: X });
-  await t.wait(2500);
-  const d = t.strip(t.mk('deals').innerHTML);
-  t.ok(t.mk('dealWrap').hidden === false, 'scanscherm: "Deze week in de aanbieding"');
-  t.ok(/Calvé Pindakaas 350 g/.test(d) && /Jumbo/.test(d) && /25% korting/.test(d) && d.indexOf('Jumbo') < d.indexOf('Albert Heijn'), 'vaste boodschap: goedkoopste aanbieding eerst: ' + d);
-  t.ok(/Hagelslag puur/.test(d) && /1,99/.test(d), 'ook wat op je lijstje staat');
-  t.ok(!/Halfvolle melk/.test(d), 'alleen wat echt in de folder staat');
-  t.ok(/t\/m/.test(d), 'tot wanneer');
-  const li = t.strip(t.mk('listItems').innerHTML);
-  t.ok(/In de folder bij Albert Heijn/.test(li), 'op het lijstje: "In de folder bij …" bij het item: ' + li.slice(0, 200));
-  t.click('deals', { dk: 'c:8711200428953' }); await t.wait(200);
-  t.ok(/8711200428953/.test(t.strip(t.mk('prod').innerHTML)), 'tik: product open');
-
-  const u = setup({ routes, ls: { ...base(), myShops: JSON.stringify(['Jumbo']) }, extra: X });
-  await u.wait(2500);
-  const e = u.strip(u.mk('deals').innerHTML);
-  u.ok(/Calvé/.test(e) && !/Albert Heijn/.test(e) && !/Hagelslag/.test(e), 'met Mijn winkels: alleen aanbiedingen bij jouw winkels: ' + e);
-
-  const v = setup({ routes: () => null, ls: base(), extra: X });
-  await v.wait(2500);
-  v.ok(v.mk('dealWrap').hidden === true, 'geen folders bereikbaar: geen blok');
-})().catch((e) => { console.error(e); process.exitCode = 1; });
+  await scan('5449000000996'); await wait(300);
+  const o = strip(mk('others').innerHTML), h = strip(mk('house').innerHTML);
+  console.log('TIP:', o.slice(0, 160)); console.log('HUISMERK:', h);
+  ok(/Tip: 2 l bij Lidl is per liter 67% goedkoper: € 1,79 \(€ 0,90\/l\)/.test(o), 'tip: 2 l bij Lidl per liter 67% goedkoper');
+  ok(/data-oq="Coca Cola regular 2 l"/.test(mk('others').innerHTML), 'tip heeft een knop Bekijk');
+  ok(/<details class="oth" data-sec="house"><summary>Goedkoper huismerk \(3\) · tot 73% goedkoper<\/summary>/.test(mk('house').innerHTML), 'ingeklapt: goedkoper huismerk (3), tot 73%');
+  ok(/Jumbo Cola Regular .*Jumbo · 1,5 l \(andere grootte\) .*€ 1,09 \(€ 0,73\/l\) · 73% goedkoper per liter/.test(h), 'Jumbo: 1,5 l, per liter vergeleken');
+  ok(/Cola .*Lidl · 33 cl .*€ 0,39/.test(h) && /PLUS Cola .*Plus · 33 cl .*€ 0,35/.test(h), 'Lidl (zonder merknaam) en PLUS');
+  ok(!/Zero/.test(h), 'geen Cola Zero: andere smaak');
+  click('house', { oq: 'Jumbo Cola Regular 1,5 l' }); await wait(400);
+  ok(/Jumbo/.test(strip(mk('prices').innerHTML)) && /€ 1,09/.test(strip(mk('prices').innerHTML)), 'Bekijk: het huismerk opzoeken');
+  ok(mk('house').innerHTML === '', 'bij een huismerk zelf geen huismerkblok');
+  mk('nameInput').value = 'coca cola 330 ml'; submit('nameForm'); await wait(500);
+  ok(mk('house').innerHTML === '', 'zonder merk (zoeken op naam): geen huismerkblok');
+})();
