@@ -1581,7 +1581,8 @@ function maybeA2HS(){
 }
 $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsDone",true)});
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
-const NEWS={id:"2026-12-04",items:[
+const NEWS={id:"2026-12-04b",items:[
+  ["Eén lijstje:","alles staat op één lijstje; daarna kies je waar je het haalt, of verdeel het over goedkopere winkels."],
   ["Duitsland:","kies bij Meer je land, dan zie je Duitse winkels en Pfand."],
   ["Openingstijden:","bij winkels in de buurt zie je of ze nu open zijn."],
   ["Buurlanden:","bij een product zie je of het in een buurland goedkoper is."],
@@ -1599,7 +1600,7 @@ $("newsOk").addEventListener("click",()=>{$("newsCard").hidden=true;store.set("n
 const INTRO=[
   {t:"Scan een product",x:"Richt de camera op de streepjescode, of typ de naam. Je ziet meteen waar het het goedkoopst is."},
   {t:"Vergelijk de winkels",x:"Alle supermarkten op een rij, van goedkoop naar duur. Kies bij Meer jouw winkels, dan gaat \u201cgoedkoopst\u201d over de winkels waar je komt."},
-  {t:"Zet het op je lijstje",x:"Met één tik op het lijstje van de goedkoopste winkel. Thuis de kast langs? Gebruik \u201cAchter elkaar scannen\u201d."}];
+  {t:"Zet het op je lijstje",x:"Met één tik op je lijstje; daarna kies je waar je het haalt. Thuis de kast langs? Gebruik \u201cAchter elkaar scannen\u201d."}];
 let introI=0;
 function showIntro(i){
   introI=i;const st=INTRO[i];

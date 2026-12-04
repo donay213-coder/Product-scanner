@@ -6,16 +6,16 @@ const setup = require('./harness');
   await a.wait(30);
   const card = a.mk('newsCard'), txt = a.strip(a.mk('newsList').innerHTML);
   a.ok(card.hidden === false, 'bestaande gebruiker: kaartje "Nieuw in de app" zichtbaar');
-  a.ok(/Duitsland/.test(txt) && /Openingstijden/.test(txt) && /Buurlanden/.test(txt) && /English/.test(txt) && /Bestellen/.test(txt), 'noemt wat nieuw is: ' + txt.slice(0, 80) + '…');
+  a.ok(/Eén lijstje/.test(txt) && /Duitsland/.test(txt) && /Openingstijden/.test(txt) && /Buurlanden/.test(txt) && /English/.test(txt) && /Bestellen/.test(txt), 'noemt wat nieuw is: ' + txt.slice(0, 80) + '…');
   a.click('newsOk');
-  a.ok(card.hidden === true && /^"\d{4}-\d\d-\d\d"$/.test(a.ls.newsSeen || ''), 'Begrepen: weg, en bewaard welke versie gezien is');
+  a.ok(card.hidden === true && /^"\d{4}-\d\d-\d\d\w*"$/.test(a.ls.newsSeen || ''), 'Begrepen: weg, en bewaard welke versie gezien is');
   const seen = a.ls.newsSeen;
   // daarna niet meer
   const b = setup({ ls: { introDone: 'true', newsSeen: seen } });
   await b.wait(30);
   b.ok(b.mk('newsCard').hidden === true, 'al gezien: geen kaartje');
-  // oudere versie gezien: nieuwe update → weer tonen
-  const c = setup({ ls: { introDone: 'true', newsSeen: '"2000-01-01"' } });
+  // oudere versie gezien (ook eerder vandaag): nieuwe update → weer tonen
+  const c = setup({ ls: { introDone: 'true', newsSeen: '"2026-12-04"' } });
   await c.wait(30);
   c.ok(c.mk('newsCard').hidden === false, 'oudere versie gezien: kaartje van deze update wel');
   // ook wie de uitleg nooit afmaakte maar al lijstjes heeft, is een bestaande gebruiker

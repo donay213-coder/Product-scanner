@@ -73,3 +73,10 @@ test('woordenlijst Engels: geldig, geen dubbele, alle ⟨x⟩ hebben een plek', 
   }
   assert.ok(I.compile(W).exact.size > 100);
 });
+
+test('meerdere zinnen: een patroon van één zin slokt de volgende zin niet op (per zin vertaald)', () => {
+  const E = I.compile([['Past in je weekbudget: nog ⟨x⟩, na dit lijstje ⟨x⟩.', 'Fits your weekly budget: ⟨1⟩ left, ⟨2⟩ after this list.'],
+    ['⟨n⟩ ⟨x⟩ geen prijs en ⟨x⟩ niet mee.', '⟨1⟩ product⟨s1⟩ without a price, not counted.']]);
+  assert.strictEqual(I.text('Past in je weekbudget: nog € 5,00, na dit lijstje € 3,00. 1 product heeft geen prijs en telt niet mee.', E),
+    'Fits your weekly budget: € 5,00 left, € 3,00 after this list. 1 product without a price, not counted.');
+});
