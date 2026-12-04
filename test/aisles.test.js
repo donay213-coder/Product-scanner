@@ -62,3 +62,16 @@ test('groeperen volgt de looproute; lege afdelingen vallen weg', () => {
 test('eigen keuze onthouden per productnaam', () => {
   assert.equal(A.fixKey('  AH Bananen  '), A.fixKey('ah bananen'));
 });
+
+test('echte namen uit zoekresultaten: snoep en fruit gescheiden, drank en babyvoeding apart', () => {
+  const cases = {
+    snoep: ['Red Band Zoete appels 180 g', "M&M's Pinda 125 g", 'Lonka Soft nougat pinda puur 220 g', 'Lambertz Pindarotsjes melk 250 g', 'Bolletje Pinda pepsels 115 g', 'Ongezouten pinda‘s 200 g', "G'woon Pindas gezouten 250 g", 'Cheetos Chipito kaas 125 g'],
+    groente: ['Jonagold appels los.', 'Kanzi Appels zak 1 kg', 'Elstar appels 1500 Gram', 'SPRANK Appels zak 1 kg', 'Kanzi Appels 4 Stuks'],
+    dranken: ['Flevosap Appel 1 l', "G'woon Tintelfruit appel-perzik 1,5 liter", 'DubbelFrisss Appel & perzik 1,5 l', 'Wicky Appel 1,5 liter', 'Appelsientje Sinaasappelsap 1 l'],
+    drogist: ['Olvarit 8+ Maanden Appel Banaan Peer 200 g', 'Bonbébé Appel 4+ maanden 125 g'],
+    zuivel: ['Almhof Roomyoghurt Spaanse sinaasappel 500 g', 'Optimel Magere kwark appel kaneel 500 g'],
+    ontbijt: ['Calvé Pindakaas pot 650 g', "G'woon Pindakaas 350 g"],
+  };
+  for (const [k, names] of Object.entries(cases))
+    for (const n of names) assert.equal(A.byName(n), k, `${n} → ${A.byName(n)}, verwacht ${k}`);
+});
