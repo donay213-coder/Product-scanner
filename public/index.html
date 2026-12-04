@@ -95,6 +95,10 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
 .asub.dep{color:var(--mut)}.depl{white-space:nowrap}
+.recbar{margin:-4px 0 8px}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.recrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;color:inherit;font:inherit;min-height:0}
+.recrow .rc{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
+.recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 .lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
 .amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
@@ -398,6 +402,15 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <input id="liPrice" inputmode="decimal" placeholder="€ prijs" aria-label="Prijs in euro">
     <button class="pri sq" type="submit" aria-label="Toevoegen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
+  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Ingrediënten van een recept plakken</button></div>
+  <div class="card" id="recPanel" hidden>
+    <p style="margin:0 0 4px;font-weight:800;font-size:18px">Recept naar lijstje</p>
+    <p class="mut" style="margin:0 0 8px">Plak de ingrediënten, één per regel. Per ingrediënt zoeken we het product bij <span id="recShop"></span>; jij kiest wat erop komt.</p>
+    <textarea id="recText" rows="6" aria-label="Ingrediënten" placeholder="400 g spaghetti&#10;1 rode ui&#10;2 tenen knoflook"></textarea>
+    <div class="row" style="margin-top:8px"><button type="button" class="pri" id="recGo">Zoek producten</button><button type="button" id="recClose">Sluiten</button></div>
+    <div id="recOut" aria-live="polite"></div>
+    <button type="button" class="pri" id="recAdd" hidden style="margin-top:10px;width:100%"></button>
+  </div>
   <div class="rbar" id="refreshBar" hidden>
     <span class="mut" id="refreshInfo" aria-live="polite"></span>
     <button id="refreshBtn" type="button">↻ Prijzen verversen</button>
@@ -2084,6 +2097,49 @@ function drawSpend(){
   $("spendBox").hidden=!t.month.n;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
 }
 $("spendClear").addEventListener("click",()=>{if(!spendArm){spendArm=true;$("spendClear").textContent="Zeker? Tik nog een keer";return}spendArm=false;$("spendClear").textContent="Teller op nul zetten";spendLog=[];store.set("spent",spendLog);drawSpend()});
+/* ---------- Recept naar lijstje ---------- */
+// Alleen de supermarktdata op de telefoon wordt doorzocht (geen recepten-sites: plakken is genoeg en er gaat niets naar buiten).
+const HAS_RECIPE=typeof Recipe!=="undefined"&&typeof Search!=="undefined";
+let recItems=[],recNoData=false;
+const recName=m=>m.name+(m.size&&!Match.norm(m.name).includes(Match.norm(m.size))?" "+m.size:"");
+function drawRec(){
+  const sh=listShop;
+  $("recOut").innerHTML=recItems.map((x,i)=>{
+    const m=x.m,low=m&&m.offers&&m.offers.length?m.offers[0]:null;
+    const what=x.pantry&&!m?"heb je meestal in huis":m?`${esc(recName(m))} · ${m.price!=null?eur(m.price):`niet bij ${esc(sh)}${low?`, wel bij ${esc(low.shop)} ${eur(low.price)}`:""}`}`:recNoData?"komt als tekst op je lijstje (supermarktprijzen nu niet bereikbaar)":"niet gevonden, komt als tekst op je lijstje";
+    return `<button type="button" class="recrow" data-ri="${i}" aria-pressed="${x.on}"><span class="rc" aria-hidden="true">${x.on?"✓":""}</span><span><b>${esc(x.line)}</b><span class="sub">${what}</span></span></button>`;
+  }).join("");
+  const n=recItems.filter(x=>x.on).length;
+  $("recAdd").hidden=!recItems.length;$("recAdd").disabled=!n;$("recAdd").textContent=`Zet ${n} op lijstje ${sh}`;
+}
+$("recBtn").hidden=!HAS_RECIPE;
+$("recBtn").addEventListener("click",()=>{const open=$("recPanel").hidden;$("recPanel").hidden=!open;$("recBtn").setAttribute("aria-expanded",String(open));$("recShop").textContent=listShop});
+$("recClose").addEventListener("click",()=>{$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false")});
+$("recGo").addEventListener("click",async()=>{
+  const items=Recipe.parse($("recText").value);recItems=[];
+  if(!items.length){$("recAdd").hidden=true;$("recOut").innerHTML=`<p class="mut">Geen ingrediënten gevonden. Zet elk ingrediënt op een eigen regel, bijvoorbeeld “400 g spaghetti”.</p>`;return}
+  $("recOut").innerHTML=`<p class="mut">Zoeken…</p>`;
+  let idx=null;try{idx=await searchIndex()}catch(e){}
+  recNoData=!idx;const out=[];
+  for(let i=0;i<items.length;i++){
+    const it=items[i];let m=null;
+    if(idx&&!it.pantry){try{m=Recipe.pick(Search.searchLocal(idx,Recipe.searchQuery(it.name),{max:300}),it.name,listShop,it)}catch(e){}}
+    out.push({...it,m,on:!it.pantry});
+    if(i%4===3)await new Promise(r=>setTimeout(r,0)); // scherm blijft bruikbaar bij lange recepten
+  }
+  recItems=out;drawRec();
+});
+$("recOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,i=(t.dataset||{}).ri;const x=i!=null?recItems[+i]:null;if(!x)return;x.on=!x.on;drawRec()});
+$("recAdd").addEventListener("click",()=>{
+  const sh=listShop;let n=0;
+  for(const x of recItems){
+    if(!x.on)continue;n++;
+    if(x.m){const pm={};for(const o of x.m.offers||[])if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;addSimple(sh,{name:recName(x.m),price:x.m.price,q:x.m.q,pm})}
+    else addSimple(sh,{name:x.name.charAt(0).toUpperCase()+x.name.slice(1)});
+  }
+  recItems=[];$("recText").value="";$("recOut").innerHTML="";$("recAdd").hidden=true;$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false");
+  toast(`${n} ${n===1?"product":"producten"} op je lijstje van ${sh}`);
+});
 /* ---------- Lijstje op afdeling ---------- */
 const HAS_AISLES=typeof Aisles!=="undefined";
 let listGroup=store.get("listGroup",false),aisleFix=store.get("aisleFix",{});

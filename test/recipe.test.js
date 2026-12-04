@@ -1,0 +1,66 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const R = require('../lib/recipe.js');
+const S = require('../lib/search.js');
+const M = require('../lib/match.js');
+const short = (x) => x && { qty: x.qty, unit: x.unit, name: x.name, pantry: x.pantry };
+
+test('regels uit een recept: hoeveelheid, eenheid en ingrediënt', () => {
+  assert.deepEqual(short(R.parseLine('400 g spaghetti')), { qty: 400, unit: 'g', name: 'spaghetti', pantry: false });
+  assert.deepEqual(short(R.parseLine('- 1 rode ui, gesnipperd')), { qty: 1, unit: '', name: 'rode ui', pantry: false });
+  assert.deepEqual(short(R.parseLine('2-3 tenen knoflook (geperst)')), { qty: 3, unit: 'teen', name: 'knoflook', pantry: false });
+  assert.deepEqual(short(R.parseLine('• 1 blik tomatenblokjes (400 g)')), { qty: 1, unit: 'blik', name: 'tomatenblokjes', pantry: false });
+  assert.deepEqual(short(R.parseLine('200ml kookroom')), { qty: 200, unit: 'ml', name: 'kookroom', pantry: false });
+  assert.deepEqual(short(R.parseLine('1,5 kg kruimige aardappelen')), { qty: 1.5, unit: 'kg', name: 'kruimige aardappelen', pantry: false });
+  assert.deepEqual(short(R.parseLine('½ citroen')), { qty: 0.5, unit: '', name: 'citroen', pantry: false });
+  assert.deepEqual(short(R.parseLine('een snufje zout')), { qty: 1, unit: 'snufje', name: 'zout', pantry: true });
+  assert.deepEqual(short(R.parseLine('2 el olijfolie')), { qty: 2, unit: 'el', name: 'olijfolie', pantry: true });
+  assert.deepEqual(short(R.parseLine('Zout en peper naar smaak')), { qty: null, unit: '', name: 'zout en peper', pantry: true });
+  assert.deepEqual(short(R.parseLine('geraspte kaas')), { qty: null, unit: '', name: 'geraspte kaas', pantry: false });
+});
+
+test('kopjes, lege regels en bereidingszinnen worden overgeslagen', () => {
+  assert.equal(R.parseLine(''), null);
+  assert.equal(R.parseLine('Voor de saus:'), null);
+  assert.equal(R.parseLine('Ingrediënten'), null);
+  assert.equal(R.parseLine('Breng een grote pan water met zout aan de kook en kook de pasta beetgaar volgens de verpakking.'), null);
+  const all = R.parse('Ingrediënten (4 personen)\n400 g spaghetti\n\nVoor de saus:\n1 ui\n2 el olijfolie\n1 ui');
+  assert.deepEqual(all.map((x) => x.name), ['spaghetti', 'ui', 'olijfolie'], 'dubbele regels één keer');
+});
+
+test('product kiezen: het woord zelf, bij jouw winkel, het meest basale en dan het goedkoopste', () => {
+  const chains = [
+    { key: 'lidl', items: [{ n: 'Spaghetti', p: 0.89, s: '500 g' }, { n: 'Spaghettisaus classico', p: 1.19, s: '500 g' }, { n: 'Volkoren spaghetti biologisch', p: 1.49, s: '500 g' }, { n: 'Uien', p: 0.99, s: '1 kg' }, { n: 'Rode uien', p: 1.29, s: '500 g' }, { n: 'Hagelslag melk', p: 1.59, s: '400 g' }, { n: 'Halfvolle melk', p: 0.99, s: '1 l' }, { n: 'Paprika rood', p: 0.79, s: '1 stuk' }] },
+    { key: 'ah', items: [{ n: 'AH Spaghetti', p: 1.09, s: '500 g' }, { n: 'AH Kookroom light', p: 1.39, s: '250 ml' }, { n: 'AH Kookroom', p: 1.29, s: '250 ml' }, { n: 'Grolsch Radler citroen', p: 0.76, s: '330 ml' }, { n: 'AH Citroenen', p: 1.49, s: '3 stuks' }, { n: 'AH Spaghetti met eieren', p: 1.39, s: '500 g' }, { n: 'AH Scharreleieren', p: 2.99, s: '10 stuks' }, { n: 'AH Basilicum', p: 0.99, s: '15 g' }, { n: 'Oma\'s tomatensoep met verse basilicum', p: 2.99, s: '500 ml' }] },
+  ].map((c) => ({ key: c.key, items: c.items.map((p) => M.prepareItem(p)) }));
+  const idx = S.buildIndex(chains, (k) => ({ lidl: 'Lidl', ah: 'Albert Heijn' })[k]);
+  const find = (name, shop) => R.pick(S.searchLocal(idx, R.searchQuery(name), { max: 300 }), name, shop);
+  assert.equal(find('spaghetti', 'Lidl').name, 'Spaghetti');
+  assert.equal(find('spaghetti', 'Lidl').price, 0.89);
+  assert.equal(find('spaghetti', 'Albert Heijn').name, 'AH Spaghetti');
+  assert.equal(find('ui', 'Lidl').name, 'Uien', 'meervoud telt mee');
+  assert.equal(find('rode ui', 'Lidl').name, 'Rode uien');
+  assert.equal(find('kookroom', 'Albert Heijn').name, 'AH Kookroom', 'kortste naam (basis) vóór light');
+  const other = find('kookroom', 'Lidl');
+  assert.equal(other.name, 'AH Kookroom', 'niet bij jouw winkel: toch voorstellen');
+  assert.equal(other.price, null, 'maar zonder prijs van jouw winkel');
+  assert.equal(find('saffraan', 'Lidl'), null);
+  assert.equal(find('melk', 'Lidl').name, 'Halfvolle melk', 'niet de hagelslag melk');
+  assert.equal(find('citroen', 'Albert Heijn').name, 'AH Citroenen', 'niet de Radler citroen');
+  assert.equal(find('eieren', 'Albert Heijn').name, 'AH Scharreleieren', 'niet de spaghetti met eieren');
+  assert.equal(find('rode paprika', 'Lidl').name, 'Paprika rood', 'rode = rood');
+  assert.equal(find('verse basilicum', 'Albert Heijn').name, 'AH Basilicum', 'verse hoeft niet in de naam');
+});
+
+test('verpakking: genoeg voor het recept, laagste prijs per kilo; geen 1-centartikelen of drank bij groente', () => {
+  const chains = [{ key: 'ah', items: [{ n: 'AH Kipfilet', p: 1.99, s: '100 g' }, { n: 'AH Kipfilet', p: 4.49, s: '300 g' }, { n: 'AH Kipfilet', p: 6.99, s: '600 g' },
+    { n: 'Mini Banaan', p: 0.01, s: '1 stuk' }, { n: 'Protein drink banaan', p: 1.99, s: '330 ml' }, { n: 'AH Bananen', p: 1.79, s: '5 stuks' }] }]
+    .map((c) => ({ key: c.key, items: c.items.map((p) => M.prepareItem(p)) }));
+  const idx = S.buildIndex(chains, () => 'Albert Heijn');
+  const it = R.parseLine('500 g kipfilet');
+  const p = R.pick(S.searchLocal(idx, R.searchQuery(it.name), { max: 300 }), it.name, 'Albert Heijn', it);
+  assert.equal(p.size, '600 g', 'genoeg voor 500 g');
+  const b = R.pick(S.searchLocal(idx, 'bananen', { max: 300 }), 'bananen', 'Albert Heijn', { qty: 2, unit: '' });
+  assert.equal(b.name, 'AH Bananen');
+});
