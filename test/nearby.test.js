@@ -49,7 +49,9 @@ test('openingstijden en winkels zonder keten', () => {
   const c = N.collect(osm);
   assert.deepEqual(c.lidl[0], [52.091, 5.121, 'Mo-Sa 08:00-21:00; Su 10:00-18:00'], 'openingstijden als derde waarde');
   assert.deepEqual(c.lidl[1], [52.0911, 5.1211], 'te lange openingstijden weggelaten');
-  assert.match(N.overpassQuery([50, 3, 51, 4]), /nwr\["shop"~"\^\(supermarket\|convenience\)\$"\]\["name"\]\(50,3,51,4\)/, 'ook supermarkten zonder keten met een naam');
+  const q = N.overpassQuery([50, 3, 51, 4]);
+  assert.ok(q.includes('nwr["shop"="supermarket"](50,3,51,4)') && q.includes('nwr["shop"="convenience"](50,3,51,4)'), 'alle supermarkten en buurtwinkels, met exacte waarden');
+  assert.ok(!/\]\["name"\]\(/.test(q), 'geen trage filter "heeft een naam"');
   const cells = Object.values(N.toCells(N.collect(OSM)));
   const s = N.storesFor(cells, ['Toko Lim', 'Buurtsuper', 'Onbekend']);
   assert.deepEqual(s, { 'Toko Lim': [[52.092, 5.122]], Buurtsuper: [[52.2, 5.3, 'Mo-Sa 08:00-20:00']] }, 'eigen winkel op naam gevonden');
