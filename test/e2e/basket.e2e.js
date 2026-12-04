@@ -40,40 +40,39 @@ const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-add="(
   const items=JSON.parse(ls.lists).Jumbo||[];
   ok(items.length===2,'2 producten op lijstje Jumbo ('+items.length+')');
   ok(items.every(x=>x.pm&&Object.keys(x.pm).length>=2),'elk product heeft prijzen per winkel opgeslagen: '+items.map(x=>x.name+' '+JSON.stringify(x.pm)).join(' | '));
-  ok(els.basketCard.hidden===false,'mandje zichtbaar');
-  const t=strip(els.basket.innerHTML);console.log('MANDJE:',t);
-  ok(/Goedkoopst bij Jumbo\s*: € 4,14/.test(t),'Jumbo goedkoopste complete winkel, € 4,14');
-  ok(/Albert Heijn alle 2 producten € 4,34/.test(t),'AH € 4,34');
-  ok(/Dirk.*1 van 2.*mist: Calvé Pindakaas.*€ 0,99/.test(t),'Dirk onvolledig (1 van 2), mist pindakaas, € 0,99');
-  ok(t.indexOf('Jumbo alle')<t.indexOf('Albert Heijn alle')&&t.indexOf('Albert Heijn alle')<t.indexOf('Dirk 1 van'),'volgorde: Jumbo, AH, Dirk');
+  ok(els.basketCard.hidden===true&&els.pickSum.hidden===true,'keuzescherm dicht: alles staat al bij Jumbo');
+  click('listPickHead',{});
+  ok(els.basketCard.hidden===false,'tik op de kop: keuzescherm open');
+  const t=strip(els.basket.innerHTML);console.log('KEUZE:',t);
+  ok(/Advies € 4,14 Alles bij Jumbo/.test(t)&&/Zo staat je lijstje nu/.test(t),'advies: alles bij Jumbo € 4,14, en zo staat het al');
+  ok(/Jumbo € 4,14 laagste/.test(t),'Jumbo goedkoopste complete winkel, € 4,14');
+  ok(/Albert Heijn € 4,34 \+€ 0,20/.test(t),'AH € 4,34, € 0,20 duurder');
+  ok(/Niet alles in de winkel .*Dirk 1 van 2, geen Calvé Pindakaas € 0,99/.test(t),'Dirk onvolledig (1 van 2), mist pindakaas, € 0,99');
+  ok(t.indexOf('Jumbo € 4,14 laagste')<t.indexOf('Albert Heijn € 4,34')&&t.indexOf('Albert Heijn € 4,34')<t.indexOf('Dirk 1 van 2'),'volgorde: Jumbo, AH, Dirk');
   // Eén winkel of meer: 2 winkels scheelt € 0,06 (onder de drempel van € 3), maar staat er wel bij
-  ok(/Advies Alles bij Jumbo € 4,14/.test(t)&&/2 winkels \(Jumbo en Dirk\): € 4,08, € 0,06 goedkoper/.test(t),'mix € 4,08 over 2 winkels, besparing € 0,06');
+  ok(/2 winkels \(Jumbo en Dirk\): € 4,08, € 0,06 goedkoper/.test(t),'mix € 4,08 over 2 winkels, besparing € 0,06');
   ok(/Wat koop je dan waar/.test(t)&&/Dirk: halfvolle melk 1 l/i.test(t)&&/Jumbo: Calvé Pindakaas/.test(t),'uitsplitsing wat je waar koopt');
   // handmatig item zonder prijs telt niet mee
   mk('liName').value='bruine bonen';mk('liPrice').value='';handlers.listAdd.submit({preventDefault(){}});
   ok(/1 product zonder prijs is niet meegeteld/.test(strip(els.basket.innerHTML)),'item zonder prijs gemeld als niet meegeteld');
+  ok((JSON.parse(ls.lists).Jumbo||[]).some(x=>x.name==='bruine bonen'),'nieuw product komt bij de gekozen winkel (Jumbo)');
   // aantal ophogen via de UI: melk x2 -> Jumbo 3,09+2,10=5,19; mix 3,09+1,98=5,07; besparing 0,12
   const mid=(JSON.parse(ls.lists).Jumbo.find(x=>/melk/i.test(x.name))).id;
   click('listItems',{act:'inc',id:mid});
   let t2=strip(els.basket.innerHTML);
-  ok(/Goedkoopst bij Jumbo\s*: € 5,19/.test(t2)&&/€ 5,07, € 0,12 goedkoper/.test(t2),'aantal 2 melk telt mee in totaal, mix en besparing');
-  // afvinken via de UI haalt melk uit de berekening: alleen pindakaas, Jumbo 3,09 en geen mix-blok
+  ok(/Advies € 5,19/.test(t2)&&/€ 5,07, € 0,12 goedkoper/.test(t2),'aantal 2 melk telt mee in totaal, mix en besparing');
+  // afvinken via de UI haalt melk uit de berekening: alleen pindakaas, Jumbo 3,09 en geen 2 winkels meer
   click('listItems',{act:'done',id:mid});
   let t3=strip(els.basket.innerHTML);
-  ok(/Goedkoopst bij Jumbo\s*: € 3,09/.test(t3)&&!/Elk product bij de goedkoopste/.test(t3),'afgevinkt product telt niet mee, geen mix bij 1 product');
+  ok(/Goedkoopst € 3,09/.test(t3)&&!/2 winkels/.test(t3),'afgevinkt product telt niet mee, geen verdeling bij 1 product: '+t3.slice(0,120));
   click('listItems',{act:'done',id:mid});
-  // lijstje bij AH met pindakaas: "alle lijstjes" ontdubbelt hetzelfde product
+  // pindakaas ook bij AH (plusknop in die rij): het lijstje telt hetzelfde product één keer
+  handlers.tabScan.click();
   mk('eanInput').value='8712100000000';handlers.eanForm.submit({preventDefault(){}});await wait();
   click('prices',{add:addIdx('Albert Heijn')});
-  const all=JSON.parse(ls.lists);ok(all['Albert Heijn']&&all['Albert Heijn'].length===1,'pindakaas ook op lijstje Albert Heijn');
+  const all=JSON.parse(ls.lists);ok(all['Albert Heijn']&&all['Albert Heijn'].length===1,'pindakaas ook bij Albert Heijn');
   handlers.tabList.click();
-  mk('basketAll').checked=false;handlers.basketAll.change();
-  ok(ls.basketAll==='false','keuze uit bewaard');
-  const mine=strip(els.basket.innerHTML);
-  ok(els.listShop.value==='Albert Heijn'||true,'(info) huidige lijst: '+els.listShop.value);
-  ok(/Goedkoopst bij Jumbo\s*: € 3,09/.test(mine)&&!/Dirk/.test(mine)&&/Jumbo 1 product /.test(mine),'alleen dit lijstje (1 product): Jumbo 3,09, Dirk komt niet voor, got: '+mine.slice(0,90));
-  mk('basketAll').checked=true;handlers.basketAll.change();
+  if(els.basketCard.hidden)click('listPickHead',{});
   const ta=strip(els.basket.innerHTML);
-  ok(ls.basketAll==='true','keuze "alle lijstjes" bewaard');
-  ok(/Goedkoopst bij Jumbo\s*: € 5,19/.test(ta),'alle lijstjes: pindakaas niet dubbel geteld (Jumbo 3,09 + 2 melk = 5,19), got: '+ta.slice(0,80));
+  ok(/Jumbo € 5,19 laagste/.test(ta),'pindakaas niet dubbel geteld (Jumbo 3,09 + 2 melk = 5,19), got: '+ta.slice(0,160));
 })();

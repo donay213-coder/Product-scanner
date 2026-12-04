@@ -20,14 +20,14 @@ const extra = { CATALOG_BASE: 'https://cat.test/catalogus/' };
   // 1. advies en lijstje: open tot, dicht
   const ls = { lists: JSON.stringify(start), listShop: '"Lidl"', nearby: JSON.stringify(NEAR) };
   const t = setup({ ls, extra, routes, clock: { t: T } });
-  t.click('tabList'); await t.wait(20);
+  t.click('tabList'); t.click('listPickHead'); await t.wait(20);
   const b = t.strip(t.mk('basket').innerHTML).replace(/ /g, ' ');
   t.ok(/Lidl \(\d+ m, open tot 21:00\)/.test(b) || /open tot 21:00/.test(b), 'advies: Lidl open tot 21:00: ' + b.slice(0, 240));
   t.ok(/Dirk \(\d+ m, dicht, opent morgen om 08:00\)/.test(b) || /dicht, opent morgen om 08:00/.test(b), 'advies: Dirk nu dicht: ' + b.slice(0, 320));
   const near = t.strip(t.mk('shopNear').textContent);
   t.ok(t.mk('shopNear').hidden === false && /Dichtstbijzijnde Lidl: \d+ m · open tot 21:00/.test(near), 'bij het lijstje: ' + near);
   // 2. winkelzoeker: winkels bij mij in de buurt
-  t.mk('shopPanel').hidden = true; t.click('shopChips', { act: 'shops' });
+  t.ok(t.mk('shopPanel').hidden === false && t.mk('basketCard').hidden === false, 'winkel zoeken staat in het keuzescherm');
   t.mk('shopName').value = 'toko'; t.fire('shopName', 'input');
   const h = t.mk('shopHits').innerHTML;
   t.ok(/data-local="Toko Lim"/.test(h) && /Toko Lim.*150 m/.test(t.strip(h)) && !/data-new=/.test(h), 'buurtwinkel gevonden met afstand, geen losse toevoegknop: ' + t.strip(h));
@@ -39,7 +39,7 @@ const extra = { CATALOG_BASE: 'https://cat.test/catalogus/' };
   // 3. nog geen locatie: knop "Ook winkels bij mij in de buurt"
   const u = setup({ ls: { lists: JSON.stringify(start), listShop: '"Lidl"' }, extra, routes, clock: { t: T },
     navigator: { geolocation: { getCurrentPosition: (ok) => ok({ coords: { latitude: 52.0907, longitude: 5.1214 } }) } } });
-  u.mk('shopPanel').hidden = true; u.click('shopChips', { act: 'shops' });
+  u.click('tabList'); u.click('listPickHead');
   u.ok(!u.mk('shopNear').textContent, 'zonder locatie: geen afstand bij het lijstje');
   u.mk('shopName').value = 'toko'; u.fire('shopName', 'input');
   u.ok(/data-near="1"/.test(u.mk('shopHits').innerHTML), 'knop: ook winkels bij mij in de buurt');

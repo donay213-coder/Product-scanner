@@ -311,6 +311,30 @@ h3.lsec{display:flex;justify-content:space-between;margin:14px 0 2px;font-size:1
 #listItems>h3.lsec:first-child{margin-top:4px}
 h3.lsec span:last-child{text-transform:none;letter-spacing:0;color:var(--ink)}
 .li .lt.from{font-weight:600;font-size:14px;color:var(--mut)}
+.pick .pktitle{margin:0;font-size:20px;font-weight:800}
+.pick .pknote{margin:2px 0 12px}
+.pick .sglab{margin:16px 0 6px!important}
+.pkbest{display:block;width:100%;text-align:left;padding:14px 16px;border:0;border-radius:16px;background:var(--tag);color:#111;font-weight:400}
+.pkbest *,.pkrow *{pointer-events:none}
+.pkb1{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;font-weight:600}
+.pkbig{font-size:24px;font-weight:850;letter-spacing:-.5px}
+.pkb2{display:block;font-size:19px;font-weight:800;line-height:1.2}
+.pkb3{display:block;margin-top:3px;font-size:14px}
+.pkgroup{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.pkrow{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;font-weight:400}
+.pkrow:last-child{border-bottom:0}
+.pkr1{display:flex;align-items:center;gap:10px}
+.pkn{flex:1;font-weight:650}
+.pkp{display:flex;flex-direction:column;align-items:flex-end;text-align:right}
+.pkp small{font-size:13px;color:var(--mut)}
+.pkp small.up{color:var(--red)}
+.pkp small.best{color:var(--ok);font-weight:600}
+.pkrow .pbar{margin-left:2px}
+.pkn small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+div.pkbest{cursor:default}
+.pick .planalt{margin:8px 2px 0;font-size:14px;color:var(--mut)}
+#shopPanel{display:grid;gap:8px}
+.pksum{margin-top:12px}
 .sglab{margin:22px 4px 8px!important;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .vhead+.sglab{margin-top:4px!important}
 .sglab+.sgroup{margin-top:0!important}
@@ -479,18 +503,23 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <details class="srcinfo"><summary>Hoe tellen we?</summary><p class="mut">Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.</p><button class="linkbtn" type="button" id="spendClear">Teller op nul zetten</button></details>
   </div>
   <button type="button" class="pickhead" id="listPickHead" hidden aria-expanded="false" aria-controls="basketCard"></button>
-  <div class="schips" id="shopChips" hidden></div>
-  <p class="mut" id="shopNear" hidden style="margin:6px 2px 0"></p>
-  <div class="card" id="shopPanel" hidden>
-    <form class="ean" id="shopAdd">
-      <input id="shopName" placeholder="Zoek een winkel of typ een nieuwe" aria-label="Winkel zoeken of toevoegen" maxlength="40" autocomplete="off">
-      <button type="submit">Zoek</button>
-    </form>
-    <div class="schips wrap" id="shopHits" aria-live="polite"></div>
-    <label class="mut" for="listShop">Alle winkels</label>
-    <select id="listShop" aria-label="Winkel"></select>
-    <button id="shopDel" hidden>Winkel verwijderen</button>
+  <div class="card pick" id="basketCard" hidden>
+    <p class="pktitle">Waar haal je het?</p>
+    <input type="checkbox" id="basketAll" checked hidden>
+    <div id="basket"></div>
+  <div id="shopPanel">
+      <p class="sglab">Andere winkel zoeken</p>
+      <form class="ean" id="shopAdd">
+        <input id="shopName" placeholder="Zoek een winkel of typ een nieuwe" aria-label="Winkel zoeken of toevoegen" maxlength="40" autocomplete="off">
+        <button type="submit">Zoek</button>
+      </form>
+      <div class="schips wrap" id="shopHits" aria-live="polite"></div>
+      <label class="mut" for="listShop">Alle winkels</label>
+      <select id="listShop" aria-label="Winkel"></select>
+      <button id="shopDel" hidden>Winkel verwijderen</button>
+    </div>
   </div>
+  <p class="mut" id="shopNear" hidden style="margin:6px 2px 0"></p>
   <form class="addrow" id="listAdd">
     <input id="liName" placeholder="Product toevoegen" aria-label="Product" required>
     <input id="liPrice" inputmode="decimal" placeholder="€ prijs" aria-label="Prijs in euro">
@@ -519,13 +548,9 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
   </div>
   <div class="card" id="shopFound" hidden></div>
   <div class="card"><div class="lhead" id="listHead" hidden><button type="button" class="ghost tog" id="listGroupBtn" aria-pressed="false">Op afdeling</button></div><div id="listItems"></div><div class="tot" id="listTotal"></div><p class="mut" id="listNote"></p></div>
+  <div class="answer pksum" id="pickSum" hidden></div>
 
   <div class="card live" id="liveCard" hidden style="margin-top:12px" aria-live="polite"></div>
-  <div class="card" id="basketCard" hidden style="margin-top:12px">
-    <p style="margin:0 0 4px;font-weight:800;font-size:18px">Waar is je lijstje het goedkoopst?</p>
-    <label class="mut" style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="basketAll" style="width:22px;min-height:22px"> Alle lijstjes samen vergelijken</label>
-    <div id="basket"></div>
-  </div>
   <div class="card" id="orderCard" hidden style="margin-top:12px">
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Bestellen</p>
     <p class="mut" style="margin:0 0 8px">Zet al je lijstjes in één keer klaar bij de webshops van de winkels.</p>
@@ -2315,7 +2340,8 @@ const lineSum=a=>a.reduce((t,x)=>x.price!=null&&!x.done?t+x.price*x.qty:t,0);
 // Eén lijstje (lib/onelist.js): de opslag blijft per winkel, vak "" = nog zonder winkel. Alle vakken samen zijn het lijstje.
 const HAS_ONE=typeof OneList!=="undefined",LOOSE=HAS_ONE?OneList.LOOSE:"";
 const oneState=()=>HAS_ONE?OneList.state(lists):{mode:"one",shops:[listShop],loose:0,n:(lists[listShop]||[]).length};
-const listTarget=()=>HAS_ONE?OneList.target(lists):listShop;
+// Leeg lijstje met een gekozen winkel: daar komt het eerste product. Anders volgt het de stand van het lijstje.
+const listTarget=()=>!HAS_ONE||(!OneList.state(lists).n&&listShop)?listShop:OneList.target(lists);
 const priceIn=(x,shop)=>shop===LOOSE&&HAS_ONE?OneList.fromPrice(x):x.price;
 const allTodo=()=>Object.entries(lists).flatMap(([s,a])=>(a||[]).filter(x=>!x.done).map(x=>[x,s]));
 const oneSum=()=>Math.round(allTodo().reduce((t,[x,s])=>{const pr=priceIn(x,s);return pr!=null?t+pr*x.qty:t},0)*100)/100;
@@ -2361,7 +2387,7 @@ function nearTxt(near,shop){
   return r?{km:kmText(r.km),hrs:typeof Hours!=="undefined"&&r.hours?Hours.label(Hours.status(r.hours,new Date())):""}:{km:"",hrs:""};
 }
 function drawShopNear(){
-  const t=nearTxt(nearInfo(),listShop),el=$("shopNear");
+  const t=oneState().mode==="one"?nearTxt(nearInfo(),listShop):{km:""},el=$("shopNear");
   el.textContent=t.km?`Dichtstbijzijnde ${listShop}: ${t.km}${t.hrs?" · "+t.hrs:""}`:"";el.hidden=!t.km;
 }
 // Een buurtwinkel uit OpenStreetMap als eigen winkel: zijn plek (en tijden) bij de afstanden zetten.
@@ -2370,80 +2396,86 @@ function addNearStore(name){
   const pts=n.local.filter(x=>ShopFind.norm(x.name)===ShopFind.norm(name)).map(x=>x.hours?[...x.pt,x.hours]:x.pt);
   if(pts.length){n.stores=n.stores||{};n.stores[name]=pts;store.set("nearby",n)}
 }
-function planHTML(plan){
-  if(!plan.options.length)return "";
-  const rec=plan.options.find(o=>o.n===plan.advice),one=plan.options[0],thr=plan.threshold,n=plan.priced,near=nearInfo();
-  const kmOf=(s,hrs)=>{const t=nearTxt(near,s);return t.km?` (${[t.km,hrs&&t.hrs].filter(Boolean).join(", ")})`:""};
-  const shopsKm=(o,hrs)=>andList(o.shops.map(s=>s+kmOf(s,hrs)));
-  // Naast elkaar (binnen 400 m): dat zeggen we erbij, want het maakt een extra winkel weinig moeite.
-  const nextTo=o=>near?Nearby.route(near.stores,near.me,o.shops).filter(r=>r.next).map(r=>`${esc(r.shop)} ligt vlak bij ${esc(r.next.to)} (${r.next.m} m)`).join(", "):"";
-  const by=(o,s)=>o.picks.filter(x=>x.shop===s).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
-  const picksH=o=>o.shops.map(s=>`<div class="pick"><strong>${esc(s)}:</strong> ${by(o,s)}</div>`).join("");
-  const kk=x=>x.ean||x.name.toLowerCase();
-  const already=o=>o.picks.every(p=>(lists[p.shop]||[]).some(x=>!x.done&&kk(x)===p.key));
-  const btn=(o,label)=>o.n<2?"":already(o)?`<p class="mut" style="margin:4px 0 0">Je lijstjes staan al zo verdeeld.</p>`:`<button class="abtn" data-act="split" data-n="${o.n}">${label}</button>`;
-  const cover=o=>o.have<n?` (${o.have} van ${n} producten)`:"";
-  let h=`<div class="answer pairans"><div class="alab">Advies</div>`;
-  if(rec.n===1){const t=nearTxt(near,rec.shops[0]);h+=`<div class="arow"><div class="where">Alles bij ${esc(rec.shops[0])}${t.km?`<span class="place">${esc(t.hrs?`${t.km} van je · ${t.hrs}`:`${t.km} van je`)}</span>`:""}</div><div class="big">${eur(rec.total)}</div></div>${rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:""}`}
-  else{
-    h+=`<div class="arow"><div class="where">${rec.n} winkels</div><div class="big">${eur(rec.total)}</div></div>`;
-    h+=`<div class="asub"><strong>${esc(shopsKm(rec,true))}</strong>${nextTo(rec)?` · ${nextTo(rec)}`:""} · ${plan.reason==="complete"?(plan.mine==="used"?`Geen van jouw winkels heeft alles; zo heb je ${rec.have} van ${n} producten`:`Geen winkel heeft alles; zo heb je ${rec.have} van ${n} producten`):`${eur(one.total-rec.total)} goedkoper dan alles bij ${esc(one.shops[0])} (${eur(one.total)})`}</div>`;
-    h+=picksH(rec)+btn(rec,"Zet zo op de lijstjes");
-  }
-  h+=`</div>`;
-  const alts=plan.options.filter(o=>o!==rec);
-  // Minder winkels dan het advies: wat het dan kost.
-  for(const o of alts.filter(o=>o.n<rec.n))h+=`<div class="planalt">${o.n===1?`Alles bij ${esc(o.shops[0])}`:`${o.n} winkels (${esc(andList(o.shops))})`}: ${eur(o.total)}${cover(o)}${o.have===rec.have?`, ${eur(o.total-rec.total)} duurder`:""}</div>`;
-  // Meer winkels dan het advies: wat je dan toch zou besparen, en waarom het advies dat niet doet.
-  for(const o of alts.filter(o=>o.n>rec.n)){
-    const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n,need=Math.round((o.need-rec.need)*100)/100,nt=nextTo(o);
-    const why=near&&Math.abs(need-thr*extra)>0.005?(nt?` (${nt})`:` (een winkel ligt verder dan ${Nearby.FAR_KM} km)`):extra>1?` (${eur(thr)} per extra winkel)`:"";
-    h+=`<div class="planalt"><div>${o.n} winkels (${esc(shopsKm(o))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, niet de moeite waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
-  }
-  if(alts.length===0&&rec.n===1)h+=`<p class="mut" style="margin:6px 0 0">Meer winkels is niet goedkoper.</p>`;
+function planExtras(plan){
+  const thr=plan.threshold,near=nearInfo();let h="";
   h+=`<p class="mut planmin">Extra winkel de moeite waard vanaf <select data-act="splitmin" aria-label="Drempel voor een extra winkel">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===thr?" selected":""}>${eur(v)}</option>`).join("")}</select>${plan.mine==="used"?" · Alleen jouw winkels (Mijn winkels).":plan.mine==="none"?" · Geen prijzen van jouw winkels: alle winkels vergeleken.":""}</p>`;
   if(HAS_NEAR)h+=near?`<p class="mut" style="margin:4px 0 0">Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ${esc(new Date(near.at).toLocaleDateString(LOC))}). Naast een andere winkel kost een extra winkel ${eur(thr/3)}, verder dan ${Nearby.FAR_KM} km ${eur(thr*2)}. <button class="lnk" data-act="nearby">Vernieuwen</button> <button class="lnk" data-act="nearbyOff">Uitzetten</button></p>`
     :`<p class="mut" style="margin:4px 0 0"><button class="lnk" data-act="nearby">Afstand meetellen</button>: winkels naast elkaar maken een extra winkel minder moeite, een winkel ver weg meer. Vraagt eenmalig je locatie.</p>`;
   return h;
 }
 function renderBasket(){
-  if(typeof Match==="undefined"){$("basketCard").hidden=true;return}
-  const bi=basketItems($("basketAll").checked),r=Match.compareBasket(bi);
-  const undoLine=splitUndo?`<p class="mut" style="margin:8px 0 0">Je lijstjes zijn verdeeld. <button class="lnk" data-act="unsplit">Terugzetten</button></p>`:"";
-  if(!r.priced){$("basketCard").hidden=!splitUndo;$("basket").innerHTML=undoLine;return}
-  $("basketCard").hidden=false;
-  const first=r.rows.find(x=>x.complete),n=r.priced;
-  let h=first?`<p style="margin:6px 0">Goedkoopst bij <strong>${esc(first.shop)}</strong>: ${eur(first.total)}</p>`:`<p style="margin:6px 0">Geen enkele winkel heeft alle ${n} producten. De meeste (${r.rows[0].have} van ${n}) heeft <strong>${esc(r.rows[0].shop)}</strong>.</p>`;
-  const kk=y=>y.ean||y.name.toLowerCase();
-  const canMove=shop=>($("basketAll").checked||shop!==listShop)&&!bi.every(b=>!b.pm||b.pm[shop]==null||(lists[shop]||[]).some(y=>!y.done&&kk(y)===b.key));
-  const rowH=x=>`<div class="br br3${first&&x===first?" best":""}"><div><strong>${esc(x.shop)}</strong><div class="sub">${x.complete?(n===1?"1 product":`alle ${n} producten`):`${x.have} van ${n} producten${x.missing.length?`, mist: ${esc(x.missing.slice(0,3).join(", "))}${x.missing.length>3?"…":""}`:""}`}</div></div>${canMove(x.shop)?`<button class="addall" data-act="moveall" data-shop="${esc(x.shop)}" aria-label="Alles op het lijstje van ${esc(x.shop)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="pointer-events:none"><path d="M12 5v14M5 12h14"/></svg></button>`:`<span class="addall-gap"></span>`}<div class="p">${eur(x.total)}${first&&x.complete&&x!==first?`<div class="diff">+ ${eur(x.total-first.total)}</div>`:""}</div></div>`;
-  h+=r.rows.slice(0,4).map(rowH).join("")+(r.rows.length>4?`<details class="morerows"><summary>Nog ${r.rows.slice(4,10).length} ${r.rows.slice(4,10).length===1?"winkel":"winkels"}</summary>${r.rows.slice(4,10).map(rowH).join("")}</details>`:"");
-  const plan=typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,planOpts()):null,pairH=plan?planHTML(plan):"";
-  const last=plan&&plan.options.length?plan.options[plan.options.length-1]:null;
-  // Met een advies erboven staat de vergelijking per winkel ingeklapt (rustiger); zonder advies open.
-  if(pairH)h=`<details class="morerows pershop"><summary>Prijs per winkel (${r.rows.length})</summary>${h}</details>`;
-  h+=undoLine;
-  if(r.mix.shops.length>1&&!(last&&(r.mix.shops.length<=last.n||r.mix.total>=last.total-0.005)))h+=`<div class="sav">Elk product bij de goedkoopste winkel: <strong>${eur(r.mix.total)}</strong> ${r.saving>=0.01?`(${r.mix.shops.length} winkels), dat scheelt ${eur(r.saving)} met de beste enkele winkel.`:`(${r.mix.shops.length} winkels).`}</div><details><summary>Wat koop je waar</summary>${r.mix.picks.map(x=>`<div class="br"><div>${x.qty>1?x.qty+"x ":""}${esc(x.name)}</div><div class="p">${esc(x.shop)} · ${eur(x.price)}</div></div>`).join("")}</details>`;
+  const st=oneState(),card=$("basketCard"),sum=$("pickSum");
+  if(typeof Match==="undefined"||!st.n){card.hidden=true;sum.hidden=true;return}
+  card.hidden=!pickOpen;$("shopPanel").hidden=false;
+  $("listPickHead").setAttribute("aria-expanded",String(pickOpen));
+  const bi=basketItems(true),r=Match.compareBasket(bi),n=r.priced;
+  const plan=n&&typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,planOpts()):null;
+  const rec=plan&&plan.options.length?plan.options.find(o=>o.n===plan.advice)||plan.options[0]:null;
+  const full=r.rows.filter(x=>x.complete).sort((a,b)=>a.total-b.total),part=r.rows.filter(x=>!x.complete),one=full[0]||null;
+  const undo=splitUndo?`<p class="mut" style="margin:10px 0 0"><button class="lnk" data-act="unsplit">Vorige keuze terugzetten</button></p>`:"";
+  // Geel blok onder het lijstje: zolang (een deel) nog geen winkel heeft.
+  sum.hidden=pickOpen||!(st.mode==="none"||st.loose)||!(one||rec);
+  if(!sum.hidden){
+    const where=one?`Alles bij ${esc(one.shop)}`:rec.n===1?`Bij ${esc(rec.shops[0])}`:`Verdeeld: ${esc(andList(rec.shops))}`;
+    const sub=one&&rec&&rec.n>1&&rec.total<one.total?`<div class="asub">Of verdeeld over ${esc(andList(rec.shops))}: ${eur(rec.total)}</div>`:!one&&rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:"";
+    sum.innerHTML=`<div class="alab">Waar haal je het?</div><div class="arow"><div class="where">${where}</div><div class="big">${eur(one?one.total:rec.total)}</div></div>${sub}<button class="abtn" data-act="pickopen">Kies je winkel</button>`}
+  if(!pickOpen)return;
+  if(!n){$("basket").innerHTML=`<p class="mut" style="margin:0">Nog geen prijzen om te vergelijken. Kies hieronder een winkel, of scan producten.</p>${undo}`;return}
+  const near=nearInfo(),kk=x=>x.ean||x.name.toLowerCase();
+  const kmOf=(s,hrs)=>{const t=nearTxt(near,s);return t.km?` (${[t.km,hrs&&t.hrs].filter(Boolean).join(", ")})`:""};
+  const nextTo=o=>near?Nearby.route(near.stores,near.me,o.shops).filter(x=>x.next).map(x=>`${esc(x.shop)} ligt vlak bij ${esc(x.next.to)} (${x.next.m} m)`).join(", "):"";
+  const by=(o,sh)=>o.picks.filter(x=>x.shop===sh).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
+  const picksH=(o,cls)=>o.shops.map(sh=>`<span class="${cls}"><b>${esc(sh)}${esc(kmOf(sh,true))}:</b> ${by(o,sh)}</span>`).join("");
+  const already=o=>o.picks.every(p=>(lists[p.shop]||[]).some(x=>!x.done&&kk(x)===p.key));
+  const cover=o=>o.have<n?` (${o.have} van ${n} producten)`:"";
+  let h=`<p class="mut pknote">Totaal voor je ${n} ${n===1?"product":"producten"}. Tik op een winkel om hem te kiezen.</p>`;
+  if(rec){
+    const first=plan.options[0],thr=plan.threshold;
+    const lab=plan.options.some(o=>o!==rec&&o.have>=rec.have&&o.total<rec.total-0.005)?"Advies":"Goedkoopst";
+    const done=already(rec),act=rec.n===1?`data-act="moveall" data-shop="${esc(rec.shops[0])}"`:`data-act="split" data-n="${rec.n}"`;
+    let b=`<span class="pkb1"><span>${lab}</span><span class="pkbig">${eur(rec.total)}</span></span><span class="pkb2">${rec.n===1?`Alles bij ${esc(rec.shops[0])}`:`Verdeeld: ${esc(andList(rec.shops))}`}</span>`;
+    if(rec.n===1){const t=nearTxt(near,rec.shops[0]);if(t.km)b+=`<span class="pkb3">${esc(t.hrs?`${t.km} van je · ${t.hrs}`:`${t.km} van je`)}</span>`;if(rec.have<n)b+=`<span class="pkb3">${rec.have} van ${n} producten</span>`}
+    else{
+      b+=picksH(rec,"pkb3");
+      b+=`<span class="pkb3">${plan.reason==="complete"?(plan.mine==="used"?`Geen van jouw winkels heeft alles; zo heb je ${rec.have} van ${n} producten`:`Geen winkel heeft alles; zo heb je ${rec.have} van ${n} producten`):`${eur(first.total-rec.total)} goedkoper dan alles bij ${esc(first.shops[0])} (${eur(first.total)})`}</span>`;
+      const nt=nextTo(rec);if(nt)b+=`<span class="pkb3">${nt}</span>`;
+    }
+    if(done)b+=`<span class="pkb3"><b>Zo staat je lijstje nu.</b></span>`;
+    h+=done?`<div class="pkbest">${b}</div>`:`<button type="button" class="pkbest" ${act}>${b}</button>`;
+    // Meer winkels dan het advies: wat je dan toch zou besparen, en waarom het advies dat niet doet.
+    for(const o of plan.options.filter(o=>o.n>rec.n)){
+      const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n,need=Math.round((o.need-rec.need)*100)/100,nt=nextTo(o);
+      const why=near&&Math.abs(need-thr*extra)>0.005?(nt?` (${nt})`:` (een winkel ligt verder dan ${Nearby.FAR_KM} km)`):extra>1?` (${eur(thr)} per extra winkel)`:"";
+      h+=`<div class="planalt"><div>${o.n} winkels (${esc(andList(o.shops.map(sh=>sh+kmOf(sh))))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, niet de moeite waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o,"pick")}${already(o)?"":`<button class="abtn" data-act="split" data-n="${o.n}">Toch zo verdelen</button>`}</details></div>`;
+    }
+    // Minder winkels (maar meer dan één) dan het advies: wat het dan kost. Eén winkel staat hieronder per winkel.
+    for(const o of plan.options.filter(o=>o.n>1&&o.n<rec.n))h+=`<div class="planalt"><span>${o.n} winkels (${esc(andList(o.shops))})</span>: ${eur(o.total)}${o.have<n?` <span>(${o.have} van ${n} producten)</span>`:""}${o.have===rec.have?`, <span>${eur(o.total-rec.total)} duurder</span>`:""}</div>`;
+  }
+  const maxD=full.length>1?Math.round((full[full.length-1].total-full[0].total)*100):0;
+  const row=x=>{const d=one&&x.complete?Math.round((x.total-one.total)*100):0,km=kmOf(x.shop,true);
+    return `<button type="button" class="pkrow" data-act="moveall" data-shop="${esc(x.shop)}"><span class="pkr1">${shopChip(x.shop)}<span class="pkn">${esc(x.shop)}${km?`<small>${esc(km.slice(2,-1))}</small>`:""}${x.complete?"":`<small>${x.missing.length?`${x.have} van ${n}, geen ${esc(x.missing.slice(0,2).join(", "))}`:`${x.have} van ${n}`}</small>`}</span><span class="pkp"><b>${eur(x.total)}</b>${x.complete?`<small class="${d?"up":"best"}">${d?"+"+eur(d/100):"laagste"}</small>`:""}</span></span>${x.complete&&maxD?`<span class="pbar${d?"":" best"}"><i${d?` style="width:${Math.max(4,Math.round(d*100/maxD))}%"`:""}></i></span>`:""}</button>`};
+  if(full.length)h+=`<p class="sglab">Alles bij één winkel</p><div class="pkgroup">${full.slice(0,6).map(row).join("")}</div>`;
+  if(part.length)h+=`<p class="sglab">Niet alles in de winkel</p><div class="pkgroup">${part.slice(0,5).map(row).join("")}</div>`;
   const upds=bi.filter(x=>x.pm&&Object.keys(x.pm).length&&x.upd).map(x=>x.upd);
   h+=`<p class="mut" style="margin:8px 0 0">${r.skipped?(r.skipped===1?"1 product zonder prijs is niet meegeteld. ":`${r.skipped} producten zonder prijs zijn niet meegeteld. `):""}${upds.length?`Gebaseerd op prijzen van ${Match.ageText(Math.min(...upds),Date.now())}.`:"Gebaseerd op de prijzen op het moment dat je een product op het lijstje zette."}</p>`;
-  $("basket").innerHTML=pairH+h;
+  if(plan)h+=planExtras(plan);
+  $("basket").innerHTML=h+undo;
 }
 /* ---------- Lijstjes verdelen over twee winkels (met terugzetten) ---------- */
 let splitUndo=null;
 function applySplit(n){
-  const plan=Deals.shopPlan(basketItems($("basketAll").checked),planOpts());if(!plan)return;
+  const plan=Deals.shopPlan(basketItems(true),planOpts());if(!plan)return;
   const o=plan.options.find(x=>x.n===(Number(n)||plan.advice));if(!o||o.n<2)return;
-  const moved=moveItems(new Map(o.picks.map(p=>[p.key,p])),o.shops[0]);
-  toast(`${moved} ${moved===1?"product":"producten"} verdeeld over ${andList(o.shops)}`);
+  pickOpen=false;moveItems(new Map(o.picks.map(p=>[p.key,p])),o.shops[0]);
+  toast(`Verdeeld: ${andList(o.shops)}`);
 }
 function moveAll(shop){
-  const to=new Map(basketItems($("basketAll").checked).filter(b=>b.pm&&b.pm[shop]!=null).map(b=>[b.key,{shop,price:b.pm[shop]}]));
-  const moved=moveItems(to,shop);
-  toast(`${moved} ${moved===1?"product":"producten"} op het lijstje van ${shop}`);
+  const to=new Map(basketItems(true).map(b=>[b.key,{shop,price:b.pm&&b.pm[shop]!=null?b.pm[shop]:null}]));
+  pickOpen=false;moveItems(to,shop);toast(`Je haalt het bij ${shop}`);
 }
 // to: product → {shop, price}. Verplaatst niet-afgevinkte producten, onthoudt hoe het was (Terugzetten).
 function moveItems(to,goShop){
-  const before=JSON.stringify(lists),src=$("basketAll").checked?Object.keys(lists):[listShop];
+  const before=JSON.stringify(lists),src=Object.keys(lists);
   const k=x=>x.ean||x.name.toLowerCase();let moved=0;
   for(const s of src)for(const x of [...(lists[s]||[])]){
     const p=!x.done&&to.get(k(x));if(!p||p.shop===s)continue;
@@ -2459,7 +2491,7 @@ function moveItems(to,goShop){
 function undoSplit(){
   if(!splitUndo)return;
   if(JSON.stringify(lists)!==splitUndo.after){splitUndo=null;renderLists();toast("Terugzetten kan niet meer: je lijstjes zijn intussen veranderd");return}
-  lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;saveLists();renderLists();toast("Lijstjes teruggezet");
+  lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;pickOpen=false;saveLists();renderLists();toast("Lijstjes teruggezet");
 }
 $("basket").addEventListener("change",e=>{const d=e.target.dataset||{};if(d.act==="splitmin"){store.set("splitMin",Number(e.target.value)||3);renderBasket()}});
 $("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="nearby"){loadNearby();return}if(a==="nearbyOff"){try{localStorage.removeItem("nearby")}catch(err){}renderBasket();return}if(a==="split")applySplit(d.n);else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
@@ -2652,11 +2684,10 @@ function renderLists(){
   const st=oneState(),cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
   // listShop: de winkel waar je het haalt (bij verdeeld de grootste); gebruikt door winkel zoeken, recept, kassabon en samen bijhouden
   listShop=st.mode==="one"?st.shops[0]:st.shops.includes(listShop)?listShop:(st.shops[0]||listShop||"");store.set("listShop",listShop);
-  $("listShop").innerHTML=shopOptions(cnt,Object.keys(lists).filter(Boolean));
+  $("listShop").innerHTML=(listShop?"":'<option value="" disabled>Kies een winkel</option>')+shopOptions(cnt,Object.keys(lists).filter(Boolean));
   if(listShop&&!$("listShop").innerHTML.includes(`value="${esc(listShop)}"`))$("listShop").innerHTML+=groupOpts("Overig",[listShop],cnt);
   $("listShop").value=listShop;
   $("shopDel").hidden=!customShops.includes(listShop);
-  $("shopChips").innerHTML="";$("shopChips").hidden=true;
   const CH='<svg class="schev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   const head=$("listPickHead");head.hidden=!st.n;head.setAttribute("aria-expanded",String(pickOpen));
   head.innerHTML=st.mode==="none"?`<span class="phm"><strong>Nog geen winkel gekozen</strong></span><span class="phw">Kies je winkel</span>${CH}`
@@ -2928,7 +2959,8 @@ function drawShopHits(){
   return {hits:[...hits,...lh],exact,canNew,local:lh};
 }
 function pickShop(n){
-  listShop=n;store.set("listShop",n);$("shopName").value="";$("shopHits").innerHTML="";$("shopPanel").hidden=true;shopFoundAll=false;renderLists();
+  $("shopName").value="";$("shopHits").innerHTML="";shopFoundAll=false;
+  if(allTodo().length)moveAll(n);else{pickOpen=false;listShop=n;store.set("listShop",n);renderLists()}
   if(HAS_SF&&!hasShopData(n)&&!shopFinds[n])findForShop(n);
 }
 function newShop(name,local){const n=addCustomShop(name);if(!n)return;if(local&&HAS_NEAR)addNearStore(n);fillShopSelect();toast(`${n} toegevoegd`);pickShop(n)}
@@ -2995,7 +3027,6 @@ $("shopDel").addEventListener("click",()=>{
   listShop="";store.set("listShop","");fillShopSelect();renderLists();
 });
 $("listShop").addEventListener("change",e=>pickShop(e.target.value));
-$("shopChips").addEventListener("click",e=>{const d=e.target.dataset||{};if(d.shop){listShop=d.shop;store.set("listShop",listShop);$("shopPanel").hidden=true;renderLists()}else if(d.act==="shops"){$("shopPanel").hidden=!$("shopPanel").hidden;renderLists()}});
 $("listAdd").addEventListener("submit",e=>{
   e.preventDefault();const name=$("liName").value.trim();if(!name)return;
   const raw=$("liPrice").value.replace(/[€\s]/g,"").replace(",","."),v=raw?parseFloat(raw):null;
@@ -3025,6 +3056,7 @@ $("listItems").addEventListener("click",e=>{
   saveLists();renderLists();
 });
 $("listPickHead").addEventListener("click",()=>{pickOpen=!pickOpen;renderLists()});
+$("pickSum").addEventListener("click",e=>{if((e.target.dataset||{}).act==="pickopen"){pickOpen=true;renderLists()}});
 $("listClearDone").addEventListener("click",()=>{for(const k of Object.keys(lists))lists[k]=lists[k].filter(x=>!x.done);saveLists();renderLists()});
 let clearT=0;
 $("listClearAll").addEventListener("click",()=>{

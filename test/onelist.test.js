@@ -32,3 +32,11 @@ test('vanaf-prijs en de goedkoopste andere winkel', () => {
   assert.deepStrictEqual(O.elsewhere(melk, 'Lidl'), { shop: 'Dirk', price: 1.15 });
   assert.strictEqual(O.elsewhere(it('y', { Lidl: 1 }), 'Lidl'), null);
 });
+
+test('gekochte producten bepalen de stand niet (tenzij alles gekocht is)', () => {
+  const gekocht = { ...brood, id: 'g', done: true };
+  assert.strictEqual(O.state({ Jumbo: [melk], '': [gekocht] }).mode, 'one', 'gekocht zonder winkel: toch "bij Jumbo"');
+  assert.strictEqual(O.state({ Jumbo: [melk], Lidl: [gekocht] }).mode, 'one', 'gekocht bij Lidl: toch "bij Jumbo"');
+  assert.deepStrictEqual(O.state({ Lidl: [gekocht] }), { mode: 'one', shops: ['Lidl'], loose: 0, n: 1 }, 'alles gekocht: de winkel waar het lag');
+  assert.strictEqual(O.state({ Jumbo: [melk], '': [gekocht] }).n, 2, 'n telt alles');
+});

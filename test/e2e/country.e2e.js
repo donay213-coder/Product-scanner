@@ -30,8 +30,8 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) };
   const dp = d.mk('prices').innerHTML;
   d.ok(/Andere winkels \(2\)/.test(d.strip(dp)) && dp.indexOf('REWE') < dp.indexOf('Andere winkels'), 'Jumbo en Carrefour onder Andere winkels: ' + d.strip(dp).slice(0, 160));
   d.ok(/google\.de\/search\?q=[^"]*site%3Arewe\.de/.test(d.mk('chips').innerHTML), 'zoekknop naar REWE');
-  // 4. lijstjes: eerste lijstje bij een Duitse winkel, Duitsland bovenaan de keuzelijst
-  d.ok(d.mk('listShop').value === 'REWE', 'eerste lijstje: REWE (was: Albert Heijn)');
+  // 4. lijstje: geen winkel vooraf gekozen (die kies je bij je lijstje), Duitsland bovenaan de keuzelijst
+  d.ok(d.mk('listShop').value === '', 'nog geen winkel gekozen');
   const opts = d.mk('listShop').innerHTML;
   d.ok(opts.indexOf('label="Duitsland"') >= 0 && opts.indexOf('label="Duitsland"') < opts.indexOf('label="Supermarkten en drogisten"'), 'Duitsland bovenaan de winkelkeuze');
   d.ok(/alle Duitse winkels/.test(d.mk('myShopsSum').textContent), 'Mijn winkels zonder keuze: ' + d.mk('myShopsSum').textContent);

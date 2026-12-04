@@ -10,7 +10,7 @@ const t = setup({
     if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
   },
 });
-const { ok, click, mk, scan, wait, strip, fire } = t;
+const { ok, click, mk, scan, wait, strip, fire, ls } = t;
 (async () => {
   // onderbalk
   click('tabMore');
@@ -33,16 +33,16 @@ const { ok, click, mk, scan, wait, strip, fire } = t;
   mk('allergens').innerHTML = ''; // de knop zit in de allergenenregel; de klik telt via data-open-prefs
   fire('allergens', 'click', { target: { dataset: { openPrefs: '1' } } });
   ok(mk('moreView').hidden === false && mk('prefsBox').open === true, '"Mijn allergieën instellen" opent Meer met de voorkeuren');
-  // winkelknoppen op de lijstjes
+  // één lijstje: alle producten samen, per winkel een kopje; geen winkelknoppen meer
   click('tabList');
-  const c = mk('shopChips').innerHTML;
-  ok(/data-shop="Jumbo"/.test(c) && /data-shop="Dirk"/.test(c) && !/data-shop="Lidl"/.test(c), 'winkelknoppen: winkels met producten');
-  ok(/aria-pressed="true"[^>]*>Jumbo|data-shop="Jumbo"[^>]*aria-pressed="true"/.test(c), 'huidige winkel is ingedrukt');
-  click('shopChips', { shop: 'Dirk' });
-  ok(mk('listShop').value === 'Dirk' && /Kaas/.test(strip(mk('listItems').innerHTML)), 'klik op Dirk: Dirk-lijstje');
-  ok(mk('shopPanel').hidden === true, 'winkelkeuze ingeklapt');
-  click('shopChips', { act: 'shops' });
-  ok(mk('shopPanel').hidden === false, '"+ winkel" opent de volledige winkelkeuze');
+  ok(!/id="shopChips"/.test(require('fs').readFileSync(process.env.HTML || require('path').join(__dirname, '../../dist/index.html'), 'utf8')), 'geen winkelknoppen meer');
+  const li = strip(mk('listItems').innerHTML);
+  ok(/Melk/.test(li) && /Kaas/.test(li) && /Bij Dirk · 1/.test(li) && /Bij Jumbo · 1/.test(li), 'melk (Jumbo) en kaas (Dirk) samen op het lijstje: ' + li);
+  ok(/Verdeeld/.test(strip(mk('listPickHead').innerHTML)) && mk('listPickHead').hidden === false, 'kop: verdeeld');
+  ok(mk('basketCard').hidden === true, 'winkelkeuze ingeklapt');
+  click('listPickHead');
+  ok(mk('basketCard').hidden === false && mk('shopPanel').hidden === false, 'tik op de kop: keuzescherm met winkel zoeken');
   fire('listShop', 'change', { target: { value: 'Lidl' } });
-  ok(/data-shop="Lidl"/.test(mk('shopChips').innerHTML), 'net gekozen winkel zonder producten staat ook als knop');
+  const L = JSON.parse(ls.lists);
+  ok((L.Lidl || []).length === 2 && mk('basketCard').hidden === true && mk('listShop').value === 'Lidl', 'andere winkel gekozen: alles daarheen, keuzescherm dicht');
 })();

@@ -51,6 +51,8 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   mk('listShop').value='Buurtsuper Jansen';handlers.listShop.change({target:{value:'Buurtsuper Jansen'}});
   handlers.shopDel.click();
   ok(JSON.parse(ls.customShops).includes('Buurtsuper Jansen'),'winkel met lijstje wordt niet verwijderd');
+  // eerst het lijstje leeg (anders gaat het mee naar de gekozen winkel), dan de lege winkel kiezen en verwijderen
+  handlers.listClearAll.click();handlers.listClearAll.click();
   mk('listShop').value='Tabak & Zo';handlers.listShop.change({target:{value:'Tabak & Zo'}});
   handlers.shopDel.click();
   ok(!JSON.parse(ls.customShops).includes('Tabak & Zo'),'lege eigen winkel wel verwijderd');

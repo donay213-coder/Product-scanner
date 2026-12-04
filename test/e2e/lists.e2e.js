@@ -48,10 +48,10 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   ok(!/3,19/.test(strip(els.listTotal.innerHTML)),'afgevinkt telt niet meer mee');
   handlers.listClearDone.click();
   ok(!/Calvé/.test(strip(els.listItems.innerHTML)),'gekochte weggehaald');
-  // Jumbo apart
+  // andere winkel kiezen: het hele lijstje gaat mee; wat Jumbo niet heeft, zegt waar het wel is
   mk('listShop').value='Jumbo';handlers.listShop.change({target:{value:'Jumbo'}});
   t=strip(els.listItems.innerHTML);
-  ok(/Calvé Pindakaas/.test(t)&&/3,09/.test(t)&&!/goedkoper bij/.test(t),'Jumbo-lijstje apart, geen hint bij goedkoopste');
+  ok((JSON.parse(ls.lists).Jumbo||[]).length===2&&/bruine bonen/.test(t)&&/Niet bij Jumbo gevonden · bij Albert Heijn € 4,50/.test(t),'alles naar Jumbo; kaas: niet bij Jumbo, wel bij AH: '+t);
   ok(/\(\d\)/.test(els.listShop.innerHTML),'aantallen in winkelkeuze');
   console.log('opgeslagen lijsten:',Object.keys(JSON.parse(ls.lists)).join(', '),'| badge:',els.listCount.textContent);
   // leegmaken: twee tikken

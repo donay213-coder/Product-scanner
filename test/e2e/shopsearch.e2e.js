@@ -20,13 +20,15 @@ const routes = (mode) => (u, r) => {
 };
 const lists = { Jumbo: [{ id: 'a', ean: '', name: 'Kaas', price: 4.5, qty: 1, done: false }] };
 const opCalls = (t) => t.calls.filter((c) => c.startsWith(OP));
+const openPick = (t) => { if (t.mk('basketCard').hidden) t.click('listPickHead'); }; // winkel zoeken zit in "Waar haal je het?"
 (async () => {
   const ls = { lists: JSON.stringify(lists), listShop: '"Jumbo"' };
   const t = setup({ ls, routes: routes('ok') });
   await t.wait(50);
-  t.mk('shopPanel').hidden = true; // zoals in de pagina: eerst dicht
-  t.click('shopChips', { act: 'shops' }); await t.wait(10);
-  t.ok(t.mk('shopPanel').hidden === false, 'blok "+ winkel" open');
+  t.click('tabList');
+  t.ok(t.mk('basketCard').hidden === true, 'keuzescherm eerst dicht');
+  openPick(t); await t.wait(10);
+  t.ok(t.mk('basketCard').hidden === false && t.mk('shopPanel').hidden === false, 'tik op de kop: winkel zoeken open');
   // 1. tijdens typen: passende winkels
   t.mk('shopName').value = 'LID'; t.fire('shopName', 'input'); await t.wait(10);
   const hits = t.mk('shopHits').innerHTML;
@@ -37,10 +39,10 @@ const opCalls = (t) => t.calls.filter((c) => c.startsWith(OP));
   // 2. winkel met supermarktprijzen kiezen: geen zoekactie bij Open Prices
   t.mk('shopName').value = 'lid'; t.fire('shopName', 'input');
   t.click('shopHits', { pick: 'Lidl' }); await t.wait(50);
-  t.ok(ls.listShop === '"Lidl"' && t.mk('shopPanel').hidden === true, 'Lidl gekozen, blok dicht');
+  t.ok(ls.listShop === '"Lidl"' && t.mk('basketCard').hidden === true && (JSON.parse(ls.lists).Lidl || []).length === 1, 'Lidl gekozen (kaas mee), keuzescherm dicht');
   t.ok(opCalls(t).length === 0 && !t.mk('shopFound').innerHTML, 'supermarkt met prijzen: niets extra opgehaald');
   // 3. nieuwe winkel: toevoegen en meteen zoeken in open bronnen
-  t.click('shopChips', { act: 'shops' });
+  openPick(t);
   t.mk('shopName').value = 'Buurtwinkel Kok'; t.fire('shopName', 'input'); t.submit('shopAdd');
   t.ok(/Zoeken naar producten van Buurtwinkel Kok/.test(t.strip(t.mk('shopFound').innerHTML)), 'eerst: bezig met zoeken');
   await t.wait(150);
@@ -55,10 +57,10 @@ const opCalls = (t) => t.calls.filter((c) => c.startsWith(OP));
   // 4. plusje: op het lijstje
   const idx = (f.match(/data-sfadd="(\d+)"[^>]*aria-label="[^"]*Brood bruin/) || [])[1];
   t.click('shopFound', { sfadd: idx }); await t.wait(10);
-  const mine = JSON.parse(ls.lists)['Buurtwinkel Kok'] || [];
-  t.ok(mine.length === 1 && mine[0].name === 'Brood bruin' && mine[0].price === 2.49, 'Brood bruin op het lijstje met prijs');
+  const mine = (JSON.parse(ls.lists)['Buurtwinkel Kok'] || []).find((x) => x.name === 'Brood bruin');
+  t.ok(mine && mine.price === 2.49, 'Brood bruin op het lijstje met prijs');
   // 5. bekende winkel zonder supermarktprijzen, in andere hoofdletters: geen dubbele winkel, wel zoeken; niets gevonden = eerlijk
-  t.click('shopChips', { act: 'shops' });
+  openPick(t);
   t.mk('shopName').value = 'hema'; t.fire('shopName', 'input'); t.submit('shopAdd'); await t.wait(150);
   t.ok(ls.listShop === '"Hema"' && !JSON.parse(ls.customShops).some((x) => x.toLowerCase() === 'hema'), 'hema wordt Hema, geen nieuwe winkel');
   t.ok(opCalls(t).some((c) => /osm_name__like=Hema/.test(c)), 'Hema heeft geen supermarktprijzen: wel gezocht');
@@ -69,14 +71,14 @@ const opCalls = (t) => t.calls.filter((c) => c.startsWith(OP));
   t.fire('listShop', 'change', { target: { value: 'Jumbo' } }); t.fire('listShop', 'change', { target: { value: 'Hema' } }); await t.wait(100);
   t.ok(opCalls(t).length === before && !t.mk('shopFound').innerHTML, 'Hema later weer kiezen: niet opnieuw zoeken, blijft verborgen');
   // 6. bewaard: later opnieuw open zonder nieuwe verzoeken
-  const ls2 = { ...ls, listShop: '"Buurtwinkel Kok"' };
+  const ls2 = { ...ls, lists: JSON.stringify({ 'Buurtwinkel Kok': [{ id: 'z', ean: '', name: 'Brood bruin', price: 2.49, qty: 1, done: false }] }), listShop: '"Buurtwinkel Kok"' };
   const u = setup({ ls: ls2, routes: routes('ok') });
   await u.wait(50);
   u.ok(/Gevonden bij Buurtwinkel Kok/.test(u.strip(u.mk('shopFound').innerHTML)) && opCalls(u).length === 0, 'na opnieuw openen: resultaten er nog, zonder verzoeken');
   // 7. Open Prices onbereikbaar: winkel toch toegevoegd, melding, geen hangende laadtekst
   const d = setup({ ls: { lists: JSON.stringify(lists), listShop: '"Jumbo"' }, routes: routes('down') });
   await d.wait(50);
-  d.click('shopChips', { act: 'shops' });
+  d.click('tabList'); openPick(d);
   d.mk('shopName').value = 'Testwinkel'; d.fire('shopName', 'input'); d.click('shopHits', { new: 'Testwinkel' }); await d.wait(150);
   const ds = d.strip(d.mk('shopFound').innerHTML);
   d.ok(JSON.parse(d.ls.customShops).includes('Testwinkel') && /Open Prices niet bereikbaar/.test(ds) && !/Zoeken naar/.test(ds), 'zonder Open Prices: ' + ds);

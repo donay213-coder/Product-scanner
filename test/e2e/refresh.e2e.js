@@ -30,7 +30,8 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
 const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-add="(\\d+)" aria-label="Op lijstje '+shop+'"'));return m?m[1]:null};
 const count=(sub,from=0)=>calls.slice(from).filter(u=>u.includes(sub)).length;
 const lists=()=>JSON.parse(ls.lists||'{}');
-const showList=async(name)=>{mk('listShop').value=name;fire('listShop','change',{target:{value:name}});await wait(50)};
+// Eén lijstje: alles staat erop; de vergelijking per winkel staat in "Waar haal je het?" (tik op de kop).
+const showList=async()=>{fire('tabList','click');if(els.basketCard.hidden)click('listPickHead',{});await wait(50)};
 (async()=>{
   // 0. beginstand: knop verborgen zonder lijstje, automatisch verversen staat standaard aan
   fire('tabList','click');
@@ -46,12 +47,12 @@ const showList=async(name)=>{mk('listShop').value=name;fire('listShop','change',
   click('prices',{add:addIdx('Albert Heijn')});
   mk('liName').value='bruine bonen';mk('liPrice').value='2,5';fire('listAdd','submit',{preventDefault(){}});
   let L=lists();
-  ok(L.Jumbo&&L.Jumbo.length===2&&L['Albert Heijn']&&L['Albert Heijn'].length===2,'opbouw: Jumbo 2 items, Albert Heijn pindakaas + handmatig');
+  ok(L.Jumbo&&L.Jumbo.length===2&&L['Albert Heijn']&&L['Albert Heijn'].length===1&&(L['']||[]).length===1,'opbouw: Jumbo 2 items, Albert Heijn pindakaas, handmatig nog zonder winkel (lijstje is verdeeld)');
   ok(L.Jumbo.every(x=>x.upd===clock.t),'bij toevoegen wordt het ververs-tijdstip (upd) gezet');
   ok(L.Jumbo[1].q&&L.Jumbo[1].q===L.Jumbo[1].name,'item uit naamzoekopdracht onthoudt zoektekst (q): '+L.Jumbo[1].q);
   ok(JSON.stringify(L.Jumbo[0].mq)===JSON.stringify({name:'Pindakaas',brand:'Calvé',qty:'650 g'}),'bij toevoegen worden naam, merk en inhoud bewaard (mq): '+JSON.stringify(L.Jumbo[0].mq));
   ok(L.Jumbo[1].mq===undefined,'item uit naamzoekopdracht heeft geen mq (gebruikt q)');
-  const manual=()=>lists()['Albert Heijn'].find(x=>x.name==='bruine bonen');
+  const manual=()=>Object.values(lists()).flat().find(x=>x.name==='bruine bonen');
   ok(manual().upd===undefined,'handmatig item heeft geen ververs-tijdstip');
   ok(els.refreshBar.hidden===false,'ververs-balk zichtbaar zodra er verversbare items zijn');
   // 2. verse prijzen: lijst openen haalt niets op
@@ -70,12 +71,12 @@ const showList=async(name)=>{mk('listShop').value=name;fire('listShop','change',
   ok(count('world.openfoodfacts',n0)===0,'verversen vraagt Open Food Facts niet om het product (limiet 15/min): '+count('world.openfoodfacts',n0)+' opvragingen');
   ok(count('prices.openfoodfacts',n0)===1,'zelfde barcode op twee lijstjes: Open Prices één keer gevraagd ('+count('prices.openfoodfacts',n0)+')');
   ok(count('cdn.jsdelivr.net',n0)===1,'supermarktdata na 12 uur opnieuw geladen, één keer ('+count('cdn.jsdelivr.net',n0)+')');
-  await showList('Jumbo');
+  await showList();
   let t=strip(els.listItems.innerHTML);
   ok(/Calvé Pindakaas\s*€ 2,79 per stuk/.test(t),'Jumbo-pindakaas bijgewerkt naar € 2,79: '+t.slice(0,160));
   ok((t.match(/was € 3,09/g)||[]).length===1,'"was € 3,09" bij precies dat ene gewijzigde item');
   ok(/halfvolle melk 1 l\s*€ 1,05 per stuk/.test(t),'ongewijzigde melk blijft € 1,05');
-  ok(/Goedkoopst bij Jumbo\s*: € 3,84/.test(strip(els.basket.innerHTML)),'mandje rekent met verse prijzen: Jumbo € 3,84');
+  ok(/Jumbo € 3,84 laagste/.test(strip(els.basket.innerHTML)),'keuzescherm rekent met verse prijzen: Jumbo € 3,84');
   ok(/zojuist/.test(strip(els.refreshInfo.textContent+els.refreshInfo.innerHTML)),'info zegt zojuist');
   ok(/1 prijs gewijzigd/.test(els.toast.textContent),'melding: '+els.toast.textContent);
   L=lists();
@@ -87,7 +88,7 @@ const showList=async(name)=>{mk('listShop').value=name;fire('listShop','change',
   ok(ls.autoRefresh==='true','instelling "automatisch" aan wordt bewaard');
   n0=calls.length;fire('tabScan','click');fire('tabList','click');await wait(600);
   ok(calls.length>n0,'automatisch aan: openen van lijstje haalt prijzen op');
-  await showList('Jumbo');t=strip(els.listItems.innerHTML);
+  await showList();t=strip(els.listItems.innerHTML);
   ok(/Calvé Pindakaas\s*€ 2,59 per stuk/.test(t)&&/was € 2,79/.test(t),'automatisch bijgewerkt naar € 2,59, was € 2,79');
   // 5. bron valt uit: oude prijzen blijven, niets wordt gewist
   clock.t+=13*H;cdnFail=true;n0=calls.length;
@@ -96,14 +97,14 @@ const showList=async(name)=>{mk('listShop').value=name;fire('listShop','change',
   ok(L.Jumbo[0].price===2.59&&Object.keys(L.Jumbo[0].pm).length>=2&&Object.keys(L.Jumbo[1].pm).length>=3,'bron onbereikbaar: prijzen en winkelprijzen blijven staan');
   ok(/niet gelukt/.test(els.toast.textContent),'melding over mislukken: '+els.toast.textContent);
   ok(/13 uur geleden/.test(strip(els.refreshInfo.textContent+els.refreshInfo.innerHTML)),'tijdstip niet vernieuwd bij mislukken');
-  await showList('Jumbo');
-  ok(/Goedkoopst bij Jumbo\s*: € 3,64/.test(strip(els.basket.innerHTML)),'mandje blijft kloppen na mislukte verversing: Jumbo € 3,64');
+  await showList();
+  ok(/Jumbo € 3,64 laagste/.test(strip(els.basket.innerHTML)),'keuzescherm blijft kloppen na mislukte verversing: Jumbo € 3,64');
   // 6. winkel heeft product niet meer + dubbel klikken = één run
   cdnFail=false;data[1].d=data[1].d.filter(x=>!/Calv/.test(x.n));clock.t+=13*H;n0=calls.length;
   click('refreshBtn',{});click('refreshBtn',{});await wait(700);
   ok(count('prices.openfoodfacts',n0)===1,'dubbel klikken start één verversing ('+count('prices.openfoodfacts',n0)+')');
-  await showList('Jumbo');t=strip(els.listItems.innerHTML);
+  await showList();t=strip(els.listItems.innerHTML);
   ok(/Calvé Pindakaas\s*€ 2,59 per stuk/.test(t)&&/niet meer gevonden/.test(t),'product niet meer bij Jumbo: oude prijs blijft, gemarkeerd als niet meer gevonden: '+t.slice(0,200));
-  ok(/1 van 2/.test(strip(els.basket.innerHTML)),'mandje telt Jumbo nu als onvolledig (1 van 2)');
+  ok(/Jumbo 1 van 2, geen Calvé Pindakaas € [\d,]+/.test(strip(els.basket.innerHTML)),'keuzescherm telt Jumbo nu als onvolledig (1 van 2): '+strip(els.basket.innerHTML).slice(0,300));
   ok(lists()['Albert Heijn'][0].price===3.19,'Albert Heijn-pindakaas nog gewoon € 3,19');
 })();
