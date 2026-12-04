@@ -1,0 +1,35 @@
+# Winkels in de buurt: elke zondagnacht de vestigingen van de supermarkt- en drogisterijketens in Nederland en Duitsland
+# uit OpenStreetMap (één opvraging per land bij Overpass), per vak van ~25 km op de tak 'winkels'. De app haalt alleen
+# het vak rond je plek op, als je bij "één winkel of meer" op Afstand meetellen tikt. Gegevens: © OpenStreetMap-bijdragers (ODbL).
+name: Winkels in de buurt
+on:
+  schedule:
+    - cron: '23 3 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: winkels
+  cancel-in-progress: true
+jobs:
+  maken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Vestigingen ophalen en indelen
+        run: node tools/winkels/build.js out
+      - name: Op de tak 'winkels' zetten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          git init -q -b winkels
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Winkels in de buurt bijgewerkt"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" winkels

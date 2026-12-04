@@ -1,0 +1,63 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const N = require('../lib/nearby.js');
+const D = require('../lib/deals.js');
+
+const OSM = { elements: [
+  { type: 'node', lat: 52.0910, lon: 5.1210, tags: { shop: 'supermarket', brand: 'Lidl', name: 'Lidl' } },
+  { type: 'way', center: { lat: 52.0912, lon: 5.1240 }, tags: { shop: 'supermarket', brand: 'Dirk', name: 'Dirk van den Broek' } },
+  { type: 'node', lat: 52.1300, lon: 5.0500, tags: { shop: 'supermarket', brand: 'Albert Heijn', name: 'Albert Heijn' } },
+  { type: 'node', lat: 52.0915, lon: 5.1200, tags: { shop: 'convenience', brand: 'Albert Heijn', name: 'AH to go' } },
+  { type: 'node', lat: 52.0950, lon: 5.1300, tags: { shop: 'supermarket', name: 'PLUS Jansen' } },
+  { type: 'node', lat: 52.2, lon: 5.3, tags: { shop: 'supermarket', name: 'Buurtsuper' } },
+] };
+const SHOPS = ['Albert Heijn', 'Jumbo', 'Lidl', 'Dirk', 'Plus'];
+
+test('ketens herkennen op merk of naam; AH to go en onbekende winkels tellen niet', () => {
+  assert.equal(N.canonical('Albert Heijn', 'Albert Heijn XL'), 'albert heijn');
+  assert.equal(N.canonical('AH', ''), 'albert heijn');
+  assert.equal(N.canonical('Albert Heijn', 'AH to go'), null);
+  assert.equal(N.canonical('', 'Dirk van den Broek'), 'dirk');
+  assert.equal(N.canonical('ALDI SÜD', ''), 'aldi sud');
+  assert.equal(N.canonical('', 'PLUS Jansen'), 'plus');
+  assert.equal(N.canonical('', 'Buurtsuper'), null);
+  assert.equal(N.keyOfShop('Lidl Duitsland'), 'lidl');
+  assert.equal(N.keyOfShop('SPAR'), 'spar');
+  assert.match(N.overpassQuery('NL'), /ISO3166-1"="NL"/);
+});
+
+test('vakken van 0,25°: wekelijks gemaakt, de app haalt alleen de vakken rond je plek', () => {
+  const cells = N.toCells(N.collect(OSM));
+  assert.deepEqual(Object.keys(cells).sort(), ['52.00_5.00'], 'de buurtsuper is geen keten: niet bewaard');
+  assert.deepEqual(cells['52.00_5.00'].lidl, [[52.091, 5.121]]);
+  assert.deepEqual(N.cellsAround(52.09, 5.12, 6), ['52.00_5.00']);
+  assert.deepEqual(N.cellsAround(52.24, 5.12, 6), ['52.00_5.00', '52.25_5.00'], 'vlak bij de rand: ook het buurvak');
+  const s = N.storesFor(Object.values(cells), SHOPS);
+  assert.deepEqual(Object.keys(s).sort(), ['Albert Heijn', 'Dirk', 'Lidl', 'Plus']);
+  assert.equal(s['Albert Heijn'].length, 1, 'AH to go telt niet');
+});
+
+test('afstand: dichtstbijzijnde vestiging per winkel; liggen twee winkels naast elkaar?', () => {
+  const s = N.storesFor(Object.values(N.toCells(N.collect(OSM))), SHOPS), me = [52.09, 5.12];
+  assert.equal(N.nearestKm(s, 'Lidl', me), 0.13);
+  assert.equal(N.nearestKm(s, 'Jumbo', me), null);
+  assert.equal(N.apartM(s, 'Lidl', 'Dirk'), 206);
+  assert.ok(N.apartM(s, 'Lidl', 'Albert Heijn') > 4000);
+});
+
+test('moeite van extra winkels: naast een andere winkel goedkoop, ver weg duur', () => {
+  const s = N.storesFor(Object.values(N.toCells(N.collect(OSM))), SHOPS), me = [52.09, 5.12];
+  const cost = N.costFor(s, me, 3);
+  assert.equal(cost(['Lidl']), 0);
+  assert.equal(cost(['Lidl', 'Dirk']), 1, 'Dirk ligt 206 m van Lidl: € 1');
+  assert.equal(cost(['Lidl', 'Albert Heijn']), 6, 'Albert Heijn ruim 5 km weg: dubbel');
+  assert.equal(cost(['Lidl', 'Plus']), 3, 'gewone afstand: € 3');
+  assert.equal(cost(['Lidl', 'Jumbo']), 3, 'niet gevonden: gewone drempel');
+  // in het advies
+  const items = [{ name: 'A', qty: 1, pm: { Lidl: 5, Dirk: 3.5 } }, { name: 'B', qty: 1, pm: { Lidl: 2, Dirk: 3.6 } }];
+  assert.equal(D.shopPlan(items).advice, 1, 'zonder afstand: € 1,50 is minder dan € 3');
+  const p = D.shopPlan(items, { cost });
+  assert.equal(p.advice, 2, 'Dirk naast Lidl: € 1,50 is genoeg');
+  assert.equal(p.options[1].need, 1);
+});

@@ -1,6 +1,6 @@
 # Prijsverloop: elke maandagochtend per product een prijsreeks van het afgelopen jaar (elke twee weken gemeten),
 # gemaakt uit de bewaarde versies van het supermarktbestand van Checkjebon, en op de tak 'prijsverloop' gezet.
-# De app haalt daar alleen meta.json en het kleine bestand van het product op, en alleen als je het blok openklapt.
+# De app haalt daar alleen meta.json en het kleine bestand van het product op: bij een scan (voor "is dit een goede prijs?").
 name: Prijsverloop
 on:
   schedule:

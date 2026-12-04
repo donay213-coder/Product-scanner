@@ -525,6 +525,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
+          <li>bij "Afstand meetellen": de lijst met winkels van je regio (een vak van ongeveer 25 km) van GitHub, gemaakt uit OpenStreetMap. Je locatie zelf gaat nergens heen; de afstanden rekent je telefoon uit;</li>
           <li>bij "Kassabon fotograferen": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;</li>
           <li>productfoto's van Open Food Facts.</li>
         </ul>
@@ -2092,10 +2093,33 @@ function basketItems(all){
 // Advies met een drempel per extra winkel (standaard € 3, zelf te kiezen), alleen jouw winkels als je die gekozen hebt.
 // Wat meer winkels toch zouden schelen staat er altijd bij, met een knop om het toch zo te doen.
 const splitMin=()=>{const v=Number(store.get("splitMin",3));return v>0?v:3};
+// Afstand meetellen (OpenStreetMap): de vestigingen staan per vak van ~25 km op GitHub (wekelijks bijgewerkt, zie lib/nearby.js).
+// De app haalt alleen het vak rond je plek op; je locatie zelf gaat nergens heen. 30 dagen bewaard.
+const WINKELS_BASE=/\/catalogus\/$/.test(window.CATALOG_BASE||"")?window.CATALOG_BASE.replace(/\/catalogus\/$/,"/winkels/"):"";
+const HAS_NEAR=typeof Nearby!=="undefined"&&!!WINKELS_BASE;
+const nearInfo=()=>{const n=HAS_NEAR?store.get("nearby",null):null;return n&&n.stores&&Date.now()-n.at<30*864e5?n:null};
+const planOpts=()=>{const n=nearInfo(),thr=splitMin();return {mine:myShops,threshold:thr,...(n?{cost:Nearby.costFor(n.stores,n.me,thr)}:{})}};
+async function loadNearby(){
+  if(!HAS_NEAR||!navigator.geolocation){toast("Locatie is op dit apparaat niet beschikbaar");return}
+  let pos;
+  try{pos=await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{enableHighAccuracy:false,timeout:15000,maximumAge:600000}))}
+  catch(e){toast("Zonder toestemming voor je locatie kan de app de afstand niet meetellen");return}
+  const r3=x=>Math.round(x*1000)/1000,me=[r3(pos.coords.latitude),r3(pos.coords.longitude)]; // ~100 m nauwkeurig is genoeg
+  try{
+    const docs=await Promise.all(Nearby.cellsAround(me[0],me[1],6).map(async id=>{const r=await withTimeout(fetch(WINKELS_BASE+"c/"+id+".json"),15000);if(r.status===404)return {};if(!r.ok)throw new Error(r.status);return r.json()}));
+    const names=[...new Set([...BASESHOPS,...DE_NAMES,...customShops,...myShops,...Object.values(typeof Shops!=="undefined"?Shops.CHAINS:{}).map(c=>c.name)])];
+    store.set("nearby",{at:Date.now(),me,stores:Nearby.storesFor(docs,names)});
+  }catch(e){toast("Winkels in de buurt ophalen lukt nu niet. Probeer het later nog eens.");return}
+  renderBasket();toast("Afstand tot de winkels wordt meegeteld");
+}
 const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" en "+a[a.length-1];
 function planHTML(plan){
   if(!plan.options.length)return "";
-  const rec=plan.options.find(o=>o.n===plan.advice),one=plan.options[0],thr=plan.threshold,n=plan.priced;
+  const rec=plan.options.find(o=>o.n===plan.advice),one=plan.options[0],thr=plan.threshold,n=plan.priced,near=nearInfo();
+  const kmOf=s=>{const k=near?Nearby.nearestKm(near.stores,s,near.me):null;return k==null?"":k<1?` (${Math.max(10,Math.round(k*100)*10)} m)`:` (${k.toFixed(1).replace(".",",")} km)`};
+  const shopsKm=o=>andList(o.shops.map(s=>s+kmOf(s)));
+  // Naast elkaar (binnen 400 m): dat zeggen we erbij, want het maakt een extra winkel weinig moeite.
+  const nextTo=o=>{if(!near)return "";const out=[];for(let i=1;i<o.shops.length;i++)for(let j=0;j<i;j++){const m=Nearby.apartM(near.stores,o.shops[i],o.shops[j]);if(m!=null&&m<=Nearby.NEXT_TO){out.push(`${esc(o.shops[i])} ligt vlak bij ${esc(o.shops[j])} (${m} m)`);break}}return out.join(", ")};
   const by=(o,s)=>o.picks.filter(x=>x.shop===s).map(x=>(x.qty>1?x.qty+"x ":"")+esc(x.name)).join(", ");
   const picksH=o=>o.shops.map(s=>`<div class="pick"><strong>${esc(s)}:</strong> ${by(o,s)}</div>`).join("");
   const kk=x=>x.ean||x.name.toLowerCase();
@@ -2103,10 +2127,10 @@ function planHTML(plan){
   const btn=(o,label)=>o.n<2?"":already(o)?`<p class="mut" style="margin:4px 0 0">Je lijstjes staan al zo verdeeld.</p>`:`<button class="abtn" data-act="split" data-n="${o.n}">${label}</button>`;
   const cover=o=>o.have<n?` (${o.have} van ${n} producten)`:"";
   let h=`<div class="answer pairans"><div class="alab">Advies</div>`;
-  if(rec.n===1)h+=`<div class="arow"><div class="where">Alles bij ${esc(rec.shops[0])}</div><div class="big">${eur(rec.total)}</div></div>${rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:""}`;
+  if(rec.n===1)h+=`<div class="arow"><div class="where">Alles bij ${esc(rec.shops[0])}${kmOf(rec.shops[0])?`<span class="place">${esc(kmOf(rec.shops[0]).trim().replace(/[()]/g,""))} van je</span>`:""}</div><div class="big">${eur(rec.total)}</div></div>${rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:""}`;
   else{
     h+=`<div class="arow"><div class="where">${rec.n} winkels</div><div class="big">${eur(rec.total)}</div></div>`;
-    h+=`<div class="asub"><strong>${esc(andList(rec.shops))}</strong> · ${plan.reason==="complete"?`Geen ${plan.mine==="used"?"van jouw winkels":"winkel"} heeft alles; zo heb je ${rec.have} van ${n} producten`:`${eur(one.total-rec.total)} goedkoper dan alles bij ${esc(one.shops[0])} (${eur(one.total)})`}</div>`;
+    h+=`<div class="asub"><strong>${esc(shopsKm(rec))}</strong>${nextTo(rec)?` · ${nextTo(rec)}`:""} · ${plan.reason==="complete"?`Geen ${plan.mine==="used"?"van jouw winkels":"winkel"} heeft alles; zo heb je ${rec.have} van ${n} producten`:`${eur(one.total-rec.total)} goedkoper dan alles bij ${esc(one.shops[0])} (${eur(one.total)})`}</div>`;
     h+=picksH(rec)+btn(rec,"Zet zo op de lijstjes");
   }
   h+=`</div>`;
@@ -2115,11 +2139,14 @@ function planHTML(plan){
   for(const o of alts.filter(o=>o.n<rec.n))h+=`<div class="planalt">${o.n===1?`Alles bij ${esc(o.shops[0])}`:`${o.n} winkels (${esc(andList(o.shops))})`}: ${eur(o.total)}${cover(o)}${o.have===rec.have?`, ${eur(o.total-rec.total)} duurder`:""}</div>`;
   // Meer winkels dan het advies: wat je dan toch zou besparen, en waarom het advies dat niet doet.
   for(const o of alts.filter(o=>o.n>rec.n)){
-    const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n;
-    h+=`<div class="planalt"><div>${o.n} winkels (${esc(andList(o.shops))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(thr*extra)}${extra>1?` (${eur(thr)} per extra winkel)`:""}, dus volgens je drempel de moeite niet waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
+    const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n,need=Math.round((o.need-rec.need)*100)/100,nt=nextTo(o);
+    const why=near&&Math.abs(need-thr*extra)>0.005?(nt?` (${nt})`:` (een winkel ligt verder dan ${Nearby.FAR_KM} km)`):extra>1?` (${eur(thr)} per extra winkel)`:"";
+    h+=`<div class="planalt"><div>${o.n} winkels (${esc(shopsKm(o))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, dus volgens je drempel de moeite niet waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o)}${btn(o,"Toch zo verdelen")}</details></div>`;
   }
   if(alts.length===0&&rec.n===1)h+=`<p class="mut" style="margin:6px 0 0">Meer winkels is niet goedkoper.</p>`;
   h+=`<p class="mut planmin">Extra winkel de moeite waard vanaf <select data-act="splitmin" aria-label="Drempel voor een extra winkel">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===thr?" selected":""}>${eur(v)}</option>`).join("")}</select>${plan.mine==="used"?" · Alleen jouw winkels (Mijn winkels).":plan.mine==="none"?" · Geen prijzen van jouw winkels: alle winkels vergeleken.":""}</p>`;
+  if(HAS_NEAR)h+=near?`<p class="mut" style="margin:4px 0 0">Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ${esc(new Date(near.at).toLocaleDateString("nl-NL"))}). Naast een andere winkel kost een extra winkel ${eur(thr/3)}, verder dan ${Nearby.FAR_KM} km ${eur(thr*2)}. <button class="lnk" data-act="nearby">Vernieuwen</button> <button class="lnk" data-act="nearbyOff">Uitzetten</button></p>`
+    :`<p class="mut" style="margin:4px 0 0"><button class="lnk" data-act="nearby">Afstand meetellen</button>: winkels naast elkaar maken een extra winkel minder moeite, een winkel ver weg meer. Vraagt eenmalig je locatie.</p>`;
   return h;
 }
 function renderBasket(){
@@ -2134,7 +2161,7 @@ function renderBasket(){
   const canMove=shop=>($("basketAll").checked||shop!==listShop)&&!bi.every(b=>!b.pm||b.pm[shop]==null||(lists[shop]||[]).some(y=>!y.done&&kk(y)===b.key));
   const rowH=x=>`<div class="br br3${first&&x===first?" best":""}"><div><strong>${esc(x.shop)}</strong><div class="sub">${x.complete?(n===1?"1 product":`alle ${n} producten`):`${x.have} van ${n} producten${x.missing.length?`, mist: ${esc(x.missing.slice(0,3).join(", "))}${x.missing.length>3?"…":""}`:""}`}</div></div>${canMove(x.shop)?`<button class="addall" data-act="moveall" data-shop="${esc(x.shop)}" aria-label="Alles op het lijstje van ${esc(x.shop)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="pointer-events:none"><path d="M12 5v14M5 12h14"/></svg></button>`:`<span class="addall-gap"></span>`}<div class="p">${eur(x.total)}${first&&x.complete&&x!==first?`<div class="diff">+ ${eur(x.total-first.total)}</div>`:""}</div></div>`;
   h+=r.rows.slice(0,4).map(rowH).join("")+(r.rows.length>4?`<details class="morerows"><summary>Nog ${r.rows.slice(4,10).length} ${r.rows.slice(4,10).length===1?"winkel":"winkels"}</summary>${r.rows.slice(4,10).map(rowH).join("")}</details>`:"");
-  const plan=typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,{mine:myShops,threshold:splitMin()}):null,pairH=plan?planHTML(plan):"";
+  const plan=typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,planOpts()):null,pairH=plan?planHTML(plan):"";
   const last=plan&&plan.options.length?plan.options[plan.options.length-1]:null;
   h+=undoLine;
   if(r.mix.shops.length>1&&!(last&&(r.mix.shops.length<=last.n||r.mix.total>=last.total-0.005)))h+=`<div class="sav">Elk product bij de goedkoopste winkel: <strong>${eur(r.mix.total)}</strong> (${r.mix.shops.length} winkels)${r.saving>=0.01?`, dat scheelt ${eur(r.saving)} met de beste enkele winkel`:""}.</div><details><summary>Wat koop je waar</summary>${r.mix.picks.map(x=>`<div class="br"><div>${x.qty>1?x.qty+"x ":""}${esc(x.name)}</div><div class="p">${esc(x.shop)} · ${eur(x.price)}</div></div>`).join("")}</details>`;
@@ -2145,7 +2172,7 @@ function renderBasket(){
 /* ---------- Lijstjes verdelen over twee winkels (met terugzetten) ---------- */
 let splitUndo=null;
 function applySplit(n){
-  const plan=Deals.shopPlan(basketItems($("basketAll").checked),{mine:myShops,threshold:splitMin()});if(!plan)return;
+  const plan=Deals.shopPlan(basketItems($("basketAll").checked),planOpts());if(!plan)return;
   const o=plan.options.find(x=>x.n===(Number(n)||plan.advice));if(!o||o.n<2)return;
   const moved=moveItems(new Map(o.picks.map(p=>[p.key,p])),o.shops[0]);
   toast(`${moved} ${moved===1?"product":"producten"} verdeeld over ${andList(o.shops)}`);
@@ -2176,7 +2203,7 @@ function undoSplit(){
   lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;saveLists();renderLists();toast("Lijstjes teruggezet");
 }
 $("basket").addEventListener("change",e=>{const d=e.target.dataset||{};if(d.act==="splitmin"){store.set("splitMin",Number(e.target.value)||3);renderBasket()}});
-$("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="split")applySplit(d.n);else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
+$("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="nearby"){loadNearby();return}if(a==="nearbyOff"){try{localStorage.removeItem("nearby")}catch(err){}renderBasket();return}if(a==="split")applySplit(d.n);else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
 /* ---------- Bespaarteller ---------- */
 let spendLog=store.get("spent",[]),spendArm=false;
 function drawSpend(){
