@@ -94,7 +94,7 @@ details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:1
 details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
-.asub.dep{color:var(--mut)}.depl{white-space:nowrap}
+.asub.dep{color:var(--mut)}.asub.pvv{font-weight:600}.asub.pvv.ok{color:var(--ok)}.asub.pvv.hi{color:var(--red)}.depl{white-space:nowrap}
 .recbar{margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
 .rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
@@ -1192,9 +1192,11 @@ function render(){
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
   const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
   current.best=best;current.dep=depOf(d,list);
+  if(!d.pv&&!d.pvTried&&best&&pvRows(d).length&&PV_BASE){d.pvTried=true;pvFetch(d).then(pv=>{if(pv&&current&&current.data===d)render()}).catch(()=>{})}
+  const verdict=verdictOf(d,best);
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",myShops.length&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
-  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op lijstje ${esc(best.shop)}</button></div>`:"";
+  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${verdictLine(verdict)}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op lijstje ${esc(best.shop)}</button></div>`:"";
   current.rows=list;
   const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
@@ -1859,19 +1861,43 @@ $("zoekOut").addEventListener("click",e=>{const b=(e.target.closest&&e.target.cl
 // verdeeld over 256 kleine bestanden. De app haalt alleen meta.json en het bestand van dit product op.
 const pvCache={meta:null,shards:new Map()};
 const pvJSON=u=>withTimeout(getJSON(u),10000);
-async function loadPV(d){
-  if(d.pv){drawPV(d);return}
-  const rows=(d.prices||[]).filter(x=>x.source==="Checkjebon"&&x.chain);
-  if(!rows.length||!PV_BASE||typeof History==="undefined")return;
-  $("pvOut").innerHTML=`<p class="mut">Prijsverloop ophalen…</p>`;
-  try{
+const pvRows=d=>(d.prices||[]).filter(x=>x.source==="Checkjebon"&&x.chain);
+// Prijsverloop ophalen (meta.json en per product één klein bestand); één keer per product, ook als twee delen het tegelijk vragen.
+function pvFetch(d){
+  if(d.pv)return Promise.resolve(d.pv);
+  if(d.pvP)return d.pvP;
+  const rows=pvRows(d);
+  if(!rows.length||!PV_BASE||typeof History==="undefined")return Promise.resolve(null);
+  d.pvP=(async()=>{
     const meta=pvCache.meta||(pvCache.meta=await pvJSON(PV_BASE+"meta.json"));
     const keys=rows.map(x=>({x,key:History.histKey(x.chain,x.link,x.matchedName)}));
     await Promise.all([...new Set(keys.map(k=>History.shardOf(k.key)))].filter(s=>!pvCache.shards.has(s)).map(async s=>{pvCache.shards.set(s,await pvJSON(PV_BASE+"s/"+s+".json"))}));
     const per=keys.map(({x,key})=>({x,series:History.seriesFor(meta,pvCache.shards.get(History.shardOf(key)),key)})).filter(p=>p.series.length>=2);
     d.pv={meta,per,low:History.lowestSeries(per.map(p=>p.series))};
-  }catch(e){d.pv=null;if(current&&current.data===d)$("pvOut").innerHTML=`<p class="mut">Het prijsverloop is nu niet bereikbaar. Klap het blok later opnieuw open.</p>`;return}
+    return d.pv;
+  })().finally(()=>{d.pvP=null});
+  return d.pvP;
+}
+async function loadPV(d){
+  if(d.pv){drawPV(d);return}
+  if(!pvRows(d).length||!PV_BASE||typeof History==="undefined")return;
+  $("pvOut").innerHTML=`<p class="mut">Prijsverloop ophalen…</p>`;
+  try{await pvFetch(d)}catch(e){d.pv=null;if(current&&current.data===d)$("pvOut").innerHTML=`<p class="mut">Het prijsverloop is nu niet bereikbaar. Klap het blok later opnieuw open.</p>`;return}
   if(current&&current.data===d)drawPV(d);
+}
+// Is dit een goede prijs? De prijs van het goedkoopste vergeleken met het prijsverloop van die winkel (afgelopen jaar).
+function verdictOf(d,best){
+  if(!d.pv||!best||typeof History==="undefined"||!History.priceVerdict)return null;
+  const p=d.pv.per.find(x=>x.x.shop===best.shop);
+  return p?History.priceVerdict(p.series,best.price):null;
+}
+function verdictLine(v){
+  if(!v)return "";
+  const span=v.months===12?"een jaar":`${v.months} maanden`;
+  if(v.kind==="low")return `<div class="asub pvv ok">✓ Laagste prijs in ${span} (meestal ${eur(v.typical)})</div>`;
+  if(v.kind==="high")return `<div class="asub pvv hi">Nu duurder dan normaal: meestal ${eur(v.typical)}</div>`;
+  if(v.kind==="normal")return `<div class="asub pvv">Normale prijs: het afgelopen jaar ${eur(v.min)} tot ${eur(v.max)}</div>`;
+  return `<div class="asub pvv">Al een jaar dezelfde prijs</div>`;
 }
 // Eén lijn (laagste prijs per meetmoment), geen legenda nodig; punten om op te tikken; rustige rasterlijnen.
 function pvChart(ser){

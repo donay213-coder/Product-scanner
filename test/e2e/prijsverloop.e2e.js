@@ -24,7 +24,8 @@ const mkT = (withBase) => setup({
   const { ok, strip, mk, scan, fire, click, wait, calls } = t;
   await scan('5449000000996'); await wait(300);
   ok(mk('pvBox').hidden === false, 'blok Prijsverloop zichtbaar bij supermarktprijzen');
-  ok(!calls.some((u) => String(u).includes('/prijsverloop/')), 'nog niets opgehaald zolang het dicht is');
+  ok(calls.filter((u) => String(u).includes('/prijsverloop/meta.json')).length === 1, 'voor "goede prijs?" alvast het prijsverloop (één keer meta.json)');
+  ok(!/pvv/.test(mk('best').innerHTML), 'te weinig metingen (3) voor een oordeel over de prijs: niets erbij');
   mk('pvBox').open = true; fire('pvBox', 'toggle', {}); await wait(300);
   const h = mk('pvOut').innerHTML, s = strip(h).replace(/ /g, ' ');
   ok(/<svg[^>]*class="pvchart"/.test(h) && /<path /.test(h), 'grafiek getekend');
@@ -39,8 +40,8 @@ const mkT = (withBase) => setup({
   ok(/2 dec\.? 2025: € 0,89/.test(mk('pvTip').textContent.replace(/ /g, ' ')), 'tik op een punt: datum en prijs: ' + mk('pvTip').textContent);
   // Gelijk gebleven prijs: kort, zonder rood.
   const t3 = mkT(true);
+  SH[H.shardOf('jumbo|j1')]['jumbo|j1'] = [95, 95, 95]; // vóór het scannen: het prijsverloop wordt nu al bij de scan opgehaald
   await t3.scan('5449000000996'); await t3.wait(300);
-  SH[H.shardOf('jumbo|j1')]['jumbo|j1'] = [95, 95, 95];
   t3.mk('pvBox').open = true; t3.fire('pvBox', 'toggle', {}); await t3.wait(300);
   const h3 = t3.mk('pvOut').innerHTML, s3 = t3.strip(h3).replace(/\u00a0/g, ' ');
   t3.ok(/steeds € 0,95/.test(s3), 'gelijk gebleven: "steeds € 0,95"');

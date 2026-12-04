@@ -66,3 +66,24 @@ test('findMatchesRaw: zelfde uitkomst als findMatches, zonder alle producten voo
   assert.strictEqual(M.findMatchesRaw(raw, q).length, 2);
   assert.deepStrictEqual(M.findMatchesRaw(raw, M.buildQuery({ q: 'chocoladevla' })), []);
 });
+
+test('priceVerdict: laagste prijs in maanden, duurder dan normaal, normale prijs, al een jaar gelijk', () => {
+  const H2 = require('../lib/history');
+  const ser = (prices) => prices.map((p, i) => ({ date: new Date(Date.UTC(2026, 0, 1) + i * 14 * 864e5).toISOString().slice(0, 10), price: p }));
+  // 27 metingen (een jaar); laatste half jaar steeds 2,49, daarvoor 2,29
+  const a = ser([...Array(14).fill(2.29), ...Array(13).fill(2.49)]);
+  assert.deepStrictEqual(H2.priceVerdict(a, 1.99), { kind: 'low', months: 12, min: 2.29, max: 2.49, typical: 2.29 });
+  const b = ser([...Array(14).fill(1.99), ...Array(13).fill(2.49)]);
+  assert.equal(H2.priceVerdict(b, 2.19).kind, 'low', 'onder alles van het laatste half jaar');
+  assert.equal(H2.priceVerdict(b, 2.19).months, 6);
+  const c = ser([...Array(20).fill(1.99), ...Array(7).fill(2.09)]);
+  const v = H2.priceVerdict(c, 2.49);
+  assert.deepStrictEqual([v.kind, v.typical], ['high', 1.99], 'minstens 10% boven wat je meestal betaalt');
+  assert.equal(H2.priceVerdict(c, 2.09).kind, 'normal', 'zoals de laatste maanden, niet het laagste');
+  assert.deepStrictEqual([H2.priceVerdict(c, 2.05).kind, H2.priceVerdict(c, 2.05).months], ['low', 3], 'lager dan de laatste 3 maanden');
+  assert.equal(H2.priceVerdict(ser(Array(27).fill(1.5)), 1.5).kind, 'flat');
+  assert.equal(H2.priceVerdict(ser([1.99, 1.99, ...Array(25).fill(0.99)]), 0.99).kind, 'normal', 'al bijna een jaar zo laag: geen koopje meer');
+  assert.equal(H2.priceVerdict(ser([...Array(16).fill(2.39), ...Array(11).fill(1.99)]), 1.99).kind, 'low', 'laagste én lager dan meestal');
+  assert.equal(H2.priceVerdict(ser([1, 2]), 1), null, 'te weinig metingen');
+  assert.equal(H2.priceVerdict([], 1), null);
+});
