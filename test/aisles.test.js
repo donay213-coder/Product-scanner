@@ -72,6 +72,12 @@ test('echte namen uit zoekresultaten: snoep en fruit gescheiden, drank en babyvo
     zuivel: ['Almhof Roomyoghurt Spaanse sinaasappel 500 g', 'Optimel Magere kwark appel kaneel 500 g'],
     ontbijt: ['Calvé Pindakaas pot 650 g', "G'woon Pindakaas 350 g"],
   };
+  Object.assign(cases, {
+    snoep2: ['Millies Pinda knabbels 110 gram', 'Pretzel snack pinda', 'Duyvis Tijgernootjes bacon-kaas 275 g'],
+    dranken2: ['Van de Boom Appel 1 l', 'Appelsientje Frisfruit appel 1 liter'],
+    brood: ['Koopmans Appel kruimeltaart mix 410 g'],
+  });
+  for (const k of ['snoep2', 'dranken2']) { cases[k.slice(0, -1)] = [...cases[k.slice(0, -1)], ...cases[k]]; delete cases[k]; }
   for (const [k, names] of Object.entries(cases))
     for (const n of names) assert.equal(A.byName(n), k, `${n} → ${A.byName(n)}, verwacht ${k}`);
 });
