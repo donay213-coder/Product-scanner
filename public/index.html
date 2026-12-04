@@ -94,6 +94,7 @@ details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:1
 details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
+.spend .srow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.spend .sbig{font-size:18px;font-weight:800}.spend .ssave{color:var(--ok);font-weight:700}
 mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
 .food h4{margin:12px 0 4px;font-size:15px}.fchoices{margin:4px 0 8px}.fchoices .sub{display:block;color:var(--mut);font-size:14px}.food h4 .mut{font-weight:400}.food p{margin:0 0 6px;font-size:15px;line-height:1.5}.food .ing b{font-weight:800}
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
@@ -374,6 +375,10 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 </section>
 <section id="listView" hidden>
   <div class="vhead"><h2>Lijstjes</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
+  <div class="card spend" id="spendBox" hidden>
+    <div class="srow"><div><div class="mut">Deze week</div><div id="spendWeek"></div></div><div><div class="mut">Deze maand</div><div id="spendMonth"></div></div></div>
+    <details class="srcinfo"><summary>Hoe tellen we?</summary><p class="mut">Wat je afvinkt, telt als gekocht, met de prijs bij die winkel. Bespaard is het verschil met de gemiddelde prijs bij de andere winkels waarvan we een prijs kenden toen je het op je lijstje zette. Vink je iets binnen 12 uur weer uit, dan telt het niet.</p><button class="linkbtn" type="button" id="spendClear">Teller op nul zetten</button></details>
+  </div>
   <div class="schips" id="shopChips"></div>
   <div class="card" id="shopPanel" hidden>
     <label class="mut" for="listShop">Alle winkels</label>
@@ -2047,7 +2052,16 @@ function undoSplit(){
   lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;saveLists();renderLists();toast("Lijstjes teruggezet");
 }
 $("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="split")applySplit();else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
+/* ---------- Bespaarteller ---------- */
+let spendLog=store.get("spent",[]),spendArm=false;
+function drawSpend(){
+  if(typeof Spend==="undefined")return;
+  const t=Spend.totals(spendLog,Date.now()),f=x=>`<div class="sbig">${eur(x.spent)} uitgegeven</div><div class="ssave">${eur(x.saved)} bespaard</div><div class="mut">${x.n} product${x.n===1?"":"en"}${x.unknown?` · ${x.unknown} zonder prijs`:""}</div>`;
+  $("spendBox").hidden=!t.month.n;$("spendWeek").innerHTML=f(t.week);$("spendMonth").innerHTML=f(t.month);
+}
+$("spendClear").addEventListener("click",()=>{if(!spendArm){spendArm=true;$("spendClear").textContent="Zeker? Tik nog een keer";return}spendArm=false;$("spendClear").textContent="Teller op nul zetten";spendLog=[];store.set("spent",spendLog);drawSpend()});
 function renderLists(){
+  drawSpend();
   const cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
   if(!listShop)listShop=[...BASESHOPS,...TANK,...customShops,...Object.keys(lists)].find(n=>(lists[n]||[]).length)||BASESHOPS[0];
   $("listShop").innerHTML=shopOptions(cnt,Object.keys(lists)||[]);
@@ -2194,7 +2208,7 @@ $("listItems").addEventListener("click",e=>{
     if(it.hit)toast(alarmText({name:it.name,...it.hit}));else toast(`Prijsalarm gezet op ${eur(v)}`);
   }
   else if(act==="alarmOff"){delete it.tgt;delete it.hit;alarmEdit=null;toast("Prijsalarm uit")}
-  else if(act==="done")it.done=!it.done;
+  else if(act==="done"){it.done=!it.done;if(typeof Spend!=="undefined"){spendLog=it.done?Spend.record(spendLog,it,listShop,Date.now()):Spend.unrecord(spendLog,it.id,Date.now());store.set("spent",spendLog)}}
   else if(act==="inc")it.qty++;
   else if(act==="dec")it.qty=Math.max(1,it.qty-1);
   else if(act==="rm")lists[listShop]=arr.filter(x=>x.id!==id);
