@@ -95,10 +95,14 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
 .asub.dep{color:var(--mut)}.depl{white-space:nowrap}
-.recbar{margin:-4px 0 8px}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.recbar{margin:-4px 0 8px;display:flex;flex-wrap:wrap;gap:4px 16px}
+.rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.rcrow .sub{display:block;color:var(--mut);font-size:14px}.rcrow input{min-height:40px;font-size:16px;text-align:right;padding:4px 8px;width:100%;box-sizing:border-box}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 .recrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;color:inherit;font:inherit;min-height:0}
 .recrow .rc{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+.live .lt1{margin:0 0 4px;font-weight:800;font-size:18px}.live .mut{margin:0 0 10px}
 .lhead{display:flex;justify-content:flex-end;margin:-4px 0 4px}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 h3.aisle{margin:14px 0 0;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}#listItems>h3.aisle:first-child{margin-top:2px}
 .amove{position:relative;display:inline-flex;align-items:center;font-weight:700;cursor:pointer}.amove select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
@@ -402,7 +406,15 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <input id="liPrice" inputmode="decimal" placeholder="€ prijs" aria-label="Prijs in euro">
     <button class="pri sq" type="submit" aria-label="Toevoegen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   </form>
-  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Ingrediënten van een recept plakken</button></div>
+  <div class="recbar"><button type="button" class="linkbtn" id="recBtn" aria-expanded="false" aria-controls="recPanel">Ingrediënten van een recept plakken</button><label class="linkbtn" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden></div>
+  <div class="card" id="rcPanel" hidden>
+    <p style="margin:0 0 4px;font-weight:800;font-size:18px">Kassabon</p>
+    <p class="mut" id="rcStatus" aria-live="polite" style="margin:0 0 8px"></p>
+    <label class="mut" id="rcShopRow" hidden>Winkel <select id="rcShop" aria-label="Winkel van de bon"></select></label>
+    <div id="rcOut"></div>
+    <p id="rcSum" style="margin:10px 0 0"></p>
+    <div class="row" style="margin-top:10px"><button type="button" class="pri" id="rcSave" hidden>Opslaan</button><button type="button" id="rcCancel">Sluiten</button></div>
+  </div>
   <div class="card" id="recPanel" hidden>
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Recept naar lijstje</p>
     <p class="mut" style="margin:0 0 8px">Plak de ingrediënten, één per regel. Per ingrediënt zoeken we het product bij <span id="recShop"></span>; jij kiest wat erop komt.</p>
@@ -417,6 +429,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
   </div>
   <div class="card"><div class="lhead" id="listHead" hidden><button type="button" class="ghost tog" id="listGroupBtn" aria-pressed="false">Op afdeling</button></div><div id="listItems"></div><div class="tot" id="listTotal"></div><p class="mut" id="listNote"></p></div>
 
+  <div class="card live" id="liveCard" hidden style="margin-top:12px" aria-live="polite"></div>
   <div class="card" id="basketCard" hidden style="margin-top:12px">
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Waar is je lijstje het goedkoopst?</p>
     <label class="mut" style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="basketAll" style="width:22px;min-height:22px"> Alle lijstjes samen vergelijken</label>
@@ -511,6 +524,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
+          <li>bij "Kassabon fotograferen": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;</li>
           <li>productfoto's van Open Food Facts.</li>
         </ul>
         Deze diensten zien, zoals elke website, je IP-adres. De app wordt gehost op GitHub Pages; ook GitHub ziet je IP-adres als je de app opent.</li>
@@ -548,7 +562,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-81b734d";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-fa09000";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1665,6 +1679,12 @@ function unrecord(log, id, now) {
   for (let i = l.length - 1; i >= 0; i--) if (l[i].id === id) { if (now - l[i].t < 12 * 3600e3) l.splice(i, 1); break; }
   return l;
 }
+// Kassabon: prijs van de bon voor een product dat al afgevinkt was (zelfde tijdstip, niet dubbel), anders nieuw.
+function replace(log, item, shop, t) {
+  const l = [...(log || [])];
+  for (let i = l.length - 1; i >= 0; i--) if (l[i].id === item.id) { const e = record([], item, shop, l[i].t)[0]; l[i] = e; return l; }
+  return record(l, item, shop, t);
+}
 function totals(log, now) {
   const d = new Date(now), month = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
   const week = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime(); // maandag 00:00
@@ -1675,7 +1695,7 @@ function totals(log, now) {
   };
   return { week: sum(week), month: sum(month) };
 }
-const API = { savedFor, record, unrecord, totals };
+const API = { savedFor, record, unrecord, replace, totals };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Spend = API;
 
 })();</script>
@@ -1935,6 +1955,7 @@ const CHECK = {
   spent: (v) => Array.isArray(v) && v.every((x) => isObj(x) && typeof x.t === 'number'),
   listGroup: (v) => typeof v === 'boolean', scanSound: (v) => typeof v === 'boolean', tankType: isStr,
   aisleFix: (v) => isObj(v) && Object.values(v).every(isStr),
+  live: (v) => isObj(v) && Object.values(v).every((x) => isObj(x) && isStr(x.id)),
 };
 const MINE = (v) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.shop) && typeof x.price === 'number' && x.price > 0);
 const checker = (k) => (k.startsWith('mine:') ? MINE : CHECK[k]);
@@ -2358,6 +2379,168 @@ function pick(results, name, shop, need) {
 
 const API = { parseLine, parse, pick, searchQuery };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Recipe = API;
+
+})();</script>
+<script>(function(){
+'use strict';
+// Lijstje samen bijhouden via de eigen server. Iedere telefoon houdt bij wat hij het laatst van de server kreeg (base).
+// Bij opslaan vergelijken we het lijstje met base: wat anders is krijgt de tijd van nu (su), wat weg is een grafsteen.
+// Samenvoegen: per product wint de nieuwste wijziging (ook bij weghalen). Zo raakt niemands wijziging kwijt als twee
+// mensen tegelijk iets doen. Prijzen, prijsverloop en alarmen blijven op de eigen telefoon.
+const KEYS = ['id', 'name', 'qty', 'done', 'ean', 'q', 'price', 'img'];
+const MONTH = 30 * 86400e3;
+
+const str = (s, n) => String(s == null ? '' : s).slice(0, n);
+function fields(x) {
+  const o = { id: str(x.id, 40), name: str(x.name, 120), qty: Math.max(1, Math.min(999, Math.round(Number(x.qty) || 1))), done: !!x.done };
+  if (x.ean) o.ean = str(x.ean, 14);
+  if (x.q) o.q = str(x.q, 160);
+  if (typeof x.price === 'number' && x.price > 0 && x.price < 10000) o.price = Math.round(x.price * 100) / 100;
+  if (x.img && /^https:\/\//.test(x.img) && String(x.img).length <= 300) o.img = String(x.img);
+  return o;
+}
+const eq = (a, b) => KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null));
+
+function mark(base, local, now) {
+  const old = new Map(((base && base.items) || []).map((x) => [x.id, x]));
+  const items = (local || []).map((x) => { const f = fields(x), b = old.get(f.id); return { ...f, su: b && eq(b, f) ? b.su : now }; });
+  const tomb = { ...((base && base.tomb) || {}) };
+  const have = new Set(items.map((x) => x.id));
+  for (const id of old.keys()) if (!have.has(id) && !(tomb[id] >= old.get(id).su)) tomb[id] = now;
+  for (const id of have) if (tomb[id] != null && items.find((x) => x.id === id).su > tomb[id]) delete tomb[id];
+  return { items, tomb };
+}
+
+function merge(a, b, now) {
+  const best = new Map(), order = [];
+  for (const side of [a, b]) for (const x of (side && side.items) || []) {
+    const cur = best.get(x.id);
+    if (!cur) order.push(x.id);
+    if (!cur || x.su > cur.su) best.set(x.id, x);
+  }
+  const tomb = {};
+  for (const side of [a, b]) for (const [id, t] of Object.entries((side && side.tomb) || {})) if (!(tomb[id] >= t)) tomb[id] = t;
+  const items = [];
+  for (const id of order) { const x = best.get(id); if (tomb[id] != null && tomb[id] >= x.su) continue; delete tomb[id]; items.push(x); }
+  for (const [id, t] of Object.entries(tomb)) if (now - t > MONTH) delete tomb[id];
+  return { items, tomb };
+}
+
+function apply(local, merged) {
+  const mine = new Map((local || []).map((x) => [x.id, x]));
+  return merged.items.map((x) => {
+    const l = mine.get(x.id), { su, ...f } = x;
+    if (!l) return { alt: null, pm: {}, ...f, ean: f.ean || '', price: f.price ?? null, upd: Date.now() };
+    return { ...l, name: f.name, qty: f.qty, done: f.done, ean: f.ean || l.ean || '', ...(f.q ? { q: f.q } : {}), price: l.price ?? f.price ?? null };
+  });
+}
+
+const same = (a, b) => JSON.stringify(a.items.map((x) => [x.id, x.su])) === JSON.stringify(b.items.map((x) => [x.id, x.su])) && JSON.stringify(Object.entries(a.tomb).sort()) === JSON.stringify(Object.entries(b.tomb || {}).sort());
+const validId = (id) => /^[A-Za-z0-9_-]{22}$/.test(String(id || ''));
+
+const API = { fields, mark, merge, apply, same, validId };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Sync = API;
+
+})();</script>
+<script>(function(){
+'use strict';
+// Kassabon lezen: de tekst die de telefoon uit de foto haalt (OCR) wordt hier omgezet in producten met aantal en prijs.
+// Werkt voor de gewone opzet van Nederlandse bonnen (Albert Heijn, Jumbo, Lidl, Plus …): naam links, bedrag rechts,
+// "2 X" ervoor of "2 x 1,29" op de regel eronder, bonus/korting als minbedrag onder het product, statiegeld apart.
+// Alles na (sub)totaal is betalen en btw en wordt overgeslagen. Je controleert de uitkomst altijd zelf voor het opslaan.
+const SHOPS = [[/albert\s*heijn/, 'Albert Heijn'], [/\bjumbo\b/, 'Jumbo'], [/\blidl\b/, 'Lidl'], [/\baldi\b/, 'Aldi'], [/\bplus\b/, 'Plus'],
+  [/\bdirk\b/, 'Dirk'], [/hoogvliet/, 'Hoogvliet'], [/\bvomar\b/, 'Vomar'], [/dekamarkt|deka\s*markt/, 'DekaMarkt'], [/\bcoop\b/, 'Coop'],
+  [/\bspar\b/, 'Spar'], [/kruidvat/, 'Kruidvat'], [/\betos\b/, 'Etos'], [/\baction\b/, 'Action']];
+const STORE = new Set(['ah', 'jumbo', 'lidl', 'aldi', 'plus', 'dirk', 'spar', 'coop', 'vomar', 'hoogvliet', 'dekamarkt', 'poiesz']);
+const PRICE = /(-\s*)?(\d{1,4})[,.]\s?([0-9Oo]{2})\s*(-)?\s*(?:[A-Za-z]{1,2}|\*)?\s*$/;
+const QTYLINE = /^\s*(\d{1,3})\s*[xX×]\s*(\d{1,4}[,.]\d{2})(?:\s+(\d{1,4}[,.]\d{2}))?\s*[A-Za-z]?\s*$/;
+const r2 = (x) => Math.round(x * 100) / 100;
+const num = (s) => Number(String(s).replace(',', '.'));
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+function niceName(s) {
+  s = s.replace(/\s{2,}/g, ' ').replace(/[*#]+/g, '').trim();
+  if (/[a-z]/.test(s)) return s; // al gewone letters (Lidl): zo laten
+  const w = s.toLowerCase().split(' ').map((x) => (x === 'ah' ? 'AH' : x));
+  if (w[0] && w[0] !== 'AH') w[0] = w[0][0].toUpperCase() + w[0].slice(1);
+  return w.join(' ');
+}
+function dateOf(text) {
+  const m = /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b/.exec(text);
+  if (!m) return null;
+  const d = Number(m[1]), mo = Number(m[2]), y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+function shopOf(lines, text) {
+  const head = norm(lines.slice(0, 5).join(' ')), all = norm(text);
+  for (const [rx, name] of SHOPS) if (rx.test(head)) return name;
+  if (/albert\s*heijn/.test(all)) return 'Albert Heijn';
+  return '';
+}
+
+function parse(text) {
+  text = String(text || '');
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const items = [];
+  let deposit = 0, total = null, pending = null;
+  for (const l of lines) { const n = norm(l); if (/^totaal\b|^te betalen\b/.test(n)) { const m = PRICE.exec(l); if (m) total = r2(Number(m[2] + '.' + m[3].replace(/[Oo]/g, '0'))); break; } }
+  for (const line of lines) {
+    const n = norm(line);
+    if (/^(sub\s*)?totaal\b|^te betalen\b/.test(n)) break; // daarna: betalen en btw
+    if (/\bkg\b.*[x×]|eur\s*\/\s*kg|€\s*\/\s*kg|\/\s*kg\b/i.test(line)) continue; // gewogen: info, het bedrag staat op de productregel
+    const q = QTYLINE.exec(line);
+    if (q) {
+      const qty = Number(q[1]), unit = num(q[2]), prev = items[items.length - 1];
+      if (prev && prev.qty === 1 && Math.abs(prev.total - qty * unit) < 0.011) { prev.qty = qty; prev.unit = unit; } else pending = { qty, unit };
+      continue;
+    }
+    const m = PRICE.exec(line);
+    if (!m) continue;
+    let amount = Number(m[2] + '.' + m[3].replace(/[Oo]/g, '0'));
+    if (m[1] || m[4]) amount = -amount;
+    let name = line.slice(0, m.index).trim();
+    if (!/[A-Za-z]{2}/.test(name)) continue;
+    if (/omschrijving|bedrag|bonuskaart|klantenkaart|kassa|filiaal|btw|pin(nen)?$/i.test(name)) continue;
+    if (/statiegeld|emballage|leeggoed/i.test(name)) { deposit = r2(deposit + amount); continue; }
+    if (amount < 0) { const prev = items[items.length - 1]; if (prev) prev.disc = r2(prev.disc + -amount); continue; } // bonus/korting
+    let qty = 1, unit = null;
+    const pre = /^(\d{1,2})\s*[xX×]\s+/.exec(name);
+    if (pre) { qty = Number(pre[1]); name = name.slice(pre[0].length); }
+    const inner = /\s(\d{1,4}[,.]\d{2})\s*$/.exec(name);
+    if (inner) { unit = num(inner[1]); name = name.slice(0, inner.index).trim(); }
+    if (qty === 1 && pending && Math.abs(pending.qty * pending.unit - amount) < 0.011) { qty = pending.qty; unit = pending.unit; }
+    pending = null;
+    items.push({ name: niceName(name), qty, unit, total: amount, disc: 0 });
+  }
+  const out = items.map((x) => ({ name: x.name, qty: x.qty, price: r2(x.unit != null && Math.abs(x.unit * x.qty - x.total) < 0.011 ? x.unit : x.total / x.qty), paid: r2(x.total - x.disc) }));
+  const sum = r2(out.reduce((a, x) => a + x.paid, 0) + deposit);
+  return { shop: shopOf(lines, text), date: dateOf(text), items: out, deposit, total, sum, ok: total == null ? null : Math.abs(sum - total) < 0.02 };
+}
+
+// Bonregels koppelen aan producten op je lijstje: elk bonwoord moet het begin zijn van een woord in de naam ("halfv" → halfvolle).
+const toks = (s) => norm(s).split(' ').filter((w) => w.length >= 2 && !STORE.has(w) && !/^\d/.test(w) && !/^(l|g|kg|ml|cl|st|stuks|stuk|los)$/.test(w));
+function match(receiptItems, listItems) {
+  const pairs = [];
+  (receiptItems || []).forEach((r, i) => {
+    const rt = toks(r.name);
+    if (!rt.length) return;
+    (listItems || []).forEach((l, j) => {
+      const lt = toks(l.name);
+      const hit = rt.filter((w) => lt.some((x) => x === w || (w.length >= 3 && x.startsWith(w))));
+      const score = hit.length / rt.length;
+      if (score < 0.66 || !hit.some((w) => w.length >= 4)) return;
+      pairs.push({ i, j, score, extra: lt.length - hit.length, done: l.done ? 1 : 0 });
+    });
+  });
+  pairs.sort((a, b) => b.score - a.score || a.done - b.done || a.extra - b.extra || a.j - b.j);
+  const out = (receiptItems || []).map(() => null), used = new Set();
+  for (const p of pairs) if (out[p.i] == null && !used.has(p.j)) { out[p.i] = listItems[p.j].id; used.add(p.j); }
+  return out;
+}
+
+const API = { parse, match };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Receipt = API;
 
 })();</script>
 <script>(function(){
@@ -4052,7 +4235,7 @@ async function checkUpdate(){
     if(v&&v!==window.APP_VERSION){$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
   }catch(e){}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick()}});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
@@ -4459,7 +4642,7 @@ let lists=store.get("lists",{}),listShop=store.get("listShop",""),alarmEdit=null
 const HAS_MATCH=typeof Match!=="undefined";
 const parseEur=t=>{const v=parseFloat(String(t||"").replace(/[€\s]/g,"").replace(",","."));return v>0?Math.round(v*100)/100:null};
 const alarmText=a=>`🔔 Richtprijs gehaald: ${a.name} ${eur(a.price)} bij ${a.shop}`;
-const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800)};
+const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800);if(typeof livePushSoon==="function")livePushSoon()};
 /* ---------- Aanbiedingen voor jouw boodschappen (folders van deze week) ---------- */
 let dealsFor=[],dealT=0;
 const listKey=x=>x.ean?"c:"+x.ean:"n:"+String(x.name||"").toLowerCase();
@@ -4616,6 +4799,84 @@ $("recAdd").addEventListener("click",()=>{
   recItems=[];$("recText").value="";$("recOut").innerHTML="";$("recAdd").hidden=true;$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false");
   toast(`${n} ${n===1?"product":"producten"} op je lijstje van ${sh}`);
 });
+/* ---------- Kassabon fotograferen ---------- */
+// De foto wordt op de telefoon gelezen (Tesseract, in de browser); daarna controleer je de regels en sla je op:
+// producten op je lijstje worden afgevinkt met de prijs van de bon, die prijs wordt jouw prijs, en alles telt mee bij uitgaven.
+const HAS_RECEIPT=typeof Receipt!=="undefined";
+const TESS="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+let rc=null;
+function loadTess(){
+  if(window.Tesseract)return Promise.resolve(window.Tesseract);
+  return new Promise((res,rej)=>{const s=document.createElement("script");s.src=TESS;s.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error("tekstherkenning niet geladen"));s.onerror=()=>rej(new Error("tekstherkenning niet bereikbaar"));document.head.appendChild(s)});
+}
+// Grote foto's eerst kleiner (sneller lezen, minder geheugen); lukt dat niet, dan de foto zelf.
+async function shrink(file){
+  try{
+    if(typeof createImageBitmap!=="function")return file;
+    const b=await createImageBitmap(file),k=Math.min(1,2200/Math.max(b.width,b.height));
+    if(k>=1)return file;
+    const c=document.createElement("canvas");c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(x=>r(x||file),"image/jpeg",0.9));
+  }catch(e){return file}
+}
+function rcShops(sel){
+  const all=[...new Set([sel,...BASESHOPS,...customShops,...Object.keys(lists)].filter(Boolean))];
+  return all.map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("");
+}
+function drawRc(){
+  if(!rc)return;
+  const shop=$("rcShop").value||rc.shop,arr=lists[shop]||[];
+  rc.match=Receipt.match(rc.items,arr);
+  $("rcOut").innerHTML=rc.items.map((x,i)=>{
+    const it=rc.match[i]?arr.find(y=>y.id===rc.match[i]):null;
+    return `<div class="rcrow"><button type="button" class="rck" data-ri="${i}" aria-pressed="${x.on}" aria-label="${x.on?"Niet opslaan":"Wel opslaan"}: ${esc(x.name)}">${x.on?"✓":""}</button><div><b>${esc(x.name)}</b><span class="sub">${x.qty>1?`${x.qty} stuks · `:""}${it?`op je lijstje: ${esc(it.name)}`:"niet op je lijstje: telt mee bij je uitgaven"}</span></div><input data-rp="${i}" inputmode="decimal" aria-label="Betaald voor ${esc(x.name)}" value="${String(x.paid.toFixed(2)).replace(".",",")}"></div>`;
+  }).join("")||`<p class="mut">Geen producten met een prijs gevonden. Maak de foto recht van boven, met de hele bon in beeld en goed licht.</p>`;
+  const sum=Math.round((rc.items.reduce((a,x)=>a+(x.on?x.paid:0),0)+rc.deposit)*100)/100;
+  $("rcSum").innerHTML=rc.total==null?`Gelezen: ${eur(sum)}${rc.deposit?` (met ${eur(rc.deposit)} statiegeld)`:""}. Geen totaal op de bon gevonden: controleer de bedragen.`
+    :Math.abs(sum-rc.total)<0.02?`Totaal op de bon ${eur(rc.total)}: klopt ✓`
+    :`<span style="color:var(--red)">Gelezen ${eur(sum)}, op de bon ${eur(rc.total)}: controleer de bedragen.</span>`;
+  $("rcSave").hidden=!rc.items.length;
+}
+$("rcFile").addEventListener("change",async e=>{
+  const f=(e.target&&e.target.files&&e.target.files[0])||($("rcFile").files||[])[0];if(!f||!HAS_RECEIPT)return;
+  rc=null;$("rcPanel").hidden=false;$("rcOut").innerHTML="";$("rcSum").innerHTML="";$("rcSave").hidden=true;$("rcShopRow").hidden=true;
+  $("rcStatus").textContent="Bon lezen… De eerste keer haalt de app eenmalig de tekstherkenning op (enkele MB).";
+  let text="";
+  try{
+    const T=await loadTess(),img=await shrink(f);
+    const w=await T.createWorker("nld",1,{logger:m=>{if(m&&m.status==="recognizing text")$("rcStatus").textContent=`Bon lezen… ${Math.round((m.progress||0)*100)}%`}});
+    try{text=(await w.recognize(img)).data.text||""}finally{try{await w.terminate()}catch(e){}}
+  }catch(err){$("rcStatus").textContent=`Lezen lukte niet (${err.message}). Controleer je verbinding en probeer het opnieuw.`;return}
+  finally{try{$("rcFile").value=""}catch(e){}}
+  const r=Receipt.parse(text);
+  rc={...r,items:r.items.map(x=>({...x,on:true})),shop:r.shop||listShop};
+  $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString("nl-NL")})`:""}. Controleer de regels en bedragen.`;
+  $("rcShop").innerHTML=rcShops(rc.shop);$("rcShop").value=rc.shop;$("rcShopRow").hidden=false;
+  drawRc();
+});
+$("rcShop").addEventListener("change",drawRc);
+$("rcOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,i=(t.dataset||{}).ri;if(!rc||i==null)return;const x=rc.items[+i];if(x){x.on=!x.on;drawRc()}});
+$("rcOut").addEventListener("change",e=>{const d=e.target.dataset||{};if(!rc||d.rp==null)return;const x=rc.items[+d.rp],v=parseEur(e.target.value);if(x&&v!=null&&v>=0){x.paid=v;drawRc()}});
+$("rcCancel").addEventListener("click",()=>{rc=null;$("rcPanel").hidden=true});
+$("rcSave").addEventListener("click",()=>{
+  if(!rc)return;
+  const shop=$("rcShop").value||rc.shop,arr=lists[shop]||[],m=Receipt.match(rc.items,arr);
+  const now=Date.now(),day=rc.date?Date.parse(rc.date+"T12:00:00"):NaN,t=Number.isFinite(day)&&day<now&&now-day<60*864e5&&new Date(day).toDateString()!==new Date(now).toDateString()?day:now;
+  const date=new Date(t).toISOString().slice(0,10);let ticked=0,extra=0;
+  rc.items.forEach((x,i)=>{
+    if(!x.on)return;
+    const unit=Math.round(x.paid/x.qty*100)/100,it=m[i]?arr.find(y=>y.id===m[i]):null;
+    if(it){
+      it.price=unit;if(!it.done)ticked++;it.done=true;it.upd=now;
+      if(HAS_MATCH)it.ph=Match.recordPrice(it.ph,now,unit);
+      const k=it.ean||it.q;
+      if(k){const mine=store.get("mine:"+k,[]),j=mine.findIndex(y=>y.shop===shop),row={id:now.toString(36)+i,shop,price:unit,date};if(j>=0)mine[j]=row;else mine.push(row);store.set("mine:"+k,mine)}
+      if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{...it,qty:x.qty},shop,t);
+    }else{extra++;if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{id:"bon"+now.toString(36)+i,name:x.name,price:unit,qty:x.qty,pm:{}},shop,t)}
+  });
+  store.set("spent",spendLog);saveLists();rc=null;$("rcPanel").hidden=true;renderLists();
+  toast(`Kassabon opgeslagen: ${ticked} afgevinkt op je lijstje${extra?`, ${extra} extra bij je uitgaven`:""}`);
+});
 /* ---------- Lijstje op afdeling ---------- */
 const HAS_AISLES=typeof Aisles!=="undefined";
 let listGroup=store.get("listGroup",false),aisleFix=store.get("aisleFix",{});
@@ -4638,7 +4899,7 @@ $("listItems").addEventListener("change",e=>{
   it.ai=k;aisleFix[Aisles.fixKey(it.name)]=k;store.set("aisleFix",aisleFix);saveLists();renderLists();toast(`${it.name}: ${Aisles.label(k)}`);
 });
 function renderLists(){
-  drawSpend();
+  drawSpend();if(typeof drawLive==="function")drawLive();
   const cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
   if(!listShop)listShop=[...BASESHOPS,...TANK,...customShops,...Object.keys(lists)].find(n=>(lists[n]||[]).length)||BASESHOPS[0];
   $("listShop").innerHTML=shopOptions(cnt,Object.keys(lists)||[]);
@@ -4729,11 +4990,119 @@ $("tabScan").addEventListener("click",()=>showTab("scan"));
 $("tabZoek").addEventListener("click",()=>{showTab("zoek");prefetchCjb(true)});
 $("tabList").addEventListener("click",()=>showTab("list"));
 $("tabMore").addEventListener("click",()=>showTab("more"));
+/* ---------- Lijstje samen bijhouden (eigen server) ---------- */
+// Werkt alleen met een eigen server (BOL_BASE) waarop KV-opslag LISTS staat. Op de server staan alleen namen, aantallen,
+// afgevinkt en een prijs; wie de link heeft kan meekijken en wijzigen. Elke 8 seconden kijken we of er iets veranderd is
+// (alleen als de app open is en Lijstjes zichtbaar; anders elke 30 seconden), en wat jij wijzigt gaat na ruim een seconde mee.
+const HAS_SYNC=typeof Sync!=="undefined"&&!!BOL_BASE;
+let live=store.get("live",{}),incomingLive=null,livePT=0,liveLoop=0,liveBusy=false,liveAgain=false;
+const saveLive=()=>store.set("live",live);
+const unref=t=>{try{t&&t.unref&&t.unref()}catch(e){}return t};
+async function liveReq(method,path,body){
+  const r=await withTimeout(fetch(BOL_BASE+path,body?{method,headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{method}),10000);
+  let j=null;try{j=await r.json()}catch(e){}
+  return {status:r.status,j};
+}
+const liveLink=id=>`${location.origin||""}${location.pathname||"/"}#samen=${id}`;
+async function liveShare(shop){
+  const st=live[shop];if(!st)return;
+  const link=liveLink(st.id),text=`Houd samen met mij het boodschappenlijstje van ${shop} bij: ${link}`;
+  try{if(navigator.share){await navigator.share({title:`Boodschappen ${shop}`,text});return}}catch(e){if(e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(link);toast("Link gekopieerd: stuur hem naar wie meedoet")}catch(e){toast("Kopiëren lukt niet op dit apparaat")}
+}
+function drawLive(){
+  if(!HAS_SYNC){$("liveCard").hidden=true;return}
+  const st=live[listShop],arr=lists[listShop]||[],srv=store.get("liveSrv",null);
+  $("liveCard").hidden=!st&&(!arr.length||(srv&&srv.ok===false));
+  if(!st){$("liveCard").innerHTML=`<p class="lt1">Samen bijhouden</p><p class="mut">Deel dit lijstje met een link. Wat jij of de ander toevoegt of afvinkt, zie je allebei binnen een paar seconden. Iedereen met de link kan het lijstje zien en wijzigen.</p><button type="button" data-act="liveStart">Samen bijhouden</button>`;return}
+  const tm=st.at?new Date(st.at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):"";
+  const when=st.err==="gone"?"Het gedeelde lijstje bestaat niet meer op de server (90 dagen niet gebruikt?). Stop en start opnieuw.":st.err?"Even geen verbinding met je server; wordt bijgewerkt zodra het weer kan.":tm?`Bijgewerkt om ${tm}.`:"";
+  $("liveCard").innerHTML=`<p class="lt1">Samen bijgehouden</p><p class="mut">${when}</p><div class="row"><button type="button" data-act="liveLink">Link delen</button><button type="button" data-act="liveStop">Stoppen op deze telefoon</button></div>`;
+}
+// Wat er op de telefoon veranderd is naar de server; bij een botsing samenvoegen en opnieuw (zie lib/sync.js).
+async function livePush(shop){
+  const st=live[shop];if(!st||st.err==="gone")return;
+  let mine=Sync.mark(st.base,lists[shop]||[],Date.now());
+  if(Sync.same(mine,st.base))return;
+  for(let i=0;i<4;i++){
+    const r=await liveReq("PUT","lijst/"+st.id,{base:st.v,shop,items:mine.items,tomb:mine.tomb});
+    if(r.status===200&&r.j){st.v=r.j.v;st.base=mine;st.at=Date.now();st.err="";saveLive();return}
+    if(r.status===404){st.err="gone";saveLive();return}
+    if(r.status!==409||!r.j)throw new Error(String(r.status));
+    liveTake(shop,r.j);mine=Sync.mark(st.base,lists[shop]||[],Date.now());
+    if(Sync.same(mine,st.base)){st.at=Date.now();saveLive();return}
+  }
+}
+// Stand van de server verwerken: samenvoegen met wat hier (nog) anders is.
+function liveTake(shop,doc){
+  const st=live[shop],server={items:doc.items||[],tomb:doc.tomb||{}};
+  const mine=Sync.mark(st.base,lists[shop]||[],Date.now());
+  lists[shop]=Sync.apply(lists[shop]||[],Sync.merge(mine,server,Date.now()));
+  st.v=doc.v;st.base=server;st.at=Date.now();st.err="";
+  store.set("lists",lists);saveLive();
+}
+async function livePull(shop){
+  const st=live[shop];if(!st)return;
+  const r=await liveReq("GET","lijst/"+st.id);
+  if(r.status===404){st.err="gone";saveLive();return}
+  if(r.status!==200||!r.j)throw new Error(String(r.status));
+  if(r.j.v===st.v){st.at=Date.now();st.err="";saveLive();return}
+  liveTake(shop,r.j);
+}
+async function liveSync(pull){
+  if(liveBusy){liveAgain=true;return}
+  liveBusy=true;
+  try{
+    for(const shop of Object.keys(live)){
+      try{await livePush(shop);if(pull)await livePull(shop);await livePush(shop)}catch(e){live[shop].err="net";saveLive()}
+    }
+  }finally{liveBusy=false;renderLists()}
+  if(liveAgain){liveAgain=false;liveSync(false)}
+}
+function livePushSoon(){if(!HAS_SYNC||!Object.keys(live).length)return;clearTimeout(livePT);livePT=unref(setTimeout(()=>liveSync(false),1200))}
+function liveTick(){
+  if(!HAS_SYNC||!Object.keys(live).length)return;
+  clearTimeout(liveLoop);
+  if(document.visibilityState!=="hidden")liveSync(true);
+  liveLoop=unref(setTimeout(liveTick,$("listView").hidden?30000:8000));
+}
+async function liveStart(shop){
+  const mine=Sync.mark({items:[],tomb:{}},lists[shop]||[],Date.now());
+  let r;try{r=await liveReq("POST","lijst",{shop,items:mine.items,tomb:mine.tomb})}catch(e){toast("Je server is niet bereikbaar. Probeer het zo nog eens.");return}
+  if(r.status===503){toast("Samen bijhouden staat nog niet aan op je eigen server (KV-opslag LISTS, zie de uitleg).");return}
+  if(r.status!==200||!r.j||!Sync.validId(r.j.id)){toast("Dat lukte niet. Probeer het zo nog eens.");return}
+  live[shop]={id:r.j.id,v:r.j.v,base:mine,at:Date.now(),err:""};saveLive();drawLive();liveTick();
+  await liveShare(shop);
+}
+async function liveIncoming(id){
+  if(!HAS_SYNC||!Sync.validId(id)){clearHash();return}
+  let r;try{r=await liveReq("GET","lijst/"+id)}catch(e){toast("Het gedeelde lijstje is nu niet bereikbaar.");return}
+  if(r.status!==200||!r.j){toast(r.status===404?"Dit gedeelde lijstje bestaat niet (meer).":"Het gedeelde lijstje is nu niet bereikbaar.");clearHash();return}
+  incomingLive={id,doc:r.j};
+  const shop=r.j.shop||"Gedeeld lijstje",n=(r.j.items||[]).length;
+  $("importBar").innerHTML=`<span>Gedeeld lijstje van ${esc(shop)} (${n} ${n===1?"product":"producten"}): samen bijhouden?</span><span style="display:flex;gap:6px"><button data-act="join">Doe mee</button><button data-act="skip">Negeren</button></span>`;
+  $("importBar").hidden=false;
+}
+function liveJoin(id,doc){
+  const shop=doc.shop||"Gedeeld lijstje";
+  live[shop]={id,v:0,base:{items:[],tomb:{}},at:0,err:""};
+  liveTake(shop,doc);
+  listShop=shop;store.set("listShop",listShop);renderLists();showTab("list");liveTick();
+  toast(`Je houdt nu samen het lijstje van ${shop} bij`);
+}
+$("liveCard").addEventListener("click",e=>{
+  const t=(e.target.closest&&e.target.closest("[data-act]"))||e.target,a=(t.dataset||{}).act;if(!a)return;
+  if(a==="liveStart")liveStart(listShop);
+  else if(a==="liveLink")liveShare(listShop);
+  else if(a==="liveStop"){delete live[listShop];saveLive();drawLive();toast("Deze telefoon houdt dit lijstje niet meer samen bij")}
+});
 /* ---------- Gedeeld lijstje ontvangen (via een link met #lijst=...) ---------- */
 let incoming=null;
 function clearHash(){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
 function checkIncoming(){
-  const h=location.hash||"";if(!h.startsWith("#lijst=")||typeof Deals==="undefined")return;
+  const h=location.hash||"";
+  if(h.startsWith("#samen=")){liveIncoming(h.slice(7));return}
+  if(!h.startsWith("#lijst=")||typeof Deals==="undefined")return;
   incoming=Deals.decodeList(h.slice(7));
   if(!incoming){clearHash();return}
   const n=incoming.items.length;
@@ -4741,7 +5110,9 @@ function checkIncoming(){
   $("importBar").hidden=false;
 }
 $("importBar").addEventListener("click",e=>{
-  const a=e.target.dataset?.act;if(!a||!incoming)return;
+  const a=e.target.dataset?.act;
+  if(a&&incomingLive){const x=incomingLive;incomingLive=null;$("importBar").hidden=true;$("importBar").innerHTML="";clearHash();if(a==="join")liveJoin(x.id,x.doc);return}
+  if(!a||!incoming)return;
   if(a==="import"){
     const arr=lists[incoming.shop]=lists[incoming.shop]||[],k=x=>x.ean||x.name.toLowerCase();
     for(const it of incoming.items){
@@ -4755,6 +5126,12 @@ $("importBar").addEventListener("click",e=>{
   incoming=null;$("importBar").hidden=true;$("importBar").innerHTML="";clearHash();
 });
 checkIncoming();window.addEventListener?.("hashchange",checkIncoming);
+liveTick();
+// Eén keer per dag vragen of de eigen server samen bijhouden kan (KV-opslag gekoppeld); zo niet, dan geen knop.
+(async()=>{
+  if(!HAS_SYNC)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5)return;
+  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,at:Date.now()});drawLive()}}catch(e){}
+})();
 $("basketAll").checked=!!store.get("basketAll",false);
 $("basketAll").addEventListener("change",()=>{store.set("basketAll",$("basketAll").checked);renderBasket()});
 $("shopAdd").addEventListener("submit",e=>{
