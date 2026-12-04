@@ -260,7 +260,8 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .th img{width:100%;height:100%;object-fit:contain;border-radius:7px}.th.no{background:transparent;border-style:dashed}.noimg{width:14px;height:14px;border:2px solid var(--line);border-radius:4px}.th .shb{position:absolute;right:-6px;bottom:-6px;margin:0;min-width:0;height:16px;padding:0 3px;font-size:10px}
 .og.wt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start}.sr.wt{grid-template-columns:40px minmax(0,1fr) auto}
 .lth{width:36px;height:36px;object-fit:contain;border-radius:6px;background:#fff;float:left;margin:0 8px 0 0}
-a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#zoekFilter button{padding:0 10px;font-size:13px;min-height:38px}.sres h3.zh{display:flex;justify-content:space-between;gap:8px}.sres h3.zh span:last-child{font-weight:600;text-transform:none;letter-spacing:0}
+a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#zoekFilter button{padding:0 10px;font-size:13px;min-height:38px}.sres h3.zh{display:flex;justify-content:space-between;gap:8px}
+.sres h4.kind{margin:12px 0 0;font-size:15px;font-weight:750}.sres h3.zh span:last-child{font-weight:600;text-transform:none;letter-spacing:0}
 /* Toegankelijkheid: knoppen minstens 44 × 44 pixels (richtlijn voor vingers); kleine tekstknoppen krijgen een groter raakvlak zonder groter te ogen. */
 .chips a,.schips button,#zoekFilter button,.oth summary,#refreshBtn,.addshop,.hist button,.linkbtn{min-height:44px}
 .chk{width:44px;min-height:44px}
@@ -1942,11 +1943,16 @@ function backToResults(){
 const pickHint=`<p class="mut" style="margin:8px 0 0">Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.</p>`;
 // Zoekresultaten: eerst de best passende kiezen, dan tonen van laag naar hoog (zonder prijs achteraan).
 const byMinPrice=a=>[...a].sort((x,y)=>(x.minPrice??Infinity)-(y.minPrice??Infinity));
-function localHTML(res,err,hits){
-  res=byMinPrice(res||[]);
+// Een supermarktresultaat (één product, laagste prijs en aantal winkels).
+const localRow=(g,hits)=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`;
+// Vanzelf per soort (afdeling op naam): snoep en fruit apart, het product zelf vóór een smaak. Eén soort: gewoon op prijs.
+// opt: groups (aantal soorten), per (producten per soort), single (aantal als er maar één soort is).
+function localHTML(res,err,hits,opt={groups:4,per:3,single:8}){
   if(err)return `<p class="mut">Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.</p>`;
-  if(!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
-  return `<h3>In de supermarkt</h3>`+res.map(g=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join("");
+  if(!res||!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
+  const kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(res,Aisles.byName,opt):[];
+  if(kinds.length>1)return `<h3>In de supermarkt</h3>`+kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(g=>localRow(g,hits)).join("")).join("");
+  return `<h3>In de supermarkt</h3>`+byMinPrice(res.slice(0,opt.single)).map(g=>localRow(g,hits)).join("");
 }
 // Weekfolders laden: één keer per 6 uur, eerst jsDelivr, dan GitHub zelf.
 const FOLDER_URLS=["https://cdn.jsdelivr.net/gh/7ucardie/folder_scraper@main/data/offers.json","https://raw.githubusercontent.com/7ucardie/folder_scraper/main/data/offers.json"];
@@ -1994,11 +2000,11 @@ async function liveSearch(){
   lastFull=false;
   const fx=await fixQuery(q,exactQ===q);if(my!==sSeq)return;
   const qq=fx.text;
-  const [{res,err},w]=await Promise.all([localSearch(qq,8),webSearch(qq,6)]);
+  const [{res,err},w]=await Promise.all([localSearch(qq,120),webSearch(qq,6)]);
   if(my!==sSeq)return;
-  const top=w.length?res.slice(0,5):res;
+  const opt=w.length?{groups:3,per:2,single:5}:{groups:4,per:3,single:8}; // met webshops erbij: wat minder supermarkt
   const seen=offCache.get(qq.toLowerCase());
-  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${top.length||!w.length?localHTML(top,err,seen&&seen.items):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`);
+  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${res.length||!w.length?localHTML(res,err,seen&&seen.items,opt):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`);
 }
 // Open Food Facts op naam: eerst de nieuwe zoekdienst, bij een fout of niets gevonden de oude. Alleen geslaagde zoekopdrachten worden bewaard.
 // Werkt de nieuwe dienst niet en de oude wel, dan slaat de app de nieuwe de rest van de sessie over (scheelt een verloren verzoek per zoekopdracht).
@@ -2027,9 +2033,9 @@ async function fullSearch(q0){
   const fx=await fixQuery(q0,exactQ===q0);if(my!==sSeq)return;
   const q=fx.text,hint=fixHint(fx,q0,"data-exact");
   const bolP=bolSearch(q);
-  const [{res,err},w]=await Promise.all([localSearch(q,6),webSearch(q,6)]);
+  const [{res,err},w]=await Promise.all([localSearch(q,120),webSearch(q,6)]);
   if(my!==sSeq)return;
-  const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
+  const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits,{groups:4,per:3,single:6}):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
   setOut(head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp);
