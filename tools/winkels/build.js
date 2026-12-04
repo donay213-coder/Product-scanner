@@ -9,7 +9,9 @@ const N = require('../../lib/nearby');
 
 const OUT = process.argv[2] || 'out';
 // Meerdere openbare Overpass-servers: is de eerste druk (502/504/429), dan de volgende.
-const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+// Een server waarvan de database stuk is ("No such file or directory"), slaan we de rest van de run over.
+const broken = new Set();
 const UA = 'Prijsscanner/1.0 (weekly store list; https://github.com/donay213-coder/Product-scanner)';
 // Gebied per land (met een randje over de grens: winkels net over de grens tellen ook mee) en in hoeveel vakken.
 // Iets kleinere vakken dan eerst: sinds ook alle supermarkten en buurtwinkels meegaan, is elk antwoord groter.
@@ -20,8 +22,8 @@ const MIN = { NL: { 'albert heijn': 800, jumbo: 500, lidl: 350 }, DE: { rewe: 25
 
 async function fetchTile(bbox) {
   let last;
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const url = SERVERS[attempt % SERVERS.length];
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const ok = SERVERS.filter((u) => !broken.has(u)), url = (ok.length ? ok : SERVERS)[attempt % (ok.length || SERVERS.length)];
     try {
       const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': UA }, body: 'data=' + encodeURIComponent(N.overpassQuery(bbox)) });
       if (!r.ok) throw new Error(`${new URL(url).host} ${r.status}`);
@@ -34,7 +36,12 @@ async function fetchTile(bbox) {
       const j = JSON.parse(text);
       if (j.remark && /error|timed out|out of memory/i.test(j.remark)) throw new Error(`${new URL(url).host}: ${String(j.remark).slice(0, 160)}`);
       return j;
-    } catch (e) { last = e; console.log(`vak ${bbox.join(',')}: poging ${attempt + 1} mislukt (${e.message})`); await sleep(15000 * (attempt + 1)); }
+    } catch (e) {
+      last = e;
+      if (/No such file or directory|osm3s_osm_base/.test(e.message)) broken.add(url);
+      console.log(`vak ${bbox.join(',')}: poging ${attempt + 1} mislukt (${e.message})`);
+      await sleep(Math.min(120000, 20000 * (attempt + 1))); // druk: steeds langer wachten, hooguit 2 minuten
+    }
   }
   throw last;
 }
