@@ -477,6 +477,10 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
     <p class="mut" id="prefsNote">Gegevens van Open Food Facts (ODbL), ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" als de gegevens dat duidelijk laten zien; ontbreken ze, dan staat er een vraagteken. Halal: "past" alleen met een halal-keurmerk volgens Open Food Facts; varkensvlees of alcohol in de ingrediënten geeft een waarschuwing, en zonder keurmerk staat er een vraagteken. Dit is geen medisch advies: controleer altijd de verpakking.</p>
   </details>
 </div>
+  <div class="card" id="langBox" translate="no">
+    <p style="margin:0 0 8px;font-weight:800">Taal / Language</p>
+    <div class="chips toggles" id="langPick"></div>
+  </div>
   <div class="card" id="countryBox">
     <p style="margin:0 0 8px;font-weight:800">Waar doe je boodschappen?</p>
     <div class="chips toggles" id="countryPick"></div>
@@ -592,6 +596,9 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 
 <script>
 {
+// Taal: Nederlands (standaard) of Engels. Engels = de vertaallaag (lib/i18n.js) over de pagina; prijzen en datums in het Engels.
+const LANG=(()=>{try{return JSON.parse(localStorage.getItem("lang"))==="en"?"en":"nl"}catch(e){return "nl"}})(),LOC=LANG==="en"?"en-GB":"nl-NL";
+if(LANG==="en"&&typeof I18n!=="undefined"&&typeof I18N_EN!=="undefined"&&typeof document!=="undefined"&&document.documentElement){document.documentElement.lang="en";I18n.start(document.documentElement,I18N_EN)}
 const SHOPS=[
  ["Albert Heijn","https://www.ah.nl/zoeken?query="],
  ["Jumbo","https://www.jumbo.com/zoeken/producten?searchTerms="],
@@ -611,8 +618,8 @@ const SHOPS=[
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const eur=n=>new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(n);
-const money=(n,c)=>{try{return new Intl.NumberFormat("nl-NL",{style:"currency",currency:c||"EUR"}).format(n)}catch(e){return n.toFixed(2)+" "+(c||"")}};
+const eur=n=>new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"}).format(n);
+const money=(n,c)=>{try{return new Intl.NumberFormat(LOC,{style:"currency",currency:c||"EUR"}).format(n)}catch(e){return n.toFixed(2)+" "+(c||"")}};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let stream=null,scanning=false,zx=null,current=null,lastCode="",lastAt=0;
 let myShops=store.get("myShops",[]),favs=store.get("favs",[]),batch=null; // Mijn winkels, Vaste boodschappen, Achter elkaar scannen
@@ -942,7 +949,7 @@ async function lookup(code,q){
 /* ---------- Zonder bereik: eerder gescande producten en bewaarde prijzen ---------- */
 function seenGet(c){const x=store.get("seen",[]).find(y=>y[0]===c);return x?x[1]:null}
 function seenPut(c,p){const keep={...p,cats:(p.cats||[]).slice(-8)};delete keep.desc;store.set("seen",[[c,keep],...store.get("seen",[]).filter(y=>y[0]!==c)].slice(0,300))}
-const whenTxt=t=>{const d=new Date(t),n=new Date(),tm=d.toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"});return d.toDateString()===n.toDateString()?"vandaag "+tm:d.toLocaleDateString("nl-NL",{day:"numeric",month:"short"})+" "+tm};
+const whenTxt=t=>{const d=new Date(t),n=new Date(),tm=d.toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"});return d.toDateString()===n.toDateString()?"vandaag "+tm:d.toLocaleDateString(LOC,{day:"numeric",month:"short"})+" "+tm};
 function updateOffline(){
   const el=$("offBanner");if(!el)return;const off=navigator.onLine===false;
   el.hidden=!(off||cjbStale);
@@ -1221,7 +1228,7 @@ const countryOf=shop=>typeof Shops!=="undefined"&&Shops.isDe&&shop&&Shops.isDe(s
 function drawBorder(rows){
   const el=$("border"),r=typeof Border!=="undefined"?Border.compare(rows,{home:country==="de"?"DE":"NL",isDe:n=>typeof Shops!=="undefined"&&Shops.isDe(n)}):null;
   if(!r){el.innerHTML="";el.hidden=true;return}
-  const yr=new Date().getFullYear(),day=d=>{if(!d)return "";const t=new Date(d);return t.toLocaleDateString("nl-NL",{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
+  const yr=new Date().getFullYear(),day=d=>{if(!d)return "";const t=new Date(d);return t.toLocaleDateString(LOC,{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
   const row=o=>`<li><div><strong>${esc(o.name)}</strong><div class="sub">${esc([[o.shop,(o.place||"").split(",")[0]].filter(Boolean).join(", "),day(o.date)].filter(Boolean).join(" · "))}</div></div><div><div class="p">${eur(o.price)}</div>${o.diff!=null?`<div class="diff ${o.diff<0?"down":o.diff>0?"up":"best"}">${o.diff<0?eur(-o.diff)+" goedkoper":o.diff>0?eur(o.diff)+" duurder":"even duur"}</div>`:""}</div></li>`;
   el.innerHTML=`<h3 class="ch" style="margin-top:14px">Buurlanden</h3><ul class="list">${r.others.map(row).join("")}</ul>`
     +`<p class="mut" style="margin:6px 0 0">${r.home?`${esc(r.homeName)}: ${eur(r.home.price)} bij ${esc(r.home.shop)}.`:`In ${esc(r.homeName)} nog geen prijs bekend.`} Prijzen buiten Nederland komen van Open Prices: door mensen ingestuurd, per winkel en soms wat ouder (hooguit een jaar). Statiegeld of Pfand zit er niet in.</p>`;
@@ -1269,7 +1276,7 @@ function render(){
   const priceRow=(x,i)=>{
     const dd=best&&x.cur==="EUR"?x.price-best.price:null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
-    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place,x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
     return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div></div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
   $("prices").innerHTML=list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
@@ -1344,7 +1351,7 @@ const favCfg=()=>store.get("favAuto",{every:0,day:6});
 function drawFavAuto(){
   const c=favCfg();$("favEvery").value=String(c.every);$("favDay").value=String(c.day);
   const nx=typeof Recent!=="undefined"?Recent.nextOcc(Date.now(),c,store.get("favAutoLast",null)):null;
-  $("favAutoInfo").textContent=!c.every?"Je vaste boodschappen (ster op de productkaart) gaan dan vanzelf op het lijstje van hun winkel.":!favs.length?"Je hebt nog geen vaste boodschappen: tik op de ster bij een product.":`Volgende keer: ${new Date(nx).toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"})} (${favs.length} vaste ${favs.length===1?"boodschap":"boodschappen"}).`;
+  $("favAutoInfo").textContent=!c.every?"Je vaste boodschappen (ster op de productkaart) gaan dan vanzelf op het lijstje van hun winkel.":!favs.length?"Je hebt nog geen vaste boodschappen: tik op de ster bij een product.":`Volgende keer: ${new Date(nx).toLocaleDateString(LOC,{weekday:"long",day:"numeric",month:"long"})} (${favs.length} vaste ${favs.length===1?"boodschap":"boodschappen"}).`;
 }
 function favAutoRun(){
   const c=favCfg();if(!c.every||!favs.length||typeof Recent==="undefined")return;
@@ -1410,6 +1417,9 @@ function renderCountry(){
 $("countryPick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-country]"))||e.target,k=(t.dataset||{}).country;if(k!=="nl"&&k!=="de"||k===country)return;
   country=k;store.set("country",k);renderCountry();renderMyShops();fillShopSelect();renderLists();if(current&&!$("result").hidden)render();refreshDeals()});
 renderCountry();
+// Taal kiezen: opnieuw laden, zodat de pagina in één keer in de nieuwe taal staat.
+$("langPick").innerHTML=[["nl","Nederlands"],["en","English"]].map(([k,l])=>`<button type="button" data-lang="${k}" aria-pressed="${LANG===k}">${l}</button>`).join("");
+$("langPick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-lang]"))||e.target,k=(t.dataset||{}).lang;if((k==="nl"||k==="en")&&k!==LANG){store.set("lang",k);location.reload()}});
 /* ---------- Achter elkaar scannen: elk product meteen op het lijstje van de goedkoopste (van jouw) winkel(s) ---------- */
 function startBatch(){unlockAudio();batch={n:0,items:[]};$("batchPanel").hidden=false;drawBatch();if(!stream)startCam()}
 function stopBatch(){batch=null;$("batchPanel").hidden=true;if(stream)stopCam()}
@@ -1469,7 +1479,7 @@ async function tankFetch(lat,lng){
   if(j.disabled)return tankMsg("De tankprijzen staan nog niet aan op je eigen server: de sleutel TANKERKOENIG_KEY ontbreekt nog.");
   if(st===400&&/Duitsland/.test(j.error||""))return tankMsg("Dit werkt alleen in Duitsland.");
   if(j.error)return tankMsg(j.error);
-  const s=j.stations||[],km=d=>d.toLocaleString("nl-NL",{maximumFractionDigits:1})+" km",p3=v=>"€ "+v.toLocaleString("nl-NL",{minimumFractionDigits:3,maximumFractionDigits:3});
+  const s=j.stations||[],km=d=>d.toLocaleString(LOC,{maximumFractionDigits:1})+" km",p3=v=>"€ "+v.toLocaleString(LOC,{minimumFractionDigits:3,maximumFractionDigits:3});
   if(!s.length)return tankMsg("Geen tankstations gevonden binnen 5 km.");
   $("tankOut").innerHTML=s.map(x=>`<li><div><strong>${esc(x.brand||x.name)}</strong><div class="sub">${x.dist!=null?km(x.dist)+" · ":""}${x.open?"":"<b>dicht</b> · "}${esc(x.address||x.name)}</div></div><div class="p">${x.price!=null?p3(x.price):"–"}</div></li>`).join("");
   $("tankSrc").hidden=false;$("tankSum").textContent=TANKS.find(t=>t[0]===tankType)[1]+(s[0].price!=null?" vanaf "+p3(s[0].price):"");
@@ -1530,7 +1540,7 @@ function renderAllergens(){
 }
 $("allergens").addEventListener("click",e=>{if(e.target.dataset&&e.target.dataset.openPrefs){showTab("more");$("prefsBox").open=true;$("prefsWrap").scrollIntoView({behavior:"smooth",block:"start"})}});
 const diffHTML=d=>d==null?"":d===0?" (gelijk)":` (<span class="${d<0?"okx":"warnx"}">${d<0?"▼":"▲"} ${eur(Math.abs(d))}</span>)`;
-const fmtDay=t=>new Date(t).toLocaleDateString("nl-NL",{day:"numeric",month:"short"});
+const fmtDay=t=>new Date(t).toLocaleDateString(LOC,{day:"numeric",month:"short"});
 // Prijsverloop: sparklijn (rustige lijn, laatste punt in nadrukkleur) en de prijs van een maand geleden of sinds toevoegen.
 function trendLine(x){
   const now=Date.now(),tr=Match.priceTrend(x.ph,now);if(!tr)return "";
@@ -1679,7 +1689,7 @@ async function runDiag(){
       const ch=await withTimeout(loadCjb(),60000),n=ch.reduce((a,c)=>a+c.items.length,0);
       const m=Match.findMatches(ch,Match.buildQuery({q:"halfvolle melk 1 l"})),s=store.get("cjbStat",null);
       const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"uitgepakt "+Diag.fmtBytes(s.size)+" (over het netwerk gecomprimeerd, ongeveer een kwart)"} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
-      add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString("nl-NL")} · testkoppeling: melk bij ${m.length} winkels${dl}`});
+      add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString(LOC)} · testkoppeling: melk bij ${m.length} winkels${dl}`});
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
     if(typeof Barcodes!=="undefined"){
       const res=await Promise.all(Barcodes.DIAG.map(async d=>{
@@ -1720,7 +1730,7 @@ $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reloa
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
 $("diagCopy").addEventListener("click",async()=>{
-  const t=Diag.report(diagRes,{version:window.APP_VERSION||"ontwikkelversie",ua:navigator.userAgent||"",at:new Date().toLocaleString("nl-NL")});
+  const t=Diag.report(diagRes,{version:window.APP_VERSION||"ontwikkelversie",ua:navigator.userAgent||"",at:new Date().toLocaleString(LOC)});
   try{await navigator.clipboard.writeText(t);toast("Gekopieerd. Plak het in een bericht.")}catch(e){toast("Kopiëren lukt niet op dit apparaat")}
 });
 
@@ -1913,7 +1923,7 @@ async function loadWorldProducts(name,my){
   }));
   if(got.some(Boolean)&&my===zSeq)drawWorld();
 }
-const fmtD=d=>{try{return new Date(d).toLocaleDateString("nl-NL",{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
+const fmtD=d=>{try{return new Date(d).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}};
 function prodRow(p){
   const sub=[p.brand,p.qty,p.db,p.op?`gebruikersprijs${p.op.shop?" bij "+p.op.shop:""}${p.op.place?" ("+p.op.place+")":""}${p.op.date?", "+fmtD(p.op.date):""}`:""].filter(Boolean).join(" · ");
   return `<button class="sr wt" data-code="${esc(p.code)}">${thumb(p.img,"")}<span><strong>${esc(p.name)}</strong><span class="sub">${esc(sub)}</span></span><span class="r">${p.op?eur(p.op.price):"bekijk ›"}</span></button>`;
@@ -2012,7 +2022,7 @@ function pvChart(ser){
   const X=v=>L+(t1>t0?(v-t0)/(t1-t0):0.5)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
   // Traplijn: een prijs blijft gelijk tot de volgende meting (geen schuine lijn alsof hij geleidelijk veranderde).
   const d=ser.map((p,i)=>i?"H"+X(t[i]).toFixed(1)+" V"+Y(p.price).toFixed(1):"M"+X(t[0]).toFixed(1)+" "+Y(p.price).toFixed(1)).join(" ");
-  const mn=Math.min(...ps),mx=Math.max(...ps),mon=s=>{try{return new Date(s).toLocaleDateString("nl-NL",{month:"short",year:"numeric"})}catch(e){return s}};
+  const mn=Math.min(...ps),mx=Math.max(...ps),mon=s=>{try{return new Date(s).toLocaleDateString(LOC,{month:"short",year:"numeric"})}catch(e){return s}};
   const grid=[mn,mx].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(eur(v))}</text>`).join("");
   // Alleen het laatste punt zichtbaar; de andere zijn onzichtbare, ruime tikvlakken.
   const last=ser.length-1,pts=ser.map((p,i)=>`<circle data-pi="${i}" cx="${X(t[i]).toFixed(1)}" cy="${Y(p.price).toFixed(1)}" r="${i===last?5:10}" fill="${i===last?"var(--ink)":"transparent"}"${i===last?' stroke="var(--card)" stroke-width="2"':""}><title>${esc(fmtD(p.date))}: ${esc(eur(p.price))}</title></circle>`).join("");
@@ -2135,7 +2145,7 @@ $("bkFile").addEventListener("change",async e=>{
   if(!parts.length)parts.push("opgeslagen gegevens");
   const skip=r.skipped.length?` ${r.skipped.length===1?"1 onderdeel kon":r.skipped.length+" onderdelen konden"} niet gelezen worden en ${r.skipped.length===1?"wordt":"worden"} overgeslagen.`:"";
   bkPending=r.data;$("bkMsg").textContent="";
-  $("bkSum").textContent=`Back-up${s.at?" van "+new Date(s.at).toLocaleDateString("nl-NL"):""}: ${parts.join(", ")}.${skip} Dit vervangt wat nu op dit apparaat staat.`;
+  $("bkSum").textContent=`Back-up${s.at?" van "+new Date(s.at).toLocaleDateString(LOC):""}: ${parts.join(", ")}.${skip} Dit vervangt wat nu op dit apparaat staat.`;
   $("bkConfirm").hidden=false;
 });
 $("bkYes").addEventListener("click",()=>{if(!bkPending)return;Backup.applyBackup(localStorage,bkPending);bkPending=null;location.reload()});
@@ -2268,7 +2278,7 @@ function planHTML(plan){
   }
   if(alts.length===0&&rec.n===1)h+=`<p class="mut" style="margin:6px 0 0">Meer winkels is niet goedkoper.</p>`;
   h+=`<p class="mut planmin">Extra winkel de moeite waard vanaf <select data-act="splitmin" aria-label="Drempel voor een extra winkel">${[1,2,3,5,10].map(v=>`<option value="${v}"${v===thr?" selected":""}>${eur(v)}</option>`).join("")}</select>${plan.mine==="used"?" · Alleen jouw winkels (Mijn winkels).":plan.mine==="none"?" · Geen prijzen van jouw winkels: alle winkels vergeleken.":""}</p>`;
-  if(HAS_NEAR)h+=near?`<p class="mut" style="margin:4px 0 0">Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ${esc(new Date(near.at).toLocaleDateString("nl-NL"))}). Naast een andere winkel kost een extra winkel ${eur(thr/3)}, verder dan ${Nearby.FAR_KM} km ${eur(thr*2)}. <button class="lnk" data-act="nearby">Vernieuwen</button> <button class="lnk" data-act="nearbyOff">Uitzetten</button></p>`
+  if(HAS_NEAR)h+=near?`<p class="mut" style="margin:4px 0 0">Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ${esc(new Date(near.at).toLocaleDateString(LOC))}). Naast een andere winkel kost een extra winkel ${eur(thr/3)}, verder dan ${Nearby.FAR_KM} km ${eur(thr*2)}. <button class="lnk" data-act="nearby">Vernieuwen</button> <button class="lnk" data-act="nearbyOff">Uitzetten</button></p>`
     :`<p class="mut" style="margin:4px 0 0"><button class="lnk" data-act="nearby">Afstand meetellen</button>: winkels naast elkaar maken een extra winkel minder moeite, een winkel ver weg meer. Vraagt eenmalig je locatie.</p>`;
   return h;
 }
@@ -2449,7 +2459,7 @@ $("rcFile").addEventListener("change",async e=>{
   finally{try{$("rcFile").value=""}catch(e){}}
   const r=Receipt.parse(text);
   rc={...r,items:r.items.map(x=>({...x,on:true})),shop:r.shop||listShop};
-  $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString("nl-NL")})`:""}. Controleer de regels en bedragen.`;
+  $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString(LOC)})`:""}. Controleer de regels en bedragen.`;
   $("rcShop").innerHTML=rcShops(rc.shop);$("rcShop").value=rc.shop;$("rcShopRow").hidden=false;
   drawRc();
 });
@@ -2622,7 +2632,7 @@ function drawLive(){
   const st=live[listShop],arr=lists[listShop]||[],srv=store.get("liveSrv",null);
   $("liveCard").hidden=!st&&(!arr.length||(srv&&srv.ok===false));
   if(!st){$("liveCard").innerHTML=`<p class="lt1">Samen bijhouden</p><p class="mut">Deel dit lijstje met een link. Wat jij of de ander toevoegt of afvinkt, zie je allebei binnen een paar seconden. Iedereen met de link kan het lijstje zien en wijzigen.</p><button type="button" data-act="liveStart">Samen bijhouden</button>`;return}
-  const tm=st.at?new Date(st.at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"}):"";
+  const tm=st.at?new Date(st.at).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"}):"";
   const when=st.err==="gone"?"Het gedeelde lijstje bestaat niet meer op de server (90 dagen niet gebruikt?). Stop en start opnieuw.":st.err?"Even geen verbinding met je server; wordt bijgewerkt zodra het weer kan.":tm?`Bijgewerkt om ${tm}.`:"";
   $("liveCard").innerHTML=`<p class="lt1">Samen bijgehouden</p><p class="mut">${when}</p><div class="row"><button type="button" data-act="liveLink">Link delen</button><button type="button" data-act="liveStop">Stoppen op deze telefoon</button></div>`;
 }
@@ -2794,7 +2804,7 @@ function drawShopFound(){
     else{
       const show=shopFoundAll?f.items:f.items.slice(0,8);
       const many=new Set(f.items.map(x=>x.src)).size>1,yr=new Date().getFullYear();
-      const day=d=>{const t=new Date(d);return t.toLocaleDateString("nl-NL",{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
+      const day=d=>{const t=new Date(d);return t.toLocaleDateString(LOC,{day:"numeric",month:"short",...(t.getFullYear()!==yr?{year:"numeric"}:{})})};
       const row=(x,i)=>{const sub=[many||x.src!=="Open Prices"?x.src:"",x.deal,x.place&&x.place+(x.country&&x.country!=="NL"?" ("+x.country+")":""),x.date&&day(x.date)].filter(Boolean).join(" · ");
         return `<li><div><strong>${esc(x.name)}</strong>${x.qty?` <span class="mut">${esc(x.qty)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}<div class="sub">${esc(sub)}</div></div><div><div class="p">${x.price!=null?eur(x.price):"prijs onbekend"}</div></div><button type="button" class="addi" data-sfadd="${i}" aria-label="Op lijstje: ${esc(x.name)}">${PLUSSVG}</button></li>`};
       h=`<div class="sfhead"><p style="margin:0"><strong>Gevonden bij ${shop}</strong></p><span class="mut">${f.items.length} product${f.items.length===1?"":"en"}</span></div>`
