@@ -38,6 +38,12 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   u.click('tabList'); u.click('orderBtn'); await u.wait(500);
   const uo = u.strip(u.els.orderOut.innerHTML);
   ok(/Supermarktdata niet bereikbaar/.test(uo) && /ah\.nl\/zoeken/.test(u.els.orderOut.innerHTML) && !/add-multiple/.test(u.els.orderOut.innerHTML), 'zonder supermarktdata: zoeklinks en een melding');
+  // alles gevonden: "(alle 2 producten)" en "(1 product)" in plaats van "2 van 2"
+  for (const [items, want] of [[lists['Albert Heijn'].slice(0, 2), /Alles in je AH-winkelmandje \(alle 2 producten\)/], [lists['Albert Heijn'].slice(0, 1), /Alles in je AH-winkelmandje \(1 product\)/]]) {
+    const a = mkT({ lists: JSON.stringify({ 'Albert Heijn': items }) });
+    a.click('tabList'); a.click('orderBtn'); await a.wait(500);
+    ok(want.test(a.strip(a.els.orderOut.innerHTML)), 'AH-knop: ' + want.source.replace(/\\/g, ''));
+  }
   // leeg
   const e = mkT({});
   e.click('tabList'); e.click('orderBtn'); await e.wait(200);
