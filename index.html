@@ -260,7 +260,8 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .th img{width:100%;height:100%;object-fit:contain;border-radius:7px}.th.no{background:transparent;border-style:dashed}.noimg{width:14px;height:14px;border:2px solid var(--line);border-radius:4px}.th .shb{position:absolute;right:-6px;bottom:-6px;margin:0;min-width:0;height:16px;padding:0 3px;font-size:10px}
 .og.wt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start}.sr.wt{grid-template-columns:40px minmax(0,1fr) auto}
 .lth{width:36px;height:36px;object-fit:contain;border-radius:6px;background:#fff;float:left;margin:0 8px 0 0}
-a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#zoekFilter button{padding:0 10px;font-size:13px;min-height:38px}.sres h3.zh{display:flex;justify-content:space-between;gap:8px}.sres h3.zh span:last-child{font-weight:600;text-transform:none;letter-spacing:0}
+a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#zoekFilter button{padding:0 10px;font-size:13px;min-height:38px}.sres h3.zh{display:flex;justify-content:space-between;gap:8px}
+.sres h4.kind{margin:12px 0 0;font-size:15px;font-weight:750}.sres h3.zh span:last-child{font-weight:600;text-transform:none;letter-spacing:0}
 /* Toegankelijkheid: knoppen minstens 44 × 44 pixels (richtlijn voor vingers); kleine tekstknoppen krijgen een groter raakvlak zonder groter te ogen. */
 .chips a,.schips button,#zoekFilter button,.oth summary,#refreshBtn,.addshop,.hist button,.linkbtn{min-height:44px}
 .chk{width:44px;min-height:44px}
@@ -724,7 +725,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-6814519";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-67a13a5";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1903,19 +1904,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 // (1) je eigen keuze, (2) de categorie van Open Food Facts, (3) woorden in de naam. Lukt dat niet: "Overig".
 // Woorden: "!" = beslissend (diepvries), "~" = zwak (smaak of ingrediënt, zoals "melk" in "Hagelslag melk").
 const AISLES = [
-  ['groente', 'Groente en fruit', ['~banaan', '~bananen', 'komkommer', 'komkommers', 'ui', 'uien', 'tomaat', 'tomaten', '~appel', '~appels', '~peer', '~peren', '~sinaasappel', '~sinaasappels', '~mandarijn', '~mandarijnen', '~citroen', '~citroenen', '~limoen', 'druiven', '~aardbeien', '~blauwe bessen', '~frambozen', '~kiwi', '~mango', '~ananas', '~meloen', 'avocado', 'spinazie', 'sla', 'ijsbergsla', 'rucola', 'andijvie', 'boerenkool', 'champignons', '~paprika', '~paprikas', 'wortel', 'wortels', 'wortelen', 'winterpeen', 'courgette', 'aubergine', 'pompoen', 'pompoenen', 'broccoli', 'bloemkool', 'prei', 'knoflook', 'aardappel', 'aardappelen', 'aardappels', 'kruimige', 'sperziebonen', 'doperwten', 'snijbonen', 'spruitjes', 'gember', 'radijs', 'bleekselderij', 'kruiden', 'peterselie', 'basilicum', 'koriander', 'salade', 'maaltijdsalade', 'rauwkost', 'groente', 'groenten', 'soepgroenten', 'wokgroenten', 'stamppotgroenten', 'fruit', 'fruitsalade']],
-  ['brood', 'Brood en gebak', ['brood', 'broden', 'bolletjes', 'bollen', 'pistolets', 'stokbrood', 'baguette', 'croissant', 'croissants', 'beschuit', 'krentenbollen', 'ontbijtkoek', 'tijgerbrood', 'casino', 'afbakbroodjes', 'broodjes', 'pita', 'naan', 'crackers', 'knackebrod', 'rijstwafels', 'muffins', 'appeltaart', 'taart', 'gebak', 'tompouce', 'saucijzenbroodje', 'chocoladebroodjes', 'chocoladebroodje', 'taartjes', 'koffiebroodjes', 'borrelbrood', 'appelflap', 'appelflappen', 'roomboterkoek', 'boterkoek', 'croissantjes', 'saucijzenbroodjes']],
+  ['groente', 'Groente en fruit', ['jonagold', 'elstar', 'kanzi', 'pink lady', 'granny smith', 'braeburn', 'junami', 'handappels', 'stoofperen', 'fruitschaal', '~banaan', '~bananen', 'komkommer', 'komkommers', 'ui', 'uien', 'tomaat', 'tomaten', '~appel', '~appels', '~peer', '~peren', '~sinaasappel', '~sinaasappels', '~mandarijn', '~mandarijnen', '~citroen', '~citroenen', '~limoen', 'druiven', '~aardbeien', '~blauwe bessen', '~frambozen', '~kiwi', '~mango', '~ananas', '~meloen', 'avocado', 'spinazie', 'sla', 'ijsbergsla', 'rucola', 'andijvie', 'boerenkool', 'champignons', '~paprika', '~paprikas', 'wortel', 'wortels', 'wortelen', 'winterpeen', 'courgette', 'aubergine', 'pompoen', 'pompoenen', 'broccoli', 'bloemkool', 'prei', 'knoflook', 'aardappel', 'aardappelen', 'aardappels', 'kruimige', 'sperziebonen', 'doperwten', 'snijbonen', 'spruitjes', 'gember', 'radijs', 'bleekselderij', 'kruiden', 'peterselie', 'basilicum', 'koriander', 'salade', 'maaltijdsalade', 'rauwkost', 'groente', 'groenten', 'soepgroenten', 'wokgroenten', 'stamppotgroenten', 'fruit', 'fruitsalade']],
+  ['brood', 'Brood en gebak', ['taart', 'kruimeltaart', 'brood', 'broden', 'bolletjes', 'bollen', 'pistolets', 'stokbrood', 'baguette', 'croissant', 'croissants', 'beschuit', 'krentenbollen', 'ontbijtkoek', 'tijgerbrood', 'casino', 'afbakbroodjes', 'broodjes', 'pita', 'naan', 'crackers', 'knackebrod', 'rijstwafels', 'muffins', 'appeltaart', 'taart', 'gebak', 'tompouce', 'saucijzenbroodje', 'chocoladebroodjes', 'chocoladebroodje', 'taartjes', 'koffiebroodjes', 'borrelbrood', 'appelflap', 'appelflappen', 'roomboterkoek', 'boterkoek', 'croissantjes', 'saucijzenbroodjes']],
   ['vlees', 'Vlees, vis en vega', ['~kip', 'kipfilet', 'kippendijen', 'kippenpoten', 'filet', 'gehakt', 'gehaktballen', 'hamburger', 'hamburgers', 'burger', 'burgers', 'biefstuk', 'steak', 'schnitzel', 'karbonade', 'karbonades', 'lapjes', 'spek', 'spekjes', 'shoarma', 'gyros', 'braadworst', 'worstjes', 'saucijzen', 'slavink', 'slavinken', 'nuggets', 'vleesvervanger', 'garden gourmet', 'vegetarische slager', 'beyond meat', 'vegaburger', 'vegetarische', 'tofu', 'tempeh', 'zalm', 'tonijnsteak', 'kabeljauw', 'pangasius', 'garnalen', 'mosselen', 'vis', 'visfilet', 'haring', 'makreel', 'kibbeling', 'lekkerbekje', 'rundvlees', 'varkensvlees', 'stoofvlees', 'sukadelappen', 'vlees', 'kotelet', 'koteletten', 'lamskotelet', 'drumsticks', 'kipdijfilet', 'spareribs', 'ossenhaas', 'varkenshaas']],
   ['kaas', 'Kaas en vleeswaren', ['kaas', 'plakken kaas', 'geitenkaas', 'mozzarella', 'brie', 'camembert', 'feta', 'parmezaan', 'parmigiano', 'beemster', 'old amsterdam', 'goudse', 'leerdammer', 'roomkaas', 'smeerkaas', 'zuivelspread', 'ham', 'achterham', 'beenham', 'salami', 'cervelaat', 'boterhamworst', 'leverworst', 'kipfilet plakken', 'rosbief', 'fricandeau', 'ontbijtspek', 'filet americain', 'pate', 'pastei', '~rookworst', 'knakworst', 'knakworstjes', 'hummus', 'tapenade', 'tapas', 'olijven', 'slaatje', 'salade kip', 'eiersalade', 'tonijnsalade', 'zalmslaatje', 'dip', 'dips', 'salsa']],
-  ['zuivel', 'Zuivel en eieren', ['~melk', 'halfvolle', 'volle melk', 'magere melk', 'karnemelk', 'chocolademelk', 'yoghurt', 'kwark', 'skyr', 'vla', 'pudding', 'toetje', 'toetjes', 'boter', 'roomboter', 'margarine', 'halvarine', 'slagroom', 'room', 'kookroom', 'creme fraiche', 'zure room', 'ei', 'eieren', 'scharreleieren', 'koffiemelk', 'koffieroom', 'drinkyoghurt', 'alpro', 'havermelk', 'sojamelk', 'amandelmelk', 'becel', 'blue band', 'zuivel']],
+  ['zuivel', 'Zuivel en eieren', ['optimel', 'almhof', 'danoontje', 'roomyoghurt', '~melk', 'halfvolle', 'volle melk', 'magere melk', 'karnemelk', 'chocolademelk', 'yoghurt', 'kwark', 'skyr', 'vla', 'pudding', 'toetje', 'toetjes', 'boter', 'roomboter', 'margarine', 'halvarine', 'slagroom', 'room', 'kookroom', 'creme fraiche', 'zure room', 'ei', 'eieren', 'scharreleieren', 'koffiemelk', 'koffieroom', 'drinkyoghurt', 'alpro', 'havermelk', 'sojamelk', 'amandelmelk', 'becel', 'blue band', 'zuivel']],
   ['ontbijt', 'Ontbijt en beleg', ['pindakaas', 'hagelslag', 'vlokken', 'chocoladepasta', 'hazelnootpasta', 'nutella', 'speculoospasta', 'jam', 'confiture', 'honing', 'stroop', 'appelstroop', 'muisjes', 'gestampte muisjes', 'vruchtenhagel', 'cruesli', 'muesli', 'granola', 'havermout', 'cornflakes', 'ontbijtgranen', 'brinta', 'pindakaas', 'notenpasta', 'chocoladevlokken', 'de ruijter', 'venz', 'haver', 'havervlokken', 'oats', 'overnight oats', 'ontbijtkoek', 'sandwich spread']],
   ['pasta', 'Pasta, rijst en wereldkeuken', ['pasta', 'spaghetti', 'macaroni', 'penne', 'fusilli', 'tagliatelle', 'lasagne', 'lasagnebladen', 'ravioli', 'tortellini', 'gnocchi', 'rijst', 'zilvervliesrijst', 'mie', 'noedels', 'noodles', 'couscous', 'bulgur', 'quinoa', 'tortilla', 'tortillas', 'wraps', 'taco', 'tacos', 'nachos', 'kokosmelk', 'sojasaus', 'ketjap', 'sambal', 'kroepoek', 'boemboe', 'currypasta', 'woksaus', 'conimex', 'honig', '!mix voor', 'verstegen', 'sriracha', 'trassie', 'atjar', 'matzes', 'go tan', 'santa maria', 'old el paso']],
   ['conserven', 'Soep, saus en conserven', ['!soep', 'bouillon', 'bouillonblokjes', 'tomatenpuree', 'passata', 'tomatenblokjes', 'gepelde tomaten', 'pastasaus', 'saus', 'sauzen', 'ketchup', 'mayonaise', 'mayo', 'fritessaus', 'mosterd', 'dressing', 'azijn', 'olie', 'olijfolie', 'zonnebloemolie', 'bonen', 'kidneybonen', 'kikkererwten', 'linzen', 'mais', 'appelmoes', 'augurken', 'zilveruitjes', 'tonijn', 'sardines', 'blik', 'zout', 'peper', 'kruidenmix', 'bloem', 'suiker', 'bakmix', 'paneermeel', 'unox', 'heinz', 'calve', 'hak', 'remia', 'bonenschotel', 'balsamico', 'tomato frito', 'zeezout', 'sea salt', 'kruiden en specerijen', 'specerijen', '!pastasaus', '!maggi', '!knorr']],
-  ['snoep', 'Koek, snoep en chips', ['chips', 'crisps', 'pringles', 'nootjes', 'noten', 'pindas', 'cashewnoten', 'borrelnootjes', 'zoutjes', 'popcorn', 'koek', 'koekjes', 'biscuit', 'biscuits', 'stroopwafels', 'wafels', 'speculaas', 'kano', 'eierkoeken', '~chocolade', '~chocola', 'reep', 'repen', 'chocolonely', 'milka', 'snickers', 'mars', 'twix', 'kitkat', 'm m s', 'snoep', 'drop', 'winegums', 'haribo', 'zuurtjes', 'kauwgom', 'pepermunt', 'marshmallows', 'lays', 'doritos', 'tuc', 'cookies', 'cookie', 'koeken', 'maoam', 'zuurstokken', 'zuurstok', 'uitdeelzak', 'snoepjes', 'lolly', 'lollys', 'toffees', 'bonbons', 'pralines', 'chocoladeletter', 'pepernoten', 'kruidnoten', 'snack mix', 'brownie', 'brownies', 'notenmix', 'studentenhaver', 'gesuikerde', 'gesuikerd', 'toblerone', 'verkade', 'droste', 'lindt', 'ritter sport', 'cote d or', 'spritsen', 'sprits', 'kletskoppen', 'krakelingen', 'cake', 'cakes', 'cakeplakjes', 'plakcake', 'custardcakes', 'kanos', 'digestive', 'mcvities', 'liga', 'milkbreak', 'scholiertje', 'evergreen', 'sultana', 'bastogne', 'lu']],
-  ['dranken', 'Frisdrank, sap, koffie en thee', ['cola', 'coca cola', 'pepsi', 'fanta', 'sprite', '7up', 'frisdrank', 'limonade', 'siroop', 'ranja', 'sap', 'jus', 'jus d orange', 'smoothie', 'water', 'mineraalwater', 'bronwater', 'spa', 'chaudfontaine', 'bar le duc', 'ice tea', 'icetea', 'tea', 'thee', 'koffie', 'koffiebonen', 'koffiepads', 'koffiecups', 'capsules', 'nespresso', 'senseo', 'douwe egberts', 'oploskoffie', 'energiedrank', 'red bull', 'monster', 'lipton', 'pickwick', 'maaza', 'tonic', 'ginger ale', 'cassis', 'fristi', 'chocomel', 'drinken', 'nescafe', 'energy drink', 'energydrink', 'sportdrank', 'aa drink']],
+  ['snoep', 'Koek, snoep en chips', ['knabbels', 'smikkels', 'pretzel', 'pretzels', 'snack', 'snacks', 'tijgernootjes', 'red band', 'venco', 'katja', 'autodrop', 'lonka', 'nougat', 'rotsjes', 'pindarotsjes', 'fruitella', 'mentos', 'skittles', 'smarties', 'spekjes', 'schuimpjes', 'zoete appels', 'dropjes', 'pepsels', 'borrelnoten', 'pindamix', 'cheetos', 'm ms', 'chocos', '!btween', 'cashew', 'pinda mix', 'cashew pinda', 'chips', 'crisps', 'pringles', 'nootjes', 'noten', 'pindas', 'cashewnoten', 'borrelnootjes', 'zoutjes', 'popcorn', 'koek', 'koekjes', 'biscuit', 'biscuits', 'stroopwafels', 'wafels', 'speculaas', 'kano', 'eierkoeken', '~chocolade', '~chocola', 'reep', 'repen', 'chocolonely', 'milka', 'snickers', 'mars', 'twix', 'kitkat', 'm m s', 'snoep', 'drop', 'winegums', 'haribo', 'zuurtjes', 'kauwgom', 'pepermunt', 'marshmallows', 'lays', 'doritos', 'tuc', 'cookies', 'cookie', 'koeken', 'maoam', 'zuurstokken', 'zuurstok', 'uitdeelzak', 'snoepjes', 'lolly', 'lollys', 'toffees', 'bonbons', 'pralines', 'chocoladeletter', 'pepernoten', 'kruidnoten', 'snack mix', 'brownie', 'brownies', 'notenmix', 'studentenhaver', 'gesuikerde', 'gesuikerd', 'toblerone', 'verkade', 'droste', 'lindt', 'ritter sport', 'cote d or', 'spritsen', 'sprits', 'kletskoppen', 'krakelingen', 'cake', 'cakes', 'cakeplakjes', 'plakcake', 'custardcakes', 'kanos', 'digestive', 'mcvities', 'liga', 'milkbreak', 'scholiertje', 'evergreen', 'sultana', 'bastogne', 'lu']],
+  ['dranken', 'Frisdrank, sap, koffie en thee', ['van de boom', 'frisfruit', 'drank', 'dubbelfrisss', 'appelsientje', 'flevosap', 'tintelfruit', 'roosvicee', 'karvan cevitam', 'wicky', 'taksi', 'capri sun', 'sourcy', 'crystal clear', 'fruitdrink', 'vitaminwater', 'cider', 'cola', 'coca cola', 'pepsi', 'fanta', 'sprite', '7up', 'frisdrank', 'limonade', 'siroop', 'ranja', 'sap', 'jus', 'jus d orange', 'smoothie', 'water', 'mineraalwater', 'bronwater', 'spa', 'chaudfontaine', 'bar le duc', 'ice tea', 'icetea', 'tea', 'thee', 'koffie', 'koffiebonen', 'koffiepads', 'koffiecups', 'capsules', 'nespresso', 'senseo', 'douwe egberts', 'oploskoffie', 'energiedrank', 'red bull', 'monster', 'lipton', 'pickwick', 'maaza', 'tonic', 'ginger ale', 'cassis', 'fristi', 'chocomel', 'drinken', 'nescafe', 'energy drink', 'energydrink', 'sportdrank', 'aa drink']],
   ['alcohol', 'Bier en wijn', ['bier', 'pils', 'speciaalbier', 'heineken', 'grolsch', 'amstel', 'hertog jan', 'brand', 'bavaria', 'jupiler', 'radler', 'wijn', 'rode wijn', 'witte wijn', 'rose', 'prosecco', 'cava', 'champagne', 'port', 'sherry', 'jenever', 'whisky', 'wodka', 'rum', 'gin', 'likeur', 'cider', 'alcoholvrij bier', 'krat', 'chardonnay', 'sauvignon', 'sauvignon blanc', 'merlot', 'cabernet', 'pinot', 'pinot grigio', 'shiraz', 'syrah', 'malbec', 'tempranillo', 'rioja', 'chablis', 'verdejo', 'riesling', 'primitivo', 'montepulciano', 'chianti', 'bordeaux', 'cotes du rhone', 'lambrusco', 'moscato', 'jopen', 'texels', 'la chouffe', 'leffe', 'affligem', 'hoegaarden', 'westmalle', 'duvel', 'la trappe', 'corona', 'desperados', 'ipa', 'tripel', 'dubbel', 'weizen', 'weissbier', 'witbier', 'bockbier']],
   ['diepvries', 'Diepvries', ['!diepvries', 'bevroren', 'ijs', 'ijsjes', 'roomijs', 'magnum', 'ola', 'cornetto', 'vissticks', 'iglo', 'patat', 'friet', 'frites', 'kroketten', 'kroket', 'frikandel', 'frikandellen', 'bitterballen', 'loempia', 'loempias', 'pizza', 'pizzas', 'diepvriesgroente', 'spinazie a la creme', 'bladerdeeg', 'pizzadeeg', 'taartdeeg', 'kruimeldeeg']],
-  ['drogist', 'Drogisterij en baby', ['tandpasta', 'tandenborstel', 'mondwater', 'shampoo', 'conditioner', 'douchegel', 'deodorant', 'deo', 'zeep', 'handzeep', 'bodylotion', 'dagcreme', 'nachtcreme', 'zonnebrand', 'scheermesjes', 'scheerschuim', 'maandverband', 'tampons', 'inlegkruisjes', 'luiers', 'pampers', 'billendoekjes', 'babyvoeding', 'flesvoeding', 'nutrilon', 'paracetamol', 'ibuprofen', 'pleisters', 'vitamine', 'vitamines', 'wattenschijfjes', 'make up', 'mascara', 'nagellak', 'haargel', 'haarlak', 'tissues', 'zakdoekjes', 'nivea', 'andrelon', 'reinigingsdoekjes', 'vochtige doekjes', 'gezichtsreiniger', 'serum', 'haarverf', 'oral b', 'zendium', 'prodent', 'sensodyne', 'babypap',  'opvolgmelk', 'zuigelingenvoeding', 'zwemluier', 'dextrose', '!olvarit', '!bambix', '!nutrilon', '4m', '6m', '8m', '10m', '12m', 'peuter', 'baby']],
+  ['drogist', 'Drogisterij en baby', ['bonbebe', 'olvarit', 'knijpfruit', 'tandpasta', 'tandenborstel', 'mondwater', 'shampoo', 'conditioner', 'douchegel', 'deodorant', 'deo', 'zeep', 'handzeep', 'bodylotion', 'dagcreme', 'nachtcreme', 'zonnebrand', 'scheermesjes', 'scheerschuim', 'maandverband', 'tampons', 'inlegkruisjes', 'luiers', 'pampers', 'billendoekjes', 'babyvoeding', 'flesvoeding', 'nutrilon', 'paracetamol', 'ibuprofen', 'pleisters', 'vitamine', 'vitamines', 'wattenschijfjes', 'make up', 'mascara', 'nagellak', 'haargel', 'haarlak', 'tissues', 'zakdoekjes', 'nivea', 'andrelon', 'reinigingsdoekjes', 'vochtige doekjes', 'gezichtsreiniger', 'serum', 'haarverf', 'oral b', 'zendium', 'prodent', 'sensodyne', 'babypap',  'opvolgmelk', 'zuigelingenvoeding', 'zwemluier', 'dextrose', '!olvarit', '!bambix', '!nutrilon', '4m', '6m', '8m', '10m', '12m', 'peuter', 'baby']],
   ['huishouden', 'Huishouden en dieren', ['wc papier', 'wcpapier', 'toiletpapier', 'keukenpapier', 'keukenrol', 'afwasmiddel', 'vaatwastabletten', 'vaatwasmiddel', 'wasmiddel', 'waspoeder', 'wascapsules', 'wasverzachter', 'allesreiniger', 'schoonmaakmiddel', 'bleek', 'glorix', 'wc eend', 'ontkalker', 'sponzen', 'schuursponsjes', 'vaatdoekjes', 'vuilniszakken', 'vuilniszak', 'afvalzakken', 'aluminiumfolie', 'huishoudfolie', 'bakpapier', 'boterhamzakjes', 'diepvrieszakjes', 'batterijen', 'lampen', 'kaarsen', 'waxinelichtjes', 'kattenvoer', 'hondenvoer', 'kattenbakvulling', 'kattengrit', 'hondensnacks', 'voer', 'whiskas', 'felix', 'pedigree', 'brekkies', 'brokjes', 'smuldier', 'kattensnoepjes', 'vogelvoer', 'strooisel']],
 ];
 const OTHER = ['overig', 'Overig'];
@@ -1941,7 +1942,7 @@ const CAT_RULES = [
 ];
 
 const norm = (s) => String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-  .replace(/['’`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  .replace(/['’‘`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
 const KW = AISLES.map(([key, , words]) => [key, words.map((w) => {
   const strong = w[0] === '!', weak = w[0] === '~', k = norm(w.replace(/^[!~]/, ''));
@@ -1965,11 +1966,13 @@ function byName(name) {
   const s = norm(name);
   if (!s) return null;
   const words = s.split(' '), padded = ` ${s} `;
-  let best = null, top = 0;
+  let best = null, top = 0, weakOnly = false;
   for (const [key, kws] of KW) for (const { k, f } of kws) {
     const sc = hit(k, words, padded) * f;
-    if (sc > top) { top = sc; best = key; }
+    if (sc > top) { top = sc; best = key; weakOnly = f < 1; }
   }
+  // Alleen een smaakwoord als fruit ("Van de Boom Appel 1 l") en een inhoud in liters: dan is het drinken.
+  if (best === 'groente' && weakOnly && /\d\s*(l|liter|ml|cl)( |$)/.test(s)) return 'dranken';
   return best;
 }
 
@@ -2254,11 +2257,28 @@ const SYN = [['wcpapier', 'wc papier', 'toiletpapier', 'closetpapier'], ['deo', 
 const words = (s) => M.norm(s).split(' ').filter(Boolean);
 const hasPhrase = (nn, p) => (' ' + nn).includes(' ' + p);
 // Alle vormen van een woord als één patroon: peer → pe(e)r + (en|s|e|eren); druif → drui(f|v)…; banaan → ba(a)n…
-function forms(t) {
+function formBody(t) {
   const st = stem(t).replace(/[.*+?^${}()|[\]\\]/g, '');
   if (st.length < 3) return null;
-  const body = st.replace(/([aeou])([^aeiou]+)$/, '$1{1,2}$2').replace(/f$/, '[fv]').replace(/s$/, '[sz]');
-  return new RegExp('(^| )' + body + '(en|s|e|eren|ers)?( |$)');
+  return st.replace(/([aeou])([^aeiou]+)$/, '$1{1,2}$2').replace(/f$/, '[fv]').replace(/s$/, '[sz]');
+}
+function forms(t) { const b = formBody(t); return b ? new RegExp('(^| )' + b + '(en|s|e|eren|ers)?( |$)') : null; }
+const wordForm = (t) => { const b = formBody(t); return b ? new RegExp('^' + b + '(en|s|e|eren|ers)?$') : null; };
+// Het product zelf of alleen een smaak? "Elstar appels" gaat over appels, "Rode kool met appel", "Appel & perzik" en
+// "Appel Banaan Peer" niet: dan staat het woord na met/en/stukjes/smaak of naast een ander smaakwoord.
+const FLAVOR_BEFORE = new Set(['met', 'en', 'stukjes', 'smaak', 'van', 'op', 'in']), FLAVOR_AFTER = new Set(['en', 'met', 'smaak']);
+const FLAVORS = new Set(('appel appels banaan bananen peer peren perzik perziken aardbei aardbeien framboos frambozen mango kaneel rozijn rozijnen bosvruchten ' +
+  'vanille chocolade karamel ui ham kaas paprika kip honing citroen sinaasappel kers kersen ananas abrikoos pompoen spinazie tomaat zout peper ' +
+  'knoflook kruiden munt hazelnoot noten pinda kokos limoen bosbes bosbessen cranberry granaatappel').split(' '));
+function isHead(nn, wre) {
+  const ws = nn.split(' ');
+  for (let i = 0; i < ws.length; i++) {
+    if (!wre.test(ws[i])) continue;
+    const prev = ws[i - 1], next = ws[i + 1];
+    if (FLAVOR_BEFORE.has(prev) || FLAVOR_AFTER.has(next) || FLAVORS.has(prev) || FLAVORS.has(next)) continue;
+    return true;
+  }
+  return false;
 }
 // Zoekvraag naar termen: synoniemgroepen worden één term (§n), de rest gewone woorden.
 function queryTerms(query) {
@@ -2335,7 +2355,7 @@ function correct(index, query) {
 function searchLocal(index, query, { max = 8 } = {}) {
   const { groups: syn, terms } = queryTerms(query);
   if (!terms.length && !syn.length) return [];
-  const rx = terms.map(forms);
+  const rx = terms.map(forms), wr = terms.map(wordForm);
   const qs = M.parseSize(query), whole = M.norm(M.stripSize(query));
   const groups = new Map();
   for (const e of index) {
@@ -2344,7 +2364,7 @@ function searchLocal(index, query, { max = 8 } = {}) {
     if (sc < 0) continue;
     for (let k = 0; k < terms.length; k++) {
       const t = terms[k];
-      if (e.nn.startsWith(t) || e.nn.includes(' ' + t) || (rx[k] && rx[k].test(e.nn))) sc += 3;
+      if (e.nn.startsWith(t) || e.nn.includes(' ' + t) || (rx[k] && rx[k].test(e.nn))) sc += 3 + (wr[k] && isHead(e.nn, wr[k]) ? 2 : 0);
       else if (e.nn.includes(t)) sc += 1;
       else { sc = -1; break; }
     }
@@ -2481,7 +2501,24 @@ function pickImage(hits, item) {
   const h = pickHit((hits || []).filter((x) => x && x.img), item);
   return h ? h.img : '';
 }
-const API = { buildIndex, searchLocal, correct, stem, offUrls, parseOff, rankForPrefs, pickHit, pickImage, foodCandidates };
+// Zoekresultaten vanzelf per soort (classify: naam → soort, bv. Aisles.byName). Eerst de soort met de meeste producten
+// waar het woord echt het product is (beste score: appels, niet appeldrank), dan de grootste; onbekend onderaan.
+// Per groep de best passende en populairste, getoond met de goedkoopste bovenaan.
+function groupKinds(results, classify, { groups = 4, per = 3 } = {}) {
+  const by = new Map(), list = results || [], top = Math.max(...list.map((r) => r.score));
+  for (const r of list) {
+    const key = (classify && classify([r.name, r.size].filter(Boolean).join(' '))) || 'overig'; // met inhoud: 750 ml is drinken
+    if (!by.has(key)) by.set(key, { key, head: 0, all: [] });
+    const g = by.get(key); g.all.push(r); if (r.score === top) g.head++;
+  }
+  const unknown = (g) => (g.key === 'overig' ? 1 : 0); // een onbekende soort nooit boven een bekende
+  return [...by.values()].sort((a, b) => unknown(a) - unknown(b) || b.head - a.head || b.all.length - a.all.length).slice(0, groups).map((g) => ({
+    key: g.key, total: g.all.length,
+    items: [...g.all].sort((a, b) => b.score - a.score || b.shops - a.shops || a.minPrice - b.minPrice).slice(0, per)
+      .sort((a, b) => b.score - a.score || a.minPrice - b.minPrice),
+  }));
+}
+const API = { buildIndex, searchLocal, groupKinds, correct, stem, offUrls, parseOff, rankForPrefs, pickHit, pickImage, foodCandidates };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Search = API;
 
 })();</script>
@@ -6302,11 +6339,17 @@ function backToResults(){
 const pickHint=`<p class="mut" style="margin:8px 0 0">Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.</p>`;
 // Zoekresultaten: eerst de best passende kiezen, dan tonen van laag naar hoog (zonder prijs achteraan).
 const byMinPrice=a=>[...a].sort((x,y)=>(x.minPrice??Infinity)-(y.minPrice??Infinity));
-function localHTML(res,err,hits){
-  res=byMinPrice(res||[]);
+// Een supermarktresultaat (één product, laagste prijs en aantal winkels).
+const localRow=(g,hits)=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`;
+// Vanzelf per soort (afdeling op naam): snoep en fruit apart, het product zelf vóór een smaak. Eén soort: gewoon op prijs.
+// opt: groups (aantal soorten), per (producten per soort), single (aantal als er maar één soort is).
+function localHTML(res,err,hits,opt={groups:4,per:3,single:8}){
   if(err)return `<p class="mut">Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.</p>`;
-  if(!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
-  return `<h3>In de supermarkt</h3>`+res.map(g=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join("");
+  if(!res||!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
+  const good=res.filter(r=>r.score>=3),pool=good.length?good:res; // alleen een stukje middenin (aardappel bij appel) telt niet mee
+  const kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(pool,Aisles.byName,opt):[];
+  if(kinds.length>1)return `<h3>In de supermarkt</h3>`+kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(g=>localRow(g,hits)).join("")).join("");
+  return `<h3>In de supermarkt</h3>`+byMinPrice(pool.slice(0,opt.single)).map(g=>localRow(g,hits)).join("");
 }
 // Weekfolders laden: één keer per 6 uur, eerst jsDelivr, dan GitHub zelf.
 const FOLDER_URLS=["https://cdn.jsdelivr.net/gh/7ucardie/folder_scraper@main/data/offers.json","https://raw.githubusercontent.com/7ucardie/folder_scraper/main/data/offers.json"];
@@ -6354,11 +6397,11 @@ async function liveSearch(){
   lastFull=false;
   const fx=await fixQuery(q,exactQ===q);if(my!==sSeq)return;
   const qq=fx.text;
-  const [{res,err},w]=await Promise.all([localSearch(qq,8),webSearch(qq,6)]);
+  const [{res,err},w]=await Promise.all([localSearch(qq,5000),webSearch(qq,6)]);
   if(my!==sSeq)return;
-  const top=w.length?res.slice(0,5):res;
+  const opt=w.length?{groups:3,per:2,single:5}:{groups:4,per:3,single:8}; // met webshops erbij: wat minder supermarkt
   const seen=offCache.get(qq.toLowerCase());
-  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${top.length||!w.length?localHTML(top,err,seen&&seen.items):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`);
+  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${res.length||!w.length?localHTML(res,err,seen&&seen.items,opt):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`);
 }
 // Open Food Facts op naam: eerst de nieuwe zoekdienst, bij een fout of niets gevonden de oude. Alleen geslaagde zoekopdrachten worden bewaard.
 // Werkt de nieuwe dienst niet en de oude wel, dan slaat de app de nieuwe de rest van de sessie over (scheelt een verloren verzoek per zoekopdracht).
@@ -6387,9 +6430,9 @@ async function fullSearch(q0){
   const fx=await fixQuery(q0,exactQ===q0);if(my!==sSeq)return;
   const q=fx.text,hint=fixHint(fx,q0,"data-exact");
   const bolP=bolSearch(q);
-  const [{res,err},w]=await Promise.all([localSearch(q,6),webSearch(q,6)]);
+  const [{res,err},w]=await Promise.all([localSearch(q,5000),webSearch(q,6)]);
   if(my!==sSeq)return;
-  const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
+  const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits,{groups:4,per:3,single:6}):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
   setOut(head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp);
