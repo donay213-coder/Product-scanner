@@ -221,6 +221,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 /* lijstjes */
 .schips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.schips::-webkit-scrollbar{display:none}
 .schips button{flex:none;min-height:40px;border-radius:99px;border:1.5px solid var(--line);font-weight:700;padding:0 14px;gap:6px}
+.ochoices{display:grid;gap:8px}.ochoice{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;min-height:56px}.ochoice .oct{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}.ochoice .p{font-weight:800;white-space:nowrap;flex:none}.ochoice:active{border-color:var(--ink)}
 .schips.wrap{flex-wrap:wrap;overflow:visible;margin:10px 0}.schips.wrap:empty{display:none}
 #shopFound .list li:first-child .addi{border-color:var(--line)}
 .sfhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.sfbtns{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
@@ -2903,21 +2904,44 @@ function orderSection(s){
   if(s.mode==="app")return `<div class="osec">${head}<p class="mut">Bestel deze producten in de app van ${esc(s.shop)}:</p>${list(false,false)}</div>`;
   return `<div class="osec">${head}<p class="mut">Niet online te bestellen. Neem dit lijstje mee naar de winkel:</p>${list(false,false)}</div>`;
 }
+let orderChains=null,orderChoices=[],orderPick=null;
 async function showOrder(){
-  if(orderShown){orderShown=false;$("orderOut").innerHTML="";$("orderBtn").setAttribute("aria-expanded","false");return}
-  orderShown=true;$("orderBtn").setAttribute("aria-expanded","true");$("orderOut").innerHTML=`<p class="mut">Bezig…</p>`;
-  let chains=null;try{chains=await loadCjb()}catch(e){}
+  if(orderShown){orderShown=false;orderPick=null;$("orderOut").innerHTML="";$("orderBtn").setAttribute("aria-expanded","false");return}
+  orderShown=true;orderPick=null;$("orderBtn").setAttribute("aria-expanded","true");$("orderOut").innerHTML=`<p class="mut">Bezig…</p>`;
+  orderChains=null;try{orderChains=await loadCjb()}catch(e){}
   if(!orderShown)return;
+  orderChoices=Order.choices?Order.choices(lists):[];
+  drawOrder();
+}
+// Eerst kiezen (alles bij één winkel of verdeeld), dan per winkel de snelste manier om het mandje te vullen.
+function orderChoicesHTML(){
+  const best1=orderChoices.find(o=>o.kind==="one"),cheapest=Math.min(...orderChoices.filter(o=>o.kind!=="now").map(o=>o.total)),nPriced=Math.max(...orderChoices.map(o=>o.priced));
+  const modeOf=s=>{const k=Order.chainKeyByName(s);return !Order.canOrder(s)?`${s}: niet online`:k==="ah"?"":k==="jumbo"?`${s}: per product toevoegen`:k==="picnic"?`${s}: in de app`:`${s}: per product zoeken`};
+  const row=(o,i)=>{
+    const title=o.kind==="one"||o.kind==="ah"?`Alles bij ${o.shops[0]}`:o.kind==="split"?`${o.shops.length} winkels: ${andList(o.shops)}`:"Zoals je lijstjes nu staan";
+    const sub=[o.kind==="now"&&o.shops.length>1?andList(o.shops):"",o.saving?`${eur(o.saving)} goedkoper dan alles bij ${best1?best1.shops[0]:"één winkel"}`:"",o.extra?`${eur(o.extra)} duurder dan alles bij ${best1?best1.shops[0]:"één winkel"}`:"",o.kind!=="now"&&o.total===cheapest&&o.kind==="split"?"goedkoopst":"",
+      o.allCart?"alles in één keer in je mandje":o.shops.map(modeOf).filter(Boolean).join(" · "),o.priced<nPriced?`${o.priced} van ${nPriced} producten met prijs`:""].filter(Boolean).join(" · ");
+    return `<button type="button" class="ochoice" data-ochoice="${i}"><span class="oct"><strong>${esc(title)}</strong><span class="sub">${esc(sub)}</span></span><span class="p">${eur(o.total)}</span></button>`;
+  };
+  return `<p style="margin:0 0 4px;font-weight:800">Hoe wil je bestellen?</p><p class="mut" style="margin:0 0 8px">Alleen winkels waar je online kunt bestellen. Elke winkel rekent eigen bezorgkosten en heeft vaak een minimumbedrag; die zitten niet in deze bedragen.</p>`
+    +`<div class="ochoices">${orderChoices.map(row).join("")}</div>`;
+}
+function drawOrder(){
+  if(!orderPick&&orderChoices.length>1){$("orderOut").innerHTML=orderChoicesHTML();return}
+  const chains=orderChains;
   // Alleen een zekere koppeling gaat het winkelmandje in; anders een zoeklink.
   const findLink=(key,it)=>{
     const c=chains&&chains.find(x=>x.key===key);if(!c)return null;
     const m=Match.findSame([c],Match.buildQuery(it.mq?it.mq:it.q?{q:it.q}:{q:it.name}))[0];
     return m?m.link:null;
   };
-  const plan=Order.orderPlan(lists,findLink);
-  $("orderOut").innerHTML=!plan.length?`<p class="mut">Er staat niets op je lijstjes om te bestellen.</p>`
-    :(chains?"":`<p class="mut">Supermarktdata niet bereikbaar: je krijgt zoeklinks in plaats van productlinks.</p>`)+plan.map(orderSection).join("")+`<p class="mut" style="margin-top:10px">Je rekent af in de webshop van de winkel: daar log je in en kies je een bezorg- of ophaalmoment. Prijzen kunnen afwijken van wat de app toont.</p>`;
+  const plan=Order.orderPlan(orderPick?orderPick.lists:lists,findLink);
+  const back=orderPick&&orderChoices.length>1?`<button type="button" class="linkbtn" data-oback="1">← Andere keuze</button>`:"";
+  $("orderOut").innerHTML=back+(!plan.length?`<p class="mut">Er staat niets op je lijstjes om te bestellen.</p>`
+    :(chains?"":`<p class="mut">Supermarktdata niet bereikbaar: je krijgt zoeklinks in plaats van productlinks.</p>`)+plan.map(orderSection).join("")+`<p class="mut" style="margin-top:10px">Je rekent af in de webshop van de winkel: daar log je in en kies je een bezorg- of ophaalmoment. Prijzen kunnen afwijken van wat de app toont.</p>`);
 }
+$("orderOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ochoice],[data-oback]"))||e.target,d=t.dataset||{};
+  if(d.ochoice!=null&&orderChoices[+d.ochoice]){orderPick=orderChoices[+d.ochoice];drawOrder()}else if(d.oback){orderPick=null;drawOrder()}});
 $("orderBtn").addEventListener("click",showOrder);
 
 $("shop").addEventListener("change",()=>{const n=$("shop").value==="__new";$("newShop").hidden=!n;if(n)$("newShop").focus()});

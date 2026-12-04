@@ -22,11 +22,11 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   ok(t.els.orderCard.hidden === false && t.mk('orderOut').innerHTML === '', 'knop "Alle lijstjes bestellen", overzicht pas na tikken');
   t.click('orderBtn'); await t.wait(500);
   const h = t.els.orderOut.innerHTML, o = t.strip(h); console.log('BESTELLEN:', o);
-  ok(o.indexOf('Albert Heijn') < o.indexOf('Jumbo') && o.indexOf('Jumbo') < o.indexOf('Dirk') && o.indexOf('Dirk') < o.indexOf('Buurtsuper Jansen'), 'volgorde: AH, Jumbo, Dirk, eigen winkel');
+  ok(o.indexOf('Albert Heijn') < o.indexOf('Jumbo') && o.indexOf('Jumbo') < o.indexOf('Dirk') && o.indexOf('Dirk') < o.indexOf('Buurtsuper Jansen'), 'volgorde: AH, Jumbo, dan wat niet online kan (Dirk, eigen winkel)');
   ok(/href="https:\/\/www\.ah\.nl\/mijnlijst\/add-multiple\?p=1:2&amp;p=2:1"/.test(h) && /Alles in je AH-winkelmandje \(2 van 3 producten\)/.test(o), 'AH: één knop voor het winkelmandje met nummer en aantal');
   ok(/Niet gevonden op ah\.nl/.test(o) && /href="https:\/\/www\.ah\.nl\/zoeken\?query=Wc-papier"/.test(h), 'AH: niet gevonden product met zoeklink');
   ok(/href="https:\/\/www\.jumbo\.com\/producten\/x"/.test(h) && /tik op elk product/i.test(o), 'Jumbo: link naar de productpagina en uitleg');
-  ok(/href="https:\/\/www\.dirk\.nl\/zoeken\/producten\/halfvolle%20melk%201%20l"/.test(h), 'Dirk: zoeklink');
+  ok(!/dirk\.nl/.test(h) && /Dirk.*Niet online te bestellen.*halfvolle melk 1 l/.test(o), 'Dirk bezorgt niet: lijstje meenemen, geen zoeklink');
   ok(/Buurtsuper Jansen.*Niet online te bestellen.*Brood/.test(o), 'eigen winkel: niet online');
   ok(!/Gekocht/.test(o), 'afgevinkte producten niet bestellen');
   ok((h.match(/<a /g) || []).length === (h.match(/target="_blank" rel="noopener"/g) || []).length, 'alle links openen veilig in een nieuw tabblad');
