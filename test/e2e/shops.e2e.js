@@ -40,7 +40,8 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   // 3. prijs bij tankstation + op lijstje
   mk('shop').value='Shell';handlers.shop.change();mk('price').value='1,89';handlers.addForm.submit({preventDefault(){}});await wait();
   ok(/Buurtsuper Jansen/.test(strip(els.best.innerHTML)),'goedkoopste = Buurtsuper Jansen');
-  click('best',{add:'0'});
+  const bj=(els.prices.innerHTML.match(/data-add="(\d+)" aria-label="Op lijstje Buurtsuper Jansen"/)||[])[1];
+  click('prices',{add:bj}); // plusknop in de rij van Buurtsuper Jansen
   handlers.tabList.click();
   ok(/Chocoladereep/.test(strip(els.listItems.innerHTML))&&els.listShop.value==='Buurtsuper Jansen','op lijstje van de eigen winkel');
   // 4. winkel toevoegen in lijsttab, verwijderen alleen als leeg

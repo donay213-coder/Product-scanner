@@ -89,3 +89,16 @@ test('keuzes: is een andere winkel goedkoper, dan toch "alles bij Albert Heijn" 
   const noAh = O.choices({ Jumbo: [it('a', 'Kaas', { 'Albert Heijn': 5.49, Jumbo: 4.99 }), it('b', 'Cola', { Jumbo: 1.99 })] });
   assert.ok(!noAh.some((o) => o.kind === 'ah'), 'AH heeft niet alles: geen AH-keuze');
 });
+
+test('keuzes: producten nog zonder winkel (vak "") gaan mee in de verdeling, maar "" is nooit een winkel om te bestellen', () => {
+  const it = (id, name, pm) => ({ id, name, qty: 1, done: false, price: null, pm });
+  const lists = { '': [it('m', 'Melk', { 'Albert Heijn': 1.29, Jumbo: 1.19 }), it('z', 'Zonder prijs', {})], Jumbo: [it('k', 'Kaas', { 'Albert Heijn': 5.49, Jumbo: 4.99 })] };
+  const c = O.choices(lists);
+  assert.ok(c.length > 0, 'er zijn keuzes');
+  for (const o of c) {
+    assert.ok(!o.shops.includes(''), `${o.kind}: geen winkel ""`);
+    assert.ok(!('' in o.lists), `${o.kind}: geen groep ""`);
+  }
+  assert.deepStrictEqual(c.find((o) => o.kind === 'one').lists.Jumbo.map((x) => x.name), ['Melk', 'Kaas'], 'melk gaat mee naar Jumbo');
+  assert.deepStrictEqual(c.find((o) => o.kind === 'now').shops, ['Jumbo'], 'zoals het nu staat: alleen wat al een winkel heeft');
+});

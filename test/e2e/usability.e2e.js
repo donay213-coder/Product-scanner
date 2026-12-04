@@ -62,7 +62,8 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) }; // bestaande
   t.ok(t.mk('favWrap').hidden === false && /Calvé Pindakaas 350 g/.test(fv) && /3,39/.test(fv), 'Vaste boodschappen op het scanscherm: ' + fv);
   t.click('favs', { fadd: 'c:' + CODE }); await t.wait(50);
   const lists = JSON.parse(ls.lists);
-  t.ok(lists.Jumbo && lists.Jumbo.length === 1 && /Calvé/.test(lists.Jumbo[0].name) && lists.Jumbo[0].ean === CODE && lists.Jumbo[0].price === 3.39, 'één tik: op het lijstje van Jumbo: ' + ls.lists);
+  const fl = lists[''] || [];
+  t.ok(fl.length === 1 && /Calvé/.test(fl[0].name) && fl[0].ean === CODE && fl[0].pm.Jumbo === 3.39, 'één tik: op je lijstje (nog zonder winkel, Jumbo-prijs bewaard): ' + ls.lists);
   t.click('prod', { fav: '1' }); await t.wait(50);
   t.ok(JSON.parse(ls.favs).length === 0 && t.mk('favWrap').hidden === true, 'ster uit: weg uit Vaste boodschappen');
 
@@ -94,9 +95,10 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) }; // bestaande
   bt.mk('eanInput').value = CODE; bt.submit('eanForm'); await bt.wait(400);
   bt.mk('eanInput').value = ODD; bt.submit('eanForm'); await bt.wait(400);
   const L2 = JSON.parse(bls.lists || '{}');
-  bt.ok(L2.Jumbo && L2.Jumbo.length === 1 && L2.Jumbo[0].qty === 2, 'elk product op het lijstje van de goedkoopste van jouw winkels, twee keer = 2 stuks: ' + bls.lists);
+  const b2 = L2[''] || [];
+  bt.ok(b2.length === 1 && b2[0].qty === 2 && b2[0].pm.Jumbo > 0, 'op je lijstje (nog zonder winkel, met de prijzen), twee keer = 2 stuks: ' + bls.lists);
   const bo = bt.strip(bt.mk('batchOut').innerHTML);
-  bt.ok(/Calvé Pindakaas 350 g/.test(bo) && /Jumbo/.test(bo) && /niet gevonden/.test(bo), 'overzicht per scan, onbekend product gemeld: ' + bo);
+  bt.ok(/Calvé Pindakaas 350 g Staat op je lijstje/.test(bo) && /niet gevonden/.test(bo), 'overzicht per scan, onbekend product gemeld: ' + bo);
   bt.ok(/2 op je lijstje/.test(bt.mk('batchCount').textContent), 'teller: ' + bt.mk('batchCount').textContent);
   bt.click('batchStop'); await bt.wait(20);
   bt.ok(bt.mk('batchPanel').hidden === true, 'klaar: paneel dicht');

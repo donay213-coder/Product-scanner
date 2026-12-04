@@ -66,13 +66,14 @@ const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-add="(
   let t3=strip(els.basket.innerHTML);
   ok(/Goedkoopst € 3,09/.test(t3)&&!/2 winkels/.test(t3),'afgevinkt product telt niet mee, geen verdeling bij 1 product: '+t3.slice(0,120));
   click('listItems',{act:'done',id:mid});
-  // pindakaas ook bij AH (plusknop in die rij): het lijstje telt hetzelfde product één keer
+  // plusknop bij AH voor pindakaas: één regel per product, dus de pindakaas verhuist naar AH (aantal 2)
   handlers.tabScan.click();
   mk('eanInput').value='8712100000000';handlers.eanForm.submit({preventDefault(){}});await wait();
   click('prices',{add:addIdx('Albert Heijn')});
-  const all=JSON.parse(ls.lists);ok(all['Albert Heijn']&&all['Albert Heijn'].length===1,'pindakaas ook bij Albert Heijn');
+  const all=JSON.parse(ls.lists);
+  ok(all['Albert Heijn']&&all['Albert Heijn'].length===1&&all['Albert Heijn'][0].qty===2&&!all.Jumbo.some(x=>/Pindakaas/.test(x.name)),'pindakaas naar Albert Heijn, aantal 2, niet meer bij Jumbo');
   handlers.tabList.click();
   if(els.basketCard.hidden)click('listPickHead',{});
   const ta=strip(els.basket.innerHTML);
-  ok(/Jumbo € 5,19 laagste/.test(ta),'pindakaas niet dubbel geteld (Jumbo 3,09 + 2 melk = 5,19), got: '+ta.slice(0,160));
+  ok(/Jumbo € 8,28 laagste/.test(ta),'2 pindakaas en 2 melk: Jumbo € 8,28, got: '+ta.slice(0,160));
 })();

@@ -27,16 +27,16 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   // rijen: [0]=Jumbo 3,09 [1]=Albert Heijn 3,19
   click('prices',{add:'1'});                       // AH-prijs op AH-lijstje
   click('prices',{add:'1'});                       // zelfde product: aantal 2
-  click('best',{add:'0'});                         // goedkoopste (Jumbo)
+  click('best',{add:'0'});                         // "Op je lijstje": bij de gekozen winkel (AH), aantal 3
+  ok((JSON.parse(ls.lists)['Albert Heijn']||[]).length===1&&!JSON.parse(ls.lists).Jumbo,'één regel per product, bij Albert Heijn');
   handlers.tabList.click();
-  mk('listShop').value='Albert Heijn';handlers.listShop.change({target:{value:'Albert Heijn'}});
   let t=strip(els.listItems.innerHTML);
   ok(/Calvé Pindakaas/.test(t)&&/€ 3,19 per stuk/.test(t),'AH-lijstje bevat product met prijs');
   ok(/goedkoper bij Jumbo/.test(t)&&/€ 0,10/.test(t),'hint: goedkoper bij Jumbo');
-  ok(/6,38/.test(strip(els.listTotal.innerHTML)),'totaal = 2 x 3,19 = 6,38');
+  ok(/9,57/.test(strip(els.listTotal.innerHTML)),'totaal = 3 x 3,19 = 9,57');
   const id=els.listItems.innerHTML.match(/data-act="done" data-id="([^"]+)"/)[1];
   click('listItems',{act:'dec',id});
-  ok(/3,19/.test(strip(els.listTotal.innerHTML))&&!/6,38/.test(strip(els.listTotal.innerHTML)),'aantal verlagen -> totaal 3,19');
+  ok(/6,38/.test(strip(els.listTotal.innerHTML))&&!/9,57/.test(strip(els.listTotal.innerHTML)),'aantal verlagen -> totaal 6,38');
   // handmatig toevoegen zonder prijs
   mk('liName').value='bruine bonen';mk('liPrice').value='';handlers.listAdd.submit({preventDefault(){}});
   ok(/bruine bonen/.test(strip(els.listItems.innerHTML))&&/prijs onbekend/.test(strip(els.listItems.innerHTML)),'handmatig item zonder prijs');
