@@ -75,9 +75,9 @@ test('teksten uit de code hebben allemaal een Engelse vertaling', () => {
 
 test('de bewaker merkt het als een vertaling ontbreekt', () => {
   const zonder = (k) => EN.filter(([nl]) => nl !== k);
-  assert.ok(missing(zonder('Lijstjes'), staticTexts(), false).includes('Lijstjes'));
-  assert.deepStrictEqual(missing(zonder('Lijstjes teruggezet'), ['Lijstjes teruggezet'], true), ['Lijstjes teruggezet']);
-  assert.deepStrictEqual(missing(EN, ['Lijstjes teruggezet'], true), []);
+  assert.ok(missing(zonder('Lijstje'), staticTexts(), false).includes('Lijstje'));
+  assert.deepStrictEqual(missing(zonder('Lijstje teruggezet'), ['Lijstje teruggezet'], true), ['Lijstje teruggezet']);
+  assert.deepStrictEqual(missing(EN, ['Lijstje teruggezet'], true), []);
 });
 
 // Zinnen zoals de app ze op het scherm zet (met namen, getallen en datums ingevuld): helemaal Engels.

@@ -393,7 +393,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <div class="bhead"><strong>Achter elkaar scannen</strong><span class="mut" id="batchCount" aria-live="polite">0 op je lijstje</span></div>
     <p class="mut" style="margin:4px 0 8px">Elk product gaat meteen op het lijstje van de winkel waar het het goedkoopst is. Werkt de camera niet? Typ de barcode hierboven.</p>
     <ul class="list" id="batchOut"></ul>
-    <div class="row" style="margin:8px 0 0"><button class="pri" type="button" id="batchStop">Klaar</button><button type="button" id="batchLists">Naar lijstjes</button></div>
+    <div class="row" style="margin:8px 0 0"><button class="pri" type="button" id="batchStop">Klaar</button><button type="button" id="batchLists">Naar je lijstje</button></div>
   </div>
 </section>
 <div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Nieuwe scan</button><button class="ghost sq" id="searchAgain" type="button" aria-label="Zoeken"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button></div>
@@ -468,7 +468,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <section id="dealWrap" hidden>
   <h2>Deze week in de aanbieding</h2>
   <div class="hl" id="deals"></div>
-  <p class="mut" style="margin:6px 0 0">Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstjes staat.</p>
+  <p class="mut" style="margin:6px 0 0">Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstje staat.</p>
 </section>
 
 <section id="favWrap" hidden>
@@ -671,7 +671,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
           <li>de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;</li>
-          <li>bij Lijstjes, als je een winkel kiest of toevoegt waarvan de app geen supermarktprijzen heeft: de naam van die winkel naar Open Prices, om de prijzen op te halen die gebruikers bij winkels met die naam hebben ingestuurd (één keer per winkel);</li>
+          <li>bij Lijstje, als je een winkel kiest of toevoegt waarvan de app geen supermarktprijzen heeft: de naam van die winkel naar Open Prices, om de prijzen op te halen die gebruikers bij winkels met die naam hebben ingestuurd (één keer per winkel);</li>
           <li>bij "Afstand meetellen" en "Ook winkels bij mij in de buurt": de lijst met winkels van je regio (een vak van ongeveer 25 km) van GitHub, gemaakt uit OpenStreetMap. Je locatie zelf gaat nergens heen; de afstanden rekent je telefoon uit;</li>
           <li>bij "Kassabon fotograferen": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;</li>
           <li>productfoto's van Open Food Facts.</li>
@@ -705,7 +705,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <nav class="tabbar" aria-label="Hoofdmenu">
   <button id="tabScan" aria-pressed="true"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9v6M11 9v6M14 9v6M17 9v6"/></svg></span>Scannen</button>
   <button id="tabZoek" aria-pressed="false"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span>Zoeken</button>
-  <button id="tabList" aria-pressed="false"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span id="listCount"></span></span>Lijstjes</button>
+  <button id="tabList" aria-pressed="false"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg><span id="listCount"></span></span>Lijstje</button>
   <button id="tabMore" aria-pressed="false"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></span>Meer</button>
 </nav>
 </section>
@@ -1586,7 +1586,7 @@ const NEWS={id:"2026-12-04b",items:[
   ["Duitsland:","kies bij Meer je land, dan zie je Duitse winkels en Pfand."],
   ["Openingstijden:","bij winkels in de buurt zie je of ze nu open zijn."],
   ["Buurlanden:","bij een product zie je of het in een buurland goedkoper is."],
-  ["Winkel zoeken:","zoek bij Lijstjes een winkel, ook een buurtwinkel."],
+  ["Winkel zoeken:","tik bij Lijstje op Waar haal je het? en zoek een winkel, ook een buurtwinkel."],
   ["English:","kies bij Meer de taal van de app."],
   ["Bestellen:","kies eerst: alles bij één winkel of verdeeld over goedkopere winkels."]]};
 function drawNews(){
@@ -2357,6 +2357,8 @@ const allTodo=()=>Object.entries(lists).flatMap(([s,a])=>(a||[]).filter(x=>!x.do
 const oneSum=()=>Math.round(allTodo().reduce((t,[x,s])=>{const pr=priceIn(x,s);return pr!=null?t+pr*x.qty:t},0)*100)/100;
 function findIt(id){for(const [shop,arr] of Object.entries(lists)){const it=(arr||[]).find(x=>x.id===id);if(it)return {shop,arr,it}}return null}
 let pickOpen=false;
+// Wat je in "Waar haal je het?" openklapt, blijft open als het scherm opnieuw getekend wordt (bv. als de folders binnenkomen).
+const pickFolds=new Set(),foldOpen=k=>`data-fold="${k}"${pickFolds.has(k)?" open":""}`;
 function basketItems(all){
   const src=all?Object.values(lists).flat():(lists[listShop]||[]),map=new Map();
   for(const x of src){
@@ -2421,7 +2423,11 @@ function renderBasket(){
   const bi=basketItems(true),r=Match.compareBasket(bi),n=r.priced;
   const plan=n&&typeof Deals!=="undefined"&&Deals.shopPlan?Deals.shopPlan(bi,planOpts()):null;
   const rec=plan&&plan.options.length?plan.options.find(o=>o.n===plan.advice)||plan.options[0]:null;
-  const full=r.rows.filter(x=>x.complete).sort((a,b)=>a.total-b.total),part=r.rows.filter(x=>!x.complete),one=full[0]||null;
+  // Mijn winkels: die bovenaan, en "laagste" en het gele blok gaan over jouw winkels; andere winkels ingeklapt eronder.
+  // Heeft geen van jouw winkels een prijs, dan alle winkels zoals altijd.
+  const ms=hasMine()&&typeof Shops!=="undefined"&&Shops.splitMine?Shops.splitMine(r.rows,mineShops(),mineOpts()):{mine:r.rows,rest:[]};
+  const rows=ms.mine.length?ms.mine:r.rows,others=ms.mine.length?ms.rest:[],byTotal=(a,b)=>a.total-b.total;
+  const full=rows.filter(x=>x.complete).sort(byTotal),part=rows.filter(x=>!x.complete),one=full[0]||null;
   const undo=splitUndo?`<p class="mut" style="margin:10px 0 0"><button class="lnk" data-act="unsplit">Vorige keuze terugzetten</button></p>`:"";
   // Geel blok onder het lijstje: zolang (een deel) nog geen winkel heeft.
   sum.hidden=pickOpen||!(st.mode==="none"||st.loose)||!(one||rec);
@@ -2456,16 +2462,20 @@ function renderBasket(){
     for(const o of plan.options.filter(o=>o.n>rec.n)){
       const save=Math.round((rec.total-o.total)*100)/100,extra=o.n-rec.n,need=Math.round((o.need-rec.need)*100)/100,nt=nextTo(o);
       const why=near&&Math.abs(need-thr*extra)>0.005?(nt?` (${nt})`:` (een winkel ligt verder dan ${Nearby.FAR_KM} km)`):extra>1?` (${eur(thr)} per extra winkel)`:"";
-      h+=`<div class="planalt"><div>${o.n} winkels (${esc(andList(o.shops.map(sh=>sh+kmOf(sh))))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, niet de moeite waard.</div><details class="morerows"><summary>Wat koop je dan waar</summary>${picksH(o,"pick")}${already(o)?"":`<button class="abtn" data-act="split" data-n="${o.n}">Toch zo verdelen</button>`}</details></div>`;
+      h+=`<div class="planalt"><div>${o.n} winkels (${esc(andList(o.shops.map(sh=>sh+kmOf(sh))))}): ${eur(o.total)}, ${eur(save)} goedkoper${cover(o)}: minder dan ${eur(need)}${why}, niet de moeite waard.</div><details class="morerows" ${foldOpen("alt"+o.n)}><summary>Wat koop je dan waar</summary>${picksH(o,"pick")}${already(o)?"":`<button class="abtn" data-act="split" data-n="${o.n}">Toch zo verdelen</button>`}</details></div>`;
     }
     // Minder winkels (maar meer dan één) dan het advies: wat het dan kost. Eén winkel staat hieronder per winkel.
     for(const o of plan.options.filter(o=>o.n>1&&o.n<rec.n))h+=`<div class="planalt"><span>${o.n} winkels (${esc(andList(o.shops))})</span>: ${eur(o.total)}${o.have<n?` <span>(${o.have} van ${n} producten)</span>`:""}${o.have===rec.have?`, <span>${eur(o.total-rec.total)} duurder</span>`:""}</div>`;
   }
   const maxD=full.length>1?Math.round((full[full.length-1].total-full[0].total)*100):0;
-  const row=x=>{const d=one&&x.complete?Math.round((x.total-one.total)*100):0,km=kmOf(x.shop,true);
-    return `<button type="button" class="pkrow" data-act="moveall" data-shop="${esc(x.shop)}"><span class="pkr1">${shopChip(x.shop)}<span class="pkn">${esc(x.shop)}${km?`<small>${esc(km.slice(2,-1))}</small>`:""}${x.complete?"":`<small>${x.missing.length?`${x.have} van ${n}, geen ${esc(x.missing.slice(0,2).join(", "))}`:`${x.have} van ${n}`}</small>`}</span><span class="pkp"><b>${eur(x.total)}</b>${x.complete?`<small class="${d?"up":"best"}">${d?"+"+eur(d/100):"laagste"}</small>`:""}</span></span>${x.complete&&maxD?`<span class="pbar${d?"":" best"}"><i${d?` style="width:${Math.max(4,Math.round(d*100/maxD))}%"`:""}></i></span>`:""}</button>`};
+  // other: een winkel die niet bij Mijn winkels hoort (geen balkje; is hij goedkoper, dan hoeveel).
+  const tag=(d,other)=>other?(d<0?`<small class="best">${eur(-d/100)} goedkoper</small>`:d>0?`<small class="up">+${eur(d/100)}</small>`:""):`<small class="${d?"up":"best"}">${d?"+"+eur(d/100):"laagste"}</small>`;
+  const row=(x,other)=>{other=other===true;const d=one&&x.complete?Math.round((x.total-one.total)*100):0,km=kmOf(x.shop,true);
+    return `<button type="button" class="pkrow" data-act="moveall" data-shop="${esc(x.shop)}"><span class="pkr1">${shopChip(x.shop)}<span class="pkn">${esc(x.shop)}${km?`<small>${esc(km.slice(2,-1))}</small>`:""}${x.complete?"":`<small>${x.missing.length?`${x.have} van ${n}, geen ${esc(x.missing.slice(0,2).join(", "))}`:`${x.have} van ${n}`}</small>`}</span><span class="pkp"><b>${eur(x.total)}</b>${x.complete&&(one||!other)?tag(d,other):""}</span></span>${x.complete&&maxD&&!other?`<span class="pbar${d?"":" best"}"><i${d?` style="width:${Math.max(4,Math.round(d*100/maxD))}%"`:""}></i></span>`:""}</button>`};
   if(full.length)h+=`<p class="sglab">Alles bij één winkel</p><div class="pkgroup">${full.slice(0,6).map(row).join("")}</div>`;
   if(part.length)h+=`<p class="sglab">Niet alles in de winkel</p><div class="pkgroup">${part.slice(0,5).map(row).join("")}</div>`;
+  if(others.length){const o=[...others.filter(x=>x.complete).sort(byTotal).slice(0,6),...others.filter(x=>!x.complete).slice(0,5)];
+    h+=`<details class="morerows pkother" ${foldOpen("others")}><summary>Andere winkels (${o.length})</summary><div class="pkgroup">${o.map(x=>row(x,true)).join("")}</div></details>`}
   const upds=bi.filter(x=>x.pm&&Object.keys(x.pm).length&&x.upd).map(x=>x.upd);
   h+=`<p class="mut" style="margin:8px 0 0">${r.skipped?(r.skipped===1?"1 product zonder prijs is niet meegeteld. ":`${r.skipped} producten zonder prijs zijn niet meegeteld. `):""}${upds.length?`Gebaseerd op prijzen van ${Match.ageText(Math.min(...upds),Date.now())}.`:"Gebaseerd op de prijzen op het moment dat je een product op het lijstje zette."}</p>`;
   if(plan)h+=planExtras(plan);
@@ -2494,15 +2504,17 @@ function moveItems(to,goShop){
     if(ex){ex.qty=Math.max(ex.qty,x.qty);ex.price=p.price}else dst.push({...x,price:p.price});
     moved++;
   }
-  splitUndo={before,shop:listShop,after:JSON.stringify(lists)};
+  // Alleen een echte wijziging krijgt "Vorige keuze terugzetten"; anders blijft het vorige terugzetten staan.
+  const after=JSON.stringify(lists);if(after!==before)splitUndo={before,shop:listShop,after};
   listShop=goShop;store.set("listShop",listShop);
   saveLists();renderLists();return moved;
 }
 function undoSplit(){
   if(!splitUndo)return;
-  if(JSON.stringify(lists)!==splitUndo.after){splitUndo=null;renderLists();toast("Terugzetten kan niet meer: je lijstjes zijn intussen veranderd");return}
-  lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;pickOpen=false;saveLists();renderLists();toast("Lijstjes teruggezet");
+  if(JSON.stringify(lists)!==splitUndo.after){splitUndo=null;renderLists();toast("Terugzetten kan niet meer: je lijstje is intussen veranderd");return}
+  lists=JSON.parse(splitUndo.before);listShop=splitUndo.shop;store.set("listShop",listShop);splitUndo=null;pickOpen=false;saveLists();renderLists();toast("Lijstje teruggezet");
 }
+$("basket").addEventListener("toggle",e=>{const t=e.target||{},k=(t.dataset||{}).fold;if(k){if(t.open)pickFolds.add(k);else pickFolds.delete(k)}},true); // toggle bubbelt niet: vangen
 $("basket").addEventListener("change",e=>{const d=e.target.dataset||{};if(d.act==="splitmin"){store.set("splitMin",Number(e.target.value)||3);renderBasket()}});
 $("basket").addEventListener("click",e=>{const d=e.target.dataset||{},a=d.act;if(a==="nearby"){loadNearby();return}if(a==="nearbyOff"){try{localStorage.removeItem("nearby")}catch(err){}renderBasket();return}if(a==="split")applySplit(d.n);else if(a==="unsplit")undoSplit();else if(a==="moveall"&&d.shop)moveAll(d.shop)});
 /* ---------- Bespaarteller ---------- */
@@ -3123,7 +3135,7 @@ function orderChoicesHTML(){
   const best1=orderChoices.find(o=>o.kind==="one"),cheapest=Math.min(...orderChoices.filter(o=>o.kind!=="now").map(o=>o.total)),nPriced=Math.max(...orderChoices.map(o=>o.priced));
   const modeOf=s=>{const k=Order.chainKeyByName(s);return !Order.canOrder(s)?`${s}: niet online`:k==="ah"?"":k==="jumbo"?`${s}: per product toevoegen`:k==="picnic"?`${s}: in de app`:`${s}: per product zoeken`};
   const row=(o,i)=>{
-    const title=o.kind==="one"||o.kind==="ah"?`Alles bij ${o.shops[0]}`:o.kind==="split"?`${o.shops.length} winkels: ${andList(o.shops)}`:"Zoals je lijstjes nu staan";
+    const title=o.kind==="one"||o.kind==="ah"?`Alles bij ${o.shops[0]}`:o.kind==="split"?`${o.shops.length} winkels: ${andList(o.shops)}`:"Zoals je lijstje nu staat";
     const sub=[o.kind==="now"&&o.shops.length>1?andList(o.shops):"",o.saving?`${eur(o.saving)} goedkoper dan alles bij ${best1?best1.shops[0]:"één winkel"}`:"",o.extra?`${eur(o.extra)} duurder dan alles bij ${best1?best1.shops[0]:"één winkel"}`:"",o.kind!=="now"&&o.total===cheapest&&o.kind==="split"?"goedkoopst":"",
       o.allCart?"alles in één keer in je mandje":o.shops.map(modeOf).filter(Boolean).join(" · "),o.priced<nPriced?`${o.priced} van ${nPriced} producten met prijs`:""].filter(Boolean).join(" · ");
     return `<button type="button" class="ochoice" data-ochoice="${i}"><span class="oct"><strong>${esc(title)}</strong><span class="sub">${esc(sub)}</span></span><span class="p">${eur(o.total)}</span></button>`;
@@ -3142,7 +3154,7 @@ function drawOrder(){
   };
   const plan=Order.orderPlan(orderPick?orderPick.lists:lists,findLink);
   const back=orderPick&&orderChoices.length>1?`<button type="button" class="linkbtn" data-oback="1">← Andere keuze</button>`:"";
-  $("orderOut").innerHTML=back+(!plan.length?`<p class="mut">Er staat niets op je lijstjes om te bestellen.</p>`
+  $("orderOut").innerHTML=back+(!plan.length?`<p class="mut">Er staat niets op je lijstje om te bestellen.</p>`
     :(chains?"":`<p class="mut">Supermarktdata niet bereikbaar: je krijgt zoeklinks in plaats van productlinks.</p>`)+plan.map(orderSection).join("")+`<p class="mut" style="margin-top:10px">Je rekent af in de webshop van de winkel: daar log je in en kies je een bezorg- of ophaalmoment. Prijzen kunnen afwijken van wat de app toont.</p>`);
 }
 $("orderOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ochoice],[data-oback]"))||e.target,d=t.dataset||{};

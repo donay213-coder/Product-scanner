@@ -15,7 +15,7 @@ const lists = {
   t.ok(/Hoe wil je bestellen\?/.test(o) && /bezorgkosten/.test(o), 'eerst kiezen, met uitleg over bezorgkosten: ' + o.slice(0, 120));
   t.ok(/Alles bij Albert Heijn .*alles in één keer in je mandje.*€ 5,07/.test(o), 'alles bij AH in één keer in het mandje: € 5,07');
   t.ok(/2 winkels: Albert Heijn en Jumbo .*€ 0,20 goedkoper dan alles bij Albert Heijn.*Jumbo: per product toevoegen.*€ 4,87/.test(o), 'verdeeld: € 0,20 goedkoper, Jumbo per product');
-  t.ok(/Zoals je lijstjes nu staan .*Lidl: niet online/.test(o), 'zoals nu: Lidl kan niet online');
+  t.ok(/Zoals je lijstje nu staat .*Lidl: niet online/.test(o), 'zoals nu: Lidl kan niet online');
   t.ok(!/Lidl \(/.test(o) && !/Alles bij Lidl/.test(o), 'Lidl telt niet mee als winkel om te bestellen');
   t.ok(JSON.parse(ls.lists).Lidl.length === 1, 'kiezen verandert de lijstjes niet');
   // kies: alles bij AH

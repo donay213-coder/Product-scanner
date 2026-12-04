@@ -47,5 +47,5 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   // leeg
   const e = mkT({});
   e.click('tabList'); e.click('orderBtn'); await e.wait(200);
-  ok(/Er staat niets op je lijstjes/.test(e.strip(e.els.orderOut.innerHTML)), 'lege lijstjes: duidelijke melding');
+  ok(/Er staat niets op je lijstje om/.test(e.strip(e.els.orderOut.innerHTML)), 'lege lijstjes: duidelijke melding');
 })();
