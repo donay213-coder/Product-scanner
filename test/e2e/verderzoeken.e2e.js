@@ -44,6 +44,7 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   const lab = (k) => (k === 1 ? '1 resultaat' : k + ' resultaten');
   ok(strip(mk('backRes').innerHTML) === lab(n), 'knop: "' + lab(n) + '": ' + strip(mk('backRes').innerHTML));
   ok(mk('eanInput').value === 'pinda', 'zoekwoord staat nog in het veld');
+  ok(mk('nameForm').hidden === true && !/Typ hieronder de naam/.test(strip(mk('prod').innerHTML)) && mk('fixName').hidden === false, 'op naam geopend met prijzen: geen tweede zoekveld, wel "Verkeerd product?": ' + strip(mk('prod').innerHTML));
   click('backRes'); await wait(10);
   let terug = mk('searchOut').innerHTML;
   ok(mk('result').hidden === true && mk('scanBox').hidden === false && mk('backBar').hidden === true, 'terug: geen product meer, zoekscherm');
@@ -62,6 +63,19 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   ok(mk('backRes').hidden === false && mk('eanInput').value === 'pindakaas', 'Open Food Facts-resultaat: terug naar resultaten');
   click('backRes'); await wait(10);
   ok(/class="sr wt seen" data-code="5000000000002"/.test(mk('searchOut').innerHTML), 'en dat resultaat is gemarkeerd');
+
+  // 3. Scherm 3: op het productscherm meteen iets nieuws typen
+  await t.scan('8712100000000');
+  await type('melk');
+  ok(/data-sq=/.test(mk('searchOut').innerHTML) && mk('result').hidden === false, 'typen op het productscherm: resultaten, product blijft eronder staan');
+  fire('result', 'click', { target: { dataset: {}, closest: () => null } }); await wait(10);
+  ok(mk('searchOut').innerHTML === '' && mk('eanInput').value === 'melk', 'tik op het product: lijst dicht, zoekwoord blijft');
+  await type('melk');
+  const msq = (mk('searchOut').innerHTML.match(/data-sq="([^"]+)"/) || [])[1];
+  click('searchOut', { sq: msq }); await wait(400);
+  ok(mk('backRes').hidden === false && mk('eanInput').value === 'melk' && /melk/i.test(strip(mk('prod').innerHTML)), 'gekozen: nieuw product, terug gaat naar de resultaten voor "melk"');
+  mk('eanInput').value = '8712100000000'; t.submit('eanForm'); await wait(400);
+  ok(mk('backRes').hidden === true && mk('eanInput').value === '', 'barcode getypt op het productscherm: dat product, weer "Scannen"');
 
   // tabblad Zoeken: terug naar dat tabblad, met de lijst en het net bekeken product
   const z = setup({ routes, ls: { introDone: 'true' } });

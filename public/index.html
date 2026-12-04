@@ -189,6 +189,11 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .photolink{min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .backbar{display:flex;align-items:center;justify-content:space-between;margin:-4px -8px 4px}
 .backbar #newScan,.backbar #backRes{font-weight:700;padding:0 8px;gap:4px}
+#scanView{position:relative}
+#scanView[data-mode="prod"] form.ean{margin-bottom:14px}
+#eanInput::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+#scanView[data-mode="prod"] #searchOut:not(:empty){position:absolute;left:0;right:0;z-index:20;margin-top:6px;padding:2px 12px 4px;background:var(--card);border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain}
+#scanView[data-mode="prod"] #searchOut .sres{margin:4px 0 8px}
 .sr.seen{background:color-mix(in srgb,var(--tag) 22%,var(--card));border-radius:12px}
 .seenlbl{display:inline-block;margin-left:6px;padding:0 7px;border-radius:99px;background:var(--tag);color:#111;font-size:12px;font-weight:700;line-height:18px;vertical-align:1px}
 /* product */
@@ -1065,6 +1070,7 @@ async function lookup(code,q,back){
   if(code&&!q&&names[code])q=names[code];
   if(back!==true)backTo=back||null;
   showErr("");$("eanInput").value=backTo?backTo.q:"";$("result").hidden=false;onProd(true);
+  if($("eanInput").blur)$("eanInput").blur(); // toetsenbord weg: het veld blijft op het productscherm staan
   if(batch)stopBatch();
   if(stream)stopCam();$("scanBox").hidden=true;$("backBar").hidden=false;$("nameForm").hidden=true;$("fixName").hidden=true;
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
@@ -1336,7 +1342,7 @@ function pickBest(list){
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
   const best=pickBest(collectPrices()).best,pic=picTag(p.img||d.photo);
-  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name||d.query&&!current.code&&collectPrices().length?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
 }
 // Ster: bewaren als vaste boodschap (alleen bij een echt product of een zoekopdracht)
 const STAR='<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>';
@@ -1415,7 +1421,8 @@ function render(){
   current.rows=list;drawBorder(allRows);
   const hide=priceScope==="home"&&abroad.length,hn=country==="de"?"Duitsland":"Nederland";$("scopeHint").hidden=!hide;
   $("scopeHint").textContent=!hide?"":abroad.length===1?`Alleen prijzen uit ${hn}: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.`:`Alleen prijzen uit ${hn}: ${abroad.length} prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.`;
-  const known=!!p.name&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
+  // Bekend: een naam (of op naam geopend) én prijzen. Dan geen tweede zoekveld, alleen "Verkeerd product?".
+  const known=(!!p.name||!!(d.query&&!current.code))&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
   // Prijsbalkje: hoeveel duurder dan de goedkoopste, de duurste = volle lengte (alleen euro's, minstens twee verschillende prijzen)
   const c2=n=>Math.round(n*100)/100,maxD=best?Math.max(0,...list.filter(x=>x.cur==="EUR").map(x=>c2(x.price-best.price))):0;
@@ -3223,6 +3230,8 @@ function setClear(){$("eanClear").hidden=!$("eanInput").value}
 $("eanClear").addEventListener("click",()=>{$("eanInput").value="";clearSearch();setClear();$("eanInput").focus()});
 $("newScan").addEventListener("click",()=>newScan(false));
 $("backRes").addEventListener("click",backToResults);
+// Op het productscherm liggen de zoekresultaten over het product; een tik op het product sluit ze (het zoekwoord blijft).
+$("result").addEventListener("click",()=>{if($("scanView").dataset.mode==="prod"&&sHtml)setOut("")});
 $("fixName").addEventListener("click",()=>{$("nameForm").hidden=false;$("fixName").hidden=true;$("nameInput").focus()});
 $("stopBtn").addEventListener("click",stopCam);
 $("photo").addEventListener("change",e=>{const f=e.target.files[0];if(f)scanPhoto(f);e.target.value=""});
