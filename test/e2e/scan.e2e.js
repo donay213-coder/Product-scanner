@@ -4,7 +4,7 @@ const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const fake=fs.readFileSync(require('path').join(__dirname,'../fixtures/fake.json'),'utf8');
 const handlers={},els={};
 const mk=(id)=>els[id]||(els[id]=new Proxy({id,innerHTML:'',textContent:'',value:'',hidden:false,dataset:{},style:{},
-  addEventListener(t,f){(handlers[id]=handlers[id]||{})[t]=f},scrollIntoView(){},focus(){},appendChild(){},
+  addEventListener(t,f){(handlers[id]=handlers[id]||{})[t]=f},setAttribute(){},scrollIntoView(){},focus(){},appendChild(){},
   closest(){return null}},{get:(t,k)=>k in t?t[k]:undefined,set:(t,k,v)=>{t[k]=v;return true}}));
 const ls={};
 const calls=[];
