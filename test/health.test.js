@@ -236,3 +236,9 @@ test('categorienamen in het Nederlands: taxonomie-adres en uitlezen', () => {
   assert.deepStrictEqual(H.catNames(j, ['en:hazelnut-spreads', 'en:spreads']), [{ tag: 'en:hazelnut-spreads', nl: "Hazelnootpasta's" }], 'zonder Nederlandse naam overslaan');
   assert.deepStrictEqual(H.catNames(null, ['en:x']), []);
 });
+
+test('soortnamen in het Engels', () => {
+  assert.match(H.catNamesUrl(['en:spreads'], 'en'), /lc=en/);
+  assert.deepStrictEqual(H.catNames({ 'en:spreads': { name: { en: 'Spreads', nl: 'Broodbeleg' } } }, ['en:spreads'], 'en'), [{ tag: 'en:spreads', nl: 'Spreads' }]);
+  assert.deepStrictEqual(H.catNames({ 'en:spreads': { name: { en: 'Spreads', nl: 'Broodbeleg' } } }, ['en:spreads']), [{ tag: 'en:spreads', nl: 'Broodbeleg' }]);
+});

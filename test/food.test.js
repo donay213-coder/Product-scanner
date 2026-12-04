@@ -177,3 +177,17 @@ test('highlight: Engels, met uitzonderingen als cocoa butter en coconut milk', (
   const segs = F.ingredients({ ingredients_text_en: 'sugar, cocoa butter, whole milk powder, coconut milk, peanut butter, butter' }).segs;
   assert.deepStrictEqual(F.highlight(segs, ['milk', 'butter', 'milk powder'], 'en').filter((x) => x.a).map((x) => x.t), ['milk powder', 'butter']);
 });
+
+test('in het Engels: soorten, keurmerken, omschrijving en ingrediënten in het Engels', () => {
+  assert.ok(F.taxUrl('labels', ['en:vegetarian'], 'en').endsWith('&lc=en'));
+  assert.ok(F.taxUrl('labels', ['en:vegetarian']).endsWith('&lc=nl'), 'standaard Nederlands');
+  const o = { lang: 'nl', generic_name: 'chocoladehagel', generic_name_nl: 'Pure chocoladehagel', generic_name_en: 'Dark chocolate sprinkles', origins: 'Nederland',
+    ingredients_text_nl: 'suiker, cacaomassa', ingredients_text_en: 'sugar, cocoa mass' };
+  assert.strictEqual(F.descInfo(o, 'en').gen, 'Dark chocolate sprinkles');
+  assert.strictEqual(F.descInfo({ lang: 'nl', generic_name_nl: 'Pure chocoladehagel' }, 'en').gen, '', 'geen Engelse omschrijving: liever niets dan Nederlands');
+  assert.strictEqual(F.descInfo({ lang: 'en', generic_name: 'Peanut butter' }, 'en').gen, 'Peanut butter');
+  assert.strictEqual(F.ingredients(o, 'en').lang, 'en');
+  assert.match(F.ingredients(o, 'en').text, /sugar/);
+  assert.match(F.ingredients({ lang: 'nl', ingredients_text_nl: 'suiker' }, 'en').text, /suiker/, 'geen Engelse ingrediënten: dan de Nederlandse');
+  assert.ok(F.DESC_FIELDS.includes('generic_name_en'));
+});
