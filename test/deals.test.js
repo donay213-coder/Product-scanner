@@ -215,3 +215,20 @@ test('findHouse: een huismerk van één woord telt alleen vooraan in het merk (D
   assert.deepStrictEqual(D.findHouse(ch, q('Care'), same, S.HOUSE, S.HOUSE_GENERIC), []);
   assert.deepStrictEqual(D.findHouse(ch, q('Albert Heijn, Care'), same, S.HOUSE, S.HOUSE_GENERIC), [], 'AH-merk');
 });
+
+test('findHouse: smaak als "vanillesmaak" telt als smaak (vanille): naturel blijft naturel', () => {
+  const ch = [P('ah', [['De Zaanse Hoeve Yoghurt Griekse stijl vanillesmaak', 1.49, '1 kg'], ['De Zaanse Hoeve Yoghurt Griekse stijl 10% vet', 1.69, '1 kg']]),
+    P('plus', [['Melkan yoghurt Griekse stijl aardbeiensmaak', 1.29, '1 kg']])];
+  const same = [{ chain: 'jumbo', price: 3.49, unit: { v: 3.49, label: 'kg' } }];
+  const h = D.findHouse(ch, M.buildQuery({ name: 'Yoghurt Griekse stijl', brand: 'Mona', qty: '1 kg' }), same, S.HOUSE, S.HOUSE_GENERIC);
+  assert.deepStrictEqual(h.map((r) => r.name), ['De Zaanse Hoeve Yoghurt Griekse stijl 10% vet'], 'geen vanille of aardbei bij naturel');
+  const v = D.findHouse(ch, M.buildQuery({ name: 'Yoghurt Griekse stijl vanille', brand: 'Mona', qty: '1 kg' }), same, S.HOUSE, S.HOUSE_GENERIC);
+  assert.deepStrictEqual(v.map((r) => r.name), ['De Zaanse Hoeve Yoghurt Griekse stijl vanillesmaak'], 'vanille = vanillesmaak');
+  const a = D.findHouse(ch, M.buildQuery({ name: 'Yoghurt Griekse stijl aardbei', brand: 'Mona', qty: '1 kg' }), same, S.HOUSE, S.HOUSE_GENERIC);
+  assert.deepStrictEqual(a.map((r) => r.name), ['Melkan yoghurt Griekse stijl aardbeiensmaak'], 'aardbei = aardbeiensmaak');
+});
+
+test('huismerken: ook merken die alleen bij één winkel liggen (Streeckgenoten, Koggelandse, Vleeschmeesters, Kraakman, Wapenaer)', () => {
+  assert.ok(S.HOUSE.ah.includes('streeckgenoten') && S.HOUSE.hoogvliet.includes('koggelandse') && S.HOUSE.dirk.includes('vleeschmeesters'));
+  assert.ok(['kraakman', 'wapenaer'].every((p) => S.HOUSE.jumbo.includes(p)));
+});
