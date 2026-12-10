@@ -3218,13 +3218,14 @@ async function drawSugg(){
   sugg=homeSugg(res||[]);box.hidden=!sugg.length;
   const tg=listTarget();
   box.innerHTML=sugg.map((r,i)=>{const at=tg&&r.offers.find(o=>o.shop===tg),n=r.offers.length;
-    return `<button type="button" class="sr" data-si="${i}"><span><strong>${esc(recName(r))}</strong><span class="sub">${at?esc(tg):`${esc(r.offers[0].shop)}${n>1?` · ${n} winkels`:""}`}</span></span><span class="r">${at?eur(at.price):`${n>1?"vanaf ":""}${eur(r.offers[0].price)}`}</span></button>`}).join("");
+    return `<button type="button" class="sr" data-si="${i}"><span><strong>${esc(suggName(r))}</strong><span class="sub">${at?esc(tg):`${esc(r.offers[0].shop)}${n>1?` · ${n} winkels`:""}`}</span></span><span class="r">${at?eur(at.price):`${n>1?"vanaf ":""}${eur(r.offers[0].price)}`}</span></button>`}).join("");
 }
+const suggName=r=>typeof Match!=="undefined"?recName(r):[r.name,r.size].filter(Boolean).join(" ");
 const homeSugg=res=>res.map(r=>({...r,offers:(r.offers||[]).filter(o=>o&&o.price>0)})).filter(r=>r.offers.length);
 $("liSugg").addEventListener("click",e=>{
   const b=(e.target.closest&&e.target.closest("[data-si]"))||e.target,r=sugg[+(b.dataset||{}).si];if(!r)return;
   const pm={};for(const o of r.offers)if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;
-  addSimple(listTarget(),{name:recName(r),q:r.q,pm});
+  addSimple(listTarget(),{name:suggName(r),q:r.q,pm});
   $("liName").value="";sugg=[];++suggSeq;$("liSugg").hidden=true;$("liSugg").innerHTML="";
 });
 // ⋯: wat je minder vaak nodig hebt
