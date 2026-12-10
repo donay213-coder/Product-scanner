@@ -222,6 +222,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .addi:active,.addall:active{background:var(--tag);color:#111;border-color:var(--tag)}
 .src{font-size:11px;padding:0 7px}
 .srcinfo summary{min-height:40px;font-size:13px;font-weight:400;color:var(--mut)}.srcinfo p{margin:0 0 6px}
+.zmore{margin-top:8px}.zmore>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer;list-style:none}.zmore>summary::-webkit-details-marker{display:none}.zmore>summary::after{content:"›";font-size:24px;line-height:1;color:var(--mut)}.zmore[open]>summary::after{transform:rotate(90deg)}.partner{font-size:13px;margin:12px 0 0}.partner:empty{display:none}
 .save:has(>#house:empty):has(>#others:empty):has(>#oldWrap[hidden]):has(>#altWrap[hidden]){display:none}
 .save .oth{margin-top:0;padding-top:0}.save>#house .oth{border-top:0}.save .oth summary{font-size:16px;font-weight:700;min-height:56px}
 .save .tip{margin:6px 0}
@@ -262,7 +263,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .shb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:800;line-height:1;white-space:nowrap;vertical-align:2px;margin-right:6px}
 .pimg{position:relative;display:block;width:88px;height:88px}.pimg .shb{position:absolute;left:4px;bottom:4px;margin:0;height:22px;font-size:12px}
 .th{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:8px;background:#fff;border:1px solid var(--line);flex:none}.th.big{width:48px;height:48px}
-.th img{width:100%;height:100%;object-fit:contain;border-radius:7px}.th.no{background:transparent;border-style:dashed}.noimg{width:14px;height:14px;border:2px solid var(--line);border-radius:4px}.th .shb{position:absolute;right:-6px;bottom:-6px;margin:0;min-width:0;height:16px;padding:0 3px;font-size:10px}
+.th img{width:100%;height:100%;object-fit:contain;border-radius:7px}.th.no{background:none;border:0}.th.no .shb{position:static;margin:0}.th .shb{position:absolute;right:-6px;bottom:-6px;margin:0;min-width:0;height:16px;padding:0 3px;font-size:10px}
 .og.wt{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start}.sr.wt{grid-template-columns:40px minmax(0,1fr) auto}
 .lth{width:36px;height:36px;object-fit:contain;border-radius:6px;background:#fff;float:left;margin:0 8px 0 0}
 a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#zoekFilter button{padding:0 10px;font-size:13px;min-height:38px}.sres h3.zh{display:flex;justify-content:space-between;gap:8px}
@@ -532,7 +533,8 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <button type="button" data-f="alles" aria-pressed="true">Alles</button><button type="button" data-f="nieuw" aria-pressed="false">Nieuw</button><button type="button" data-f="tweedehands" aria-pressed="false">Tweedehands</button><button type="button" data-f="buitenland" aria-pressed="false">Buitenland</button>
   </div>
   <div class="sres" id="zoekOut"><p class="mut">Zoek in supermarkten, webshops, bol en eBay tegelijk. Je ziet alleen echte prijzen, van laag naar hoog.</p></div>
-  <p class="mut" id="zoekNote"></p>
+  <p class="mut partner" id="zoekPartner"></p>
+  <details class="srcinfo" id="zoekNoteBox" hidden><summary>Waar zochten we?</summary><p class="mut" id="zoekNote"></p></details>
 </section>
 <section id="listView" hidden>
   <div class="vhead"><h2>Lijstje</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="ghost sq" id="listMenuBtn" type="button" aria-label="Meer voor je lijstje" aria-expanded="false" aria-controls="listMenu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
@@ -1148,7 +1150,7 @@ const HAS_BADGE=typeof Shops!=="undefined"&&!!Shops.badge,HAS_PIC=typeof Search!
 function shopChip(shop,extra){if(!HAS_BADGE||!shop)return "";const b=Shops.badge(shop);return `<span class="shb" style="background:${b.bg};color:${b.fg}" aria-hidden="true">${esc(b.abbr)}${extra?" "+esc(extra):""}</span>`}
 const chipFor=x=>HAS_BADGE&&x&&x.shop&&(Shops.badge(x.shop).known||x.source==="Webshop"||x.source==="bol");
 const picTag=img=>{const u=img&&safeUrl(img);return u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async">`:""};
-const thumb=(img,shop,big)=>{const pic=picTag(img);return `<span class="th${big?" big":""}${pic?"":" no"}">${pic||`<span class="noimg" aria-hidden="true"></span>`}${shopChip(shop)}</span>`};
+const thumb=(img,shop,big)=>{const pic=picTag(img);return `<span class="th${big?" big":""}${pic?"":" no"}">${pic||""}${shopChip(shop)}</span>`}; // zonder foto: alleen het winkellabel, geen leeg vakje
 const photoCache=new Map(); // naam met grootte → foto ("" = gezocht, niet gevonden)
 const photoOf=q=>photoCache.get(q)||"";
 function searchPhoto(hits,q){const c=photoCache.get(q);if(c||!hits||!HAS_PIC)return c||"";const i=Search.pickImage(hits,{name:q});if(i)photoCache.set(q,i);return i}
@@ -2125,7 +2127,7 @@ async function worldSearch(raw){
   if(!HAS_WORLD)return;
   const q=String(raw||"").trim().replace(/\s+/g," "),my=++zSeq;zSeen=null;
   if(q.length<2){$("zoekOut").innerHTML=`<p class="mut">Typ minstens 2 letters of een barcode.</p>`;return}
-  $("zoekOut").innerHTML=`<p class="mut">Zoeken in alle bronnen…</p>`;$("zoekNote").textContent="";
+  $("zoekOut").innerHTML=`<p class="mut">Zoeken in alle bronnen…</p>`;setNote(null);
   const code=/^\d{8,14}$/.test(q)?q:"";
   const fx=code?{text:q,fixes:[]}:await fixQuery(q,zExact===q);
   if(my!==zSeq)return;
@@ -2187,7 +2189,7 @@ function prodSection(z){
     +`<p class="mut" style="margin:6px 0 0">Uit open productdatabases. Prijzen hier zijn door gebruikers ingestuurd (Open Prices). Tik op een product om de prijzen in winkels te vergelijken.</p>`;
 }
 function worldRow(r){
-  const where=r.src==="super"?(r.shops>1?`${r.shops} supermarkten, goedkoopst ${r.shop}`:`${r.shop}, online prijs`):r.src==="web"?(r.shops>1?`${r.shops} winkels, goedkoopst ${r.shop}`:r.shop):(r.market&&r.market!=="NL"?"eBay."+r.market.toLowerCase():"eBay");
+  const where=r.src==="super"?(r.shops>1?`${r.shop} · ${r.shops} winkels`:`${r.shop} · online prijs`):r.src==="web"?(r.shops>1?`${r.shop} · ${r.shops} winkels`:r.shop):(r.market&&r.market!=="NL"?"eBay."+r.market.toLowerCase():"eBay");
   const sub=[where,r.src==="ebay"?r.cond:"",r.src==="ebay"&&r.country&&r.country!=="NL"?(LAND[r.country]||r.country):"",
     r.ship!=null?(r.ship>0?`+ ${eur(r.ship)} verzending`:"gratis verzending"):r.src==="ebay"?"verzendkosten onbekend":""].filter(Boolean).join(" · ");
   const inner=`${thumb(r.img||photoOf(r.q),r.src==="ebay"?"eBay":r.shop)}<span><strong>${esc(r.title)}</strong><span class="sub">${esc(sub)}</span></span><span class="r">${r.shops>1?"vanaf ":""}${eur(r.price)}</span>`;
@@ -2203,7 +2205,7 @@ function worldNote(z){
   else if(e.err)t.push("eBay gaf nu geen antwoord.");
   else if(e.errors&&e.errors.length)t.push(`eBay ${e.errors.map(m=>LAND[m]||m).join(", ")} gaf nu geen antwoord.`);
   if(z.locErr)t.push("Supermarktprijzen waren niet bereikbaar.");
-  t.push("Supermarktprijzen zijn online prijzen"+(BOL_BASE?"; bol en eBay zijn net opgevraagd":"")+". Verzendkosten staan erbij als de winkel ze meegeeft. Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.");
+  t.push("Supermarktprijzen zijn online prijzen"+(BOL_BASE?"; bol en eBay zijn net opgevraagd":"")+". Verzendkosten staan erbij als de winkel ze meegeeft.");
   return t.join(" ");
 }
 // Eenvoudig: supermarkt vanzelf per soort (zoals op het scanscherm), daarna webshops op prijs.
@@ -2213,6 +2215,13 @@ function simpleSuper(z){
   return `<h3 class="zh"><span>In de supermarkt</span><span>${kinds.length>1?"per soort, laag naar hoog":"laag naar hoog"}</span></h3>`
     +(kinds.length>1?kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(row).join("")).join(""):byMinPrice(pool.slice(0,8)).map(row).join(""));
 }
+// Links naar winkels zonder prijzen: ingeklapt onderaan, zodat de prijzen het scherm vullen
+function moreLinks(z,links){
+  const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);
+  return `<details class="zmore"><summary>Meer winkels en links</summary>${links}${o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""}</details>`;
+}
+const PARTNER="Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.";
+function setNote(z){const t=z?worldNote(z):"";$("zoekNote").textContent=t;$("zoekNoteBox").hidden=!t;$("zoekPartner").textContent=z?PARTNER:""}
 function drawWorld(){
   const z=zLast;if(!z)return;
   const g=World.group(z.rows,z.code||z.q),n=g.nieuw.length+g.tweedehands.length+g.buitenland.length;
@@ -2222,21 +2231,19 @@ function drawWorld(){
     let h=fixHint(z.fx,z.raw,"data-zexact")+(sup||web.length||folders?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
       +sup+(web.length?`<h3 class="zh"><span>In webshops</span><span>laag naar hoog</span></h3>`+web.map(worldRow).join(""):"")
       +(folders?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
-      +prodSection(z)+links
-      +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
+      +prodSection(z)+moreLinks(z,links);
     if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
-    zHtml=h;$("zoekOut").innerHTML=h;$("zoekNote").textContent=worldNote(z);return;
+    zHtml=h;$("zoekOut").innerHTML=h;setNote(z);return;
   }
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
   let h=fixHint(z.fx,z.raw,"data-zexact")+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
     +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
     +(z.folders&&z.folders.length&&(zFilter==="alles"||zFilter==="nieuw")?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
     +prodSection(z)
-    +links
-    +(()=>{const o=(typeof Shops!=="undefined"?Shops.links(z.q).others:[]).filter(x=>x.fit);return o.length?`<h3 class="zh"><span>Winkels voor dit product</span><span>zonder prijzen</span></h3><div class="chips">${chipHTML(o)}</div>`:""})();
+    +moreLinks(z,links);
   if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
   zHtml=h;$("zoekOut").innerHTML=h;
-  $("zoekNote").textContent=worldNote(z);
+  setNote(z);
 }
 $("zoekForm").addEventListener("submit",e=>{e.preventDefault();worldSearch($("zoekInput").value)});
 $("zoekFilter").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,f=b.dataset&&b.dataset.f;if(!f)return;zFilter=f;for(const x of document.querySelectorAll?document.querySelectorAll("#zoekFilter button"):[])x.setAttribute("aria-pressed",String(x.dataset.f===f));drawWorld()});

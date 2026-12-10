@@ -23,7 +23,7 @@ const zoek = async (t, q) => { t.click('tabZoek'); t.mk('zoekInput').value = q; 
   const iS = o.indexOf('In de supermarkt'), iF = o.indexOf('Groente en fruit'), iK = o.indexOf('Koek, snoep en chips');
   t.ok(iS > -1 && iF > iS && iK > iF, 'supermarkt vanzelf per soort: eerst fruit, snoep apart');
   t.ok(o.indexOf('Elstar appels') > iF && o.indexOf('Elstar appels') < iK && o.indexOf('Red Band Zoete appels') > iK, 'appels bij fruit, Red Band bij snoep');
-  t.ok(/2 supermarkten, goedkoopst/.test(o), 'per product hoeveel supermarkten en waar het goedkoopst is');
+  t.ok(/Albert Heijn · 2 winkels/.test(o), 'per product waar het goedkoopst is en in hoeveel winkels ("Albert Heijn · 2 winkels")');
   const ook = o.slice(o.indexOf('Zoek ook op'));
   t.ok(/Amazon\.nl/.test(ook) && /Google Shopping/.test(ook) && /bol/.test(ook) && /Coolblue/.test(ook), 'links naar Amazon, Google Shopping, bol en Coolblue blijven');
   t.ok(!/Marktplaats|2dehands|eBay/.test(ook), 'links naar tweedehandssites tijdelijk uit beeld: ' + ook.slice(0, 120));
