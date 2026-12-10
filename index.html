@@ -725,7 +725,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-10-19ff9fe";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-10-0579095";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1024,8 +1024,13 @@ const VARIANT = new Set(['zero', 'light', 'lite', 'cherry', 'vanilla', 'vanille'
   'stukje', 'houdbare', 'choco', 'chocolade', 'bio', 'barista', 'premium']); // let op: woorden staan hier in de ingekorte vorm (stukjes → stukje)
 // Andere schrijfwijzen en afkortingen van hetzelfde variantwoord.
 const ALIAS = new Map(Object.entries({ cher: 'cherry', hv: 'halfvolle', halfvol: 'halfvolle', mager: 'magere', houdbaar: 'houdbare', lactosevrije: 'lactosevrij', lactofree: 'lactosevrij', lactose: 'lactosevrij',
-  suikervrije: 'suikervrij', glutenvrije: 'glutenvrij', alcoholvrije: 'alcoholvrij', cafeinevrije: 'cafeinevrij', biologisch: 'bio', biologische: 'bio' }));
-const vt = (t) => ALIAS.get(t) || t;
+  suikervrije: 'suikervrij', glutenvrije: 'glutenvrij', alcoholvrije: 'alcoholvrij', cafeinevrije: 'cafeinevrij', biologisch: 'bio', biologische: 'bio',
+  aardbeien: 'aardbei', frambozen: 'framboos', perziken: 'perzik', citroenen: 'citroen', sinaasappelen: 'sinaasappel' }));
+// "vanillesmaak", "aardbeiensmaak": de smaak is het woord ervoor (vanille, aardbei). Zo'n woord is altijd een smaak, ook als
+// de smaak zelf niet in VARIANT staat ("kersensmaak").
+const SMAAK = /^(.{3,}?)smaak$/;
+const vt = (t) => { const m = SMAAK.exec(t), r = m ? m[1] : t; return ALIAS.get(r) || r; };
+const isVar = (t) => VARIANT.has(vt(t)) || SMAAK.test(t);
 // Kenmerken (geen smaak): zero, light, bio, lactosevrij, halfvol … en ook "met stukjes", 100%, max, houdbaar.
 const KENMERK = new Set(['zero', 'light', 'lite', 'suikervrij', 'sugarfree', 'alcoholvrij', 'cafeinevrij', 'decaf', 'lactosevrij', 'glutenvrij',
   'volle', 'halfvolle', 'magere', 'ongezouten', 'gezouten', 'bio', 'houdbare', 'barista', 'premium']);
@@ -1033,7 +1038,8 @@ const NIET_SMAAK = new Set([...KENMERK, 'stukje', '100', 'max']);
 // Is dit variantwoord (zoals getoond: "Cherry", "Puur", "Zero") een andere smaak? Onbekende woorden ("Puur", "Paprika") tellen als smaak.
 const isSmaak = (w) => { const t = [...tokens(String(w || ''))][0]; return !!t && !NIET_SMAAK.has(vt(t)); };
 // Woorden die in productnamen niets onderscheiden (Coca-Cola "Regular" = "Original Taste").
-const NOISE = new Set(['original', 'originele', 'taste', 'regular', 'reg', 'classic', 'klassiek', 'los']); // niet 'premium': Ketjap manis premium is een ander product // '100' = 100% (pinda, fruit); 'naturel' staat vaak alleen in de naam
+// 'vet' staat bij zuivel achter het vetpercentage ("10% vet"); het getal blijft wel meetellen, zodat 0% en 10% verschillen.
+const NOISE = new Set(['original', 'originele', 'taste', 'regular', 'reg', 'classic', 'klassiek', 'los', 'vet']); // niet 'premium': Ketjap manis premium is een ander product // '100' = 100% (pinda, fruit); 'naturel' staat vaak alleen in de naam
 function toRow(key, it, s, high = 0.85) {
   const up = unitPrice(it.p, it.size);
   return { chain: key, name: it.n, link: it.l, price: it.p, size: it.s, unit: up ? { v: Math.round(up.v * 100) / 100, label: up.label } : null, score: Math.round(s * 100) / 100, confidence: s >= high ? 'hoog' : 'middel' };
@@ -1061,7 +1067,7 @@ function baseScore(q, it, qt, itT) {
   if (q.brand.size && ![...q.brand].some((t) => it.tokens.has(t))) f *= 0.35;
   return f;
 }
-const noVariant = (set) => { const o = new Set([...set].filter((t) => !VARIANT.has(vt(t)) && !NOISE.has(t))); return o.size ? o : set; };
+const noVariant = (set) => { const o = new Set([...set].filter((t) => !isVar(t) && !NOISE.has(t))); return o.size ? o : set; };
 // Hetzelfde product begint met het merk (eventueel na een winkelnaam): "Jack Daniel's ... Coca-Cola" is een ander product.
 const STORE_WORDS = new Set(['ah', 'jumbo', 'plus', 'dirk', 'spar', 'lidl', 'aldi', 'coop', 'vomar', 'hoogvliet', 'dekamarkt', 'poiesz', 'picnic']);
 const brandFirst = (q, it) => {
@@ -1072,7 +1078,7 @@ const brandFirst = (q, it) => {
 };
 // Alle merkwoorden moeten in de naam staan: "Cola" is geen Coca-Cola, ook al lijkt de rest.
 const brandAll = (q, it) => [...q.brand].every((t) => it.tokens.has(t) || STORE_WORDS.has(t));
-const variantsOf = (set) => [...new Set([...set].map(vt).filter((t) => VARIANT.has(t)))];
+const variantsOf = (set) => [...new Set([...set].filter(isVar).map(vt))];
 // De woorden zoals ze in de productnaam staan (voor labels): "Stukjes", niet het ingekorte "stukje".
 function nameWords(it, set) {
   const out = [];
@@ -1100,7 +1106,7 @@ function brandLike(chains) {
   brandStats.set(chains, st);
   return st;
 }
-const mainWord = (toks) => [...toks].find((x) => !STORE_WORDS.has(x) && !NOISE.has(x) && !VARIANT.has(vt(x)) && !/^\d/.test(x));
+const mainWord = (toks) => [...toks].find((x) => !STORE_WORDS.has(x) && !NOISE.has(x) && !isVar(x) && !/^\d/.test(x));
 function isBrand(chains, t) {
   if (!t) return false;
   const { first, all } = brandLike(chains), a = all.get(t) || 0;
@@ -1127,7 +1133,7 @@ function findCandidates(chains, q0, { min = 0.6, perChain = 12, high = 0.85 } = 
   const ib = inferBrand(chains, q0), q = ib ? { ...q0, brand: new Set([ib]) } : q0;
   const qt = noVariant(q.tokens), qv = variantsOf(q.tokens), out = [];
   // Het product zelf (niet alleen het merk) moet in de naam staan: "Jumbo Mango" is geen Jumbo pindakaas.
-  const core = [...q.tokens].filter((t) => !q0.brand.has(t) && !STORE_WORDS.has(t) && !NOISE.has(t) && !VARIANT.has(vt(t))); // afgeleid merk telt hier niet: "Nutella 825 g" mag
+  const core = [...q.tokens].filter((t) => !q0.brand.has(t) && !STORE_WORDS.has(t) && !NOISE.has(t) && !isVar(t)); // afgeleid merk telt hier niet: "Nutella 825 g" mag
   for (const c of chains) {
     const list = [];
     // Toelaten op score zonder grootte, ordenen mét grootte: anders drukken veel goedkopere andere groottes het juiste product weg.
@@ -1372,15 +1378,17 @@ function links(text) {
 // dezelfde eigen merken: G'woon, 1 de Beste en merken als Melkan (zuivel), First Choice (cola), Bonbébé (babyvoeding).
 const SUPERUNIE = ['melkan', 'first choice', 'bonbebe', 'daily chef', 'vismarine', 'schuttersbier', 'bon appetit', 'bakkers weelde', 'topvit', 'bumblies'];
 const HOUSE = {
-  // AH: Perla (koffie), Delicata (chocolade), De Zaanse Hoeve (zuivel), Care (verzorging), Etos (drogisterij van hetzelfde concern)
-  ah: ['ah', 'albert heijn', 'perla', 'delicata', 'de zaanse hoeve', 'care', 'etos'],
+  // AH: Perla (koffie), Delicata (chocolade), De Zaanse Hoeve (zuivel), Care (verzorging), Etos (drogisterij van hetzelfde concern).
+  // Ook merken die alleen bij één winkel liggen en daar als eigen merk gelden: Streeckgenoten (AH), Kraakman en Wapenaer (Jumbo),
+  // Vleeschmeesters (Dirk), Koggelandse (Hoogvliet).
+  ah: ['ah', 'albert heijn', 'perla', 'delicata', 'de zaanse hoeve', 'care', 'etos', 'streeckgenoten'],
   // Jumbo: Jumbo's, La Place (mede-eigenaar) en HEMA (eigen merk van HEMA, bij Jumbo verkocht)
-  jumbo: ['jumbo', 'jumbos', 'la place', 'hema'],
+  jumbo: ['jumbo', 'jumbos', 'la place', 'hema', 'kraakman', 'wapenaer'],
   plus: ['plus', 'biologisch plus', 'gijs', ...SUPERUNIE],
   spar: ['spar', 'g woon', 'bakkershart', 'foodclub', ...SUPERUNIE],
-  dirk: ['1 de beste', 'dirk', ...SUPERUNIE],
+  dirk: ['1 de beste', 'dirk', 'vleeschmeesters', ...SUPERUNIE],
   dekamarkt: ['1 de beste', 'g woon', 'dekavers', 'dekamarkt', ...SUPERUNIE],
-  hoogvliet: ['g woon', 'hoogvliet', '1 de beste', ...SUPERUNIE],
+  hoogvliet: ['g woon', 'hoogvliet', '1 de beste', 'koggelandse', ...SUPERUNIE],
   vomar: ['g woon', '1 de beste', 'vomar', ...SUPERUNIE],
   poiesz: ['g woon', '1 de beste', 'poiesz', ...SUPERUNIE],
   coop: ['coop', 'g woon', ...SUPERUNIE],
