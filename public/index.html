@@ -96,6 +96,7 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
 .asub.dep{color:var(--mut)}.depl{white-space:nowrap}
 .pershop{margin-top:10px}.pershop>summary{font-weight:700}
+.rcshare{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font-size:14px}.rcshare input{width:20px;height:20px;flex:none;margin-top:1px}
 .rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .rcrow .sub{display:block;color:var(--mut);font-size:14px}.rcrow input{min-height:40px;font-size:16px;text-align:right;padding:4px 8px;width:100%;box-sizing:border-box}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
@@ -573,6 +574,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Kassabon</p>
     <p class="mut" id="rcStatus" aria-live="polite" style="margin:0 0 8px"></p>
     <label class="mut" id="rcShopRow" hidden>Winkel <select id="rcShop" aria-label="Winkel van de bon"></select></label>
+    <label class="mut rcshare" id="rcShareRow" hidden><input type="checkbox" id="rcShare"> Deel de prijzen met andere gebruikers (zonder naam: alleen winkel, product en prijs)</label>
     <div id="rcOut"></div>
     <p id="rcSum" style="margin:10px 0 0"></p>
     <div class="row" style="margin-top:10px"><button type="button" class="pri" id="rcSave" hidden>Opslaan</button><button type="button" id="rcCancel">Sluiten</button></div>
@@ -702,6 +704,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
           <li>Tanken in Duitsland: alleen als je op "Zoek tankstations bij mij" tikt, je locatie (afgerond op ongeveer 1 km) en de gekozen brandstof naar onze eigen server (bij Cloudflare) en van daar naar Tankerkönig, voor de prijzen van de Markttransparenzstelle für Kraftstoffe.</li>
+          <li>Kassabonprijzen delen (alleen met onze eigen server, en alleen als je bij een kassabon "Deel de prijzen" aan laat staan): de winkel, de datum van de bon en per product op je lijstje de naam, de barcode en de prijs per stuk. Geen foto, geen naam en geen IP-adres; tegen misbruik telt de server per verbinding hoeveel bonnen er vandaag kwamen (een onherkenbare code die binnen een dag vervalt). Prijzen ouder dan 30 dagen worden niet meer getoond. Bij een product haalt de app één lijst met gedeelde prijzen op (3 uur bewaard).</li>
           <li>in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
@@ -1065,6 +1068,16 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
       prices.push({source:"Folder",shop:o.shop,chain:o.key,place,price:o.price,cur:"EUR",promo:true,...(o.normal&&o.normal>o.price?{was:o.normal}:{}),unit:r.unit,url:o.url});
     }
   }catch(e){}
+  // Kassabonprijzen van andere gebruikers: bij een winkel zonder prijs, alleen als ze niet ver afwijken van de andere prijzen.
+  try{
+    const sp=await sharedPrices();
+    for(const r of sharedRows(sp,q,code)){
+      if(prices.some(x=>x.chain===r.chain))continue;
+      const other=prices.filter(x=>x.cur==="EUR"&&x.price>0).map(x=>x.price).sort((a,b)=>a-b),med=other.length?other[Math.floor((other.length-1)/2)]:null;
+      if(med&&(r.x.p<med*0.5||r.x.p>med*2))continue; // uitschieter
+      prices.push({source:"Kassabon",shop:r.x.s,chain:r.chain,place:`kassabon van ${agoDay(r.x.d)}`,price:r.x.p,cur:"EUR",unit:r.unit});
+    }
+  }catch(e){}
   // Webshops (dagelijkse catalogus uit partnerprogramma's): exact op barcode, en hetzelfde product op naam
   try{
     const cat=await loadCatalog();
@@ -1141,7 +1154,9 @@ function drawScope(){
 }
 function collectPrices(){
   const out=[...(current.data.prices||[])];
-  for(const m of store.get(mineKey(),[]))out.push({...m,cur:"EUR",source:"Jij",mine:true});
+  const mine=store.get(mineKey(),[]);
+  for(const m of mine)out.push({...m,cur:"EUR",source:"Jij",mine:true});
+  if(mine.length)for(let i=out.length-1;i>=0;i--)if(out[i].source==="Kassabon"&&mine.some(m=>m.shop===out[i].shop))out.splice(i,1); // je eigen bon gaat voor
   return out.filter(x=>x.cur==="EUR").sort((a,b)=>a.price-b.price).concat(out.filter(x=>x.cur!=="EUR"));
 }
 const chipHTML=a=>(a||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("");
@@ -2621,9 +2636,11 @@ $("rcFile").addEventListener("change",async e=>{
   rc={...r,items:r.items.map(x=>({...x,on:true})),shop:r.shop||listShop||(country==="de"&&DE_NAMES[0])||BASESHOPS[0]};
   $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString(LOC)})`:""}. Controleer de regels en bedragen.`;
   $("rcShop").innerHTML=rcShops(rc.shop);$("rcShop").value=rc.shop;$("rcShopRow").hidden=false;
+  $("rcShareRow").hidden=!srvPrices();$("rcShare").checked=store.get("rcShare",true)!==false;
   drawRc();
 });
 $("rcShop").addEventListener("change",drawRc);
+$("rcShare").addEventListener("change",e=>store.set("rcShare",!!(e.target||$("rcShare")).checked));
 $("rcOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,i=(t.dataset||{}).ri;if(!rc||i==null)return;const x=rc.items[+i];if(x){x.on=!x.on;drawRc()}});
 $("rcOut").addEventListener("change",e=>{const d=e.target.dataset||{};if(!rc||d.rp==null)return;const x=rc.items[+d.rp],v=parseEur(e.target.value);if(x&&v!=null&&v>=0){x.paid=v;drawRc()}});
 $("rcCancel").addEventListener("click",()=>{rc=null;$("rcPanel").hidden=true});
@@ -2632,9 +2649,11 @@ $("rcSave").addEventListener("click",()=>{
   const shop=$("rcShop").value||rc.shop,arr=Object.values(lists).flat(),m=Receipt.match(rc.items,arr);
   const now=Date.now(),day=rc.date?Date.parse(rc.date+"T12:00:00"):NaN,t=Number.isFinite(day)&&day<now&&now-day<60*864e5&&new Date(day).toDateString()!==new Date(now).toDateString()?day:now;
   const date=new Date(t).toISOString().slice(0,10);let ticked=0,extra=0;
+  const share=[];
   rc.items.forEach((x,i)=>{
     if(!x.on)return;
     const unit=Math.round(x.paid/x.qty*100)/100,it=m[i]?arr.find(y=>y.id===m[i]):null;
+    if(it&&(it.ean||it.q)&&unit>0)share.push({n:String(it.q||it.name).slice(0,80),...(it.ean?{e:it.ean}:{}),p:unit}); // alleen echte producten (barcode of naam met grootte)
     if(it){
       it.price=unit;if(!it.done)ticked++;it.done=true;it.upd=now;
       const k=it.ean||it.q;
@@ -2642,6 +2661,7 @@ $("rcSave").addEventListener("click",()=>{
       if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{...it,qty:x.qty},shop,t);
     }else{extra++;if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{id:"bon"+now.toString(36)+i,name:x.name,price:unit,qty:x.qty,pm:{}},shop,t)}
   });
+  if(share.length&&srvPrices()&&$("rcShare").checked)liveReq("POST","prijzen",{shop,date,items:share}).catch(()=>{}); // anoniem delen
   store.set("spent",spendLog);saveLists();rc=null;$("rcPanel").hidden=true;renderLists();
   toast(`Kassabon opgeslagen: ${ticked} afgevinkt op je lijstje${extra?`, ${extra} extra bij je uitgaven`:""}`);
 });
@@ -2829,6 +2849,24 @@ async function liveReq(method,path,body){
   let j=null;try{j=await r.json()}catch(e){}
   return {status:r.status,j};
 }
+// Kassabonprijzen van anderen (eigen server): één lijst, 3 uur bewaard. Alleen prijzen van de afgelopen 30 dagen.
+const srvPrices=()=>!!BOL_BASE&&(store.get("liveSrv",{})||{}).prices===true;
+async function sharedPrices(){
+  if(!srvPrices())return null;const c=store.get("sharedP",null);if(c&&Date.now()-c.t<3*3600e3)return c.items;
+  try{const r=await liveReq("GET","prijzen");if(r.status===200&&r.j&&Array.isArray(r.j.items)){store.set("sharedP",{t:Date.now(),items:r.j.items});return r.j.items}}catch(e){}
+  return c?c.items:null;
+}
+const agoDay=d=>{const n=Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(d))/864e5);return n<=0?"vandaag":n===1?"gisteren":`${n} dagen geleden`};
+function sharedRows(items,q,code){
+  if(!items||!items.length||typeof Match==="undefined")return [];
+  const out=[],key=s=>typeof Shops!=="undefined"?Shops.chainInfo(s).key:String(s).toLowerCase();
+  for(const x of items)if(code&&x.e===code)out.push({x,unit:null});
+  if(q&&q.tokens.size&&q.size){
+    const by=new Map();items.forEach((x,i)=>{const it=Match.prepareItem({n:x.n,p:x.p,s:"",l:String(i)});if(!it||!it.size)return;const k=key(x.s);if(!by.has(k))by.set(k,[]);by.get(k).push(it)});
+    for(const m of Match.findSame([...by].map(([k,a])=>({key:k,items:a})),q)){const x=items[+m.link];if(x&&!out.some(o=>o.x===x))out.push({x,unit:m.unit})}
+  }
+  return out.map(o=>({...o,chain:key(o.x.s)}));
+}
 const liveLink=id=>`${location.origin||""}${location.pathname||"/"}#samen=${id}`;
 async function liveShare(shop){
   const st=live[shop];if(!st)return;
@@ -2955,8 +2993,8 @@ checkIncoming();window.addEventListener?.("hashchange",checkIncoming);
 liveTick();drawFavAuto();favAutoRun();
 // Eén keer per dag vragen of de eigen server samen bijhouden kan (KV-opslag gekoppeld); zo niet, dan geen knop.
 (async()=>{
-  if(!HAS_SYNC)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5)return;
-  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,at:Date.now()});drawLive()}}catch(e){}
+  if(!BOL_BASE)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5&&"prices" in c)return;
+  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,prices:r.j.prices===true,at:Date.now()});drawLive()}}catch(e){}
 })();
 $("basketAll").checked=!!store.get("basketAll",false);
 $("basketAll").addEventListener("change",()=>{store.set("basketAll",$("basketAll").checked);renderBasket()});

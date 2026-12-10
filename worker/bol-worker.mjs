@@ -270,6 +270,72 @@ async function listRoute(request, env, u, origin) {
   return json({ v: doc.v }, 200, origin, nostore);
 }
 
+// ---- Kassabonprijzen delen (zonder account) ----
+// Wie een kassabon opslaat, kan de prijzen anoniem delen: winkel, productnaam, barcode (als bekend) en prijs per stuk.
+// Geen foto, geen naam, geen IP-adres: alleen een teller per verbinding per dag (gehasht, vervalt binnen een dag) tegen misbruik.
+// Per winkel en product de laatste 3 prijzen van de afgelopen 30 dagen; de app toont de middelste. Alles in één sleutel ("p:all").
+const PRICE_SHOPS = ['Albert Heijn', 'AH', 'Jumbo', 'Lidl', 'Aldi', 'Plus', 'Dirk', 'Spar', 'Coop', 'Vomar', 'Hoogvliet', 'DekaMarkt', 'Poiesz', 'Nettorama',
+  'Jan Linders', 'Boni', 'Ekoplaza', 'Picnic', 'Kruidvat', 'Etos', 'Action', 'Hema', 'REWE', 'EDEKA', 'Kaufland', 'Penny', 'Netto', 'Aldi Süd', 'Aldi Nord', 'dm', 'Rossmann'];
+const SHOP_OF = new Map(PRICE_SHOPS.map((x) => [x.toLowerCase(), x === 'AH' ? 'Albert Heijn' : x]));
+const PRICE_DAYS = 30, PRICE_MAX = 6000, BON_MAX = 80, BONS_PER_DAY = 5;
+const DMS = 864e5, dayNo = (t) => Math.floor(t / DMS); // dagnummer (DAY is in seconden)
+const pkey = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const median = (a) => { const b = [...a].sort((x, y) => x - y); return b[Math.floor((b.length - 1) / 2)]; };
+async function hashKey(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function priceRoute(request, env, origin) {
+  const nostore = { 'cache-control': 'no-store' }, kv = env.PRICES || env.LISTS;
+  if (!kv) return json({ error: 'prijzen delen staat niet aan op deze server', disabled: true }, 503, origin, nostore);
+  const now = Date.now(), today = dayNo(now);
+  if (request.method === 'GET') {
+    const doc = (await kv.get('p:all', 'json')) || { items: {} };
+    const items = [];
+    for (const e of Object.values(doc.items || {})) {
+      const r = (e.r || []).filter(([, d]) => today - d < PRICE_DAYS);
+      if (!r.length) continue;
+      const last = Math.max(...r.map(([, d]) => d));
+      items.push({ s: e.s, n: e.n, ...(e.e ? { e: e.e } : {}), p: median(r.map(([p]) => p)), c: r.length, d: new Date(last * DMS).toISOString().slice(0, 10) });
+    }
+    return json({ items }, 200, origin, { 'cache-control': 'public, max-age=600' });
+  }
+  if (request.method !== 'POST') return json({ error: 'niet toegestaan' }, 405, origin, nostore);
+  const text = await request.text();
+  if (text.length > MAX_BODY) return json({ error: 'te groot' }, 413, origin, nostore);
+  let b; try { b = JSON.parse(text); } catch (e) { return json({ error: 'ongeldige gegevens' }, 400, origin, nostore); }
+  const shop = SHOP_OF.get(String((b && b.shop) || '').trim().toLowerCase());
+  if (!shop) return json({ error: 'onbekende winkel' }, 400, origin, nostore);
+  const dt = Date.parse(String(b.date || '') + 'T12:00:00Z');
+  if (!Number.isFinite(dt) || dayNo(dt) > today || today - dayNo(dt) >= PRICE_DAYS) return json({ error: 'datum van de bon: niet ouder dan 30 dagen' }, 400, origin, nostore);
+  const rows = (Array.isArray(b.items) ? b.items : []).slice(0, BON_MAX).map((x) => ({
+    n: String((x && x.n) || '').replace(/\s+/g, ' ').trim(), e: /^\d{8,14}$/.test(String((x && x.e) || '')) ? String(x.e) : '', p: Math.round(Number(x && x.p) * 100) / 100,
+  })).filter((x) => x.n.length >= 3 && x.n.length <= 80 && x.p >= 0.05 && x.p <= 500);
+  if (!rows.length) return json({ error: 'geen geldige prijzen' }, 400, origin, nostore);
+  // tegen misbruik: maximaal 5 bonnen per dag per verbinding; alleen een gehashte teller, die binnen een dag vervalt
+  const ip = request.headers.get('cf-connecting-ip') || '';
+  if (ip) {
+    const rk = 'rl:' + (await hashKey(today + '|' + ip + '|' + (env.ALLOWED_ORIGINS || 'prijsscanner')));
+    const cnt = Number(await kv.get(rk)) || 0;
+    if (cnt >= BONS_PER_DAY) return json({ error: 'vandaag al genoeg bonnen gedeeld, dank je wel' }, 429, origin, nostore);
+    await kv.put(rk, String(cnt + 1), { expirationTtl: DAY });
+  }
+  const doc = (await kv.get('p:all', 'json')) || { items: {} };
+  doc.items = doc.items || {};
+  const d = dayNo(dt);
+  for (const x of rows) {
+    const k = shop + '|' + (x.e || pkey(x.n)), e = doc.items[k] || { s: shop, n: x.n, ...(x.e ? { e: x.e } : {}), r: [] };
+    e.n = x.n; e.r = [...(e.r || []).filter(([, dd]) => today - dd < PRICE_DAYS), [x.p, d]].slice(-3);
+    doc.items[k] = e;
+  }
+  // niet onbeperkt groeien: oude prijzen weg, en bij te veel de minst recente producten
+  let all = Object.entries(doc.items).filter(([, e]) => e.r.some(([, dd]) => today - dd < PRICE_DAYS));
+  if (all.length > PRICE_MAX) all = all.sort((a, b) => Math.max(...b[1].r.map((r) => r[1])) - Math.max(...a[1].r.map((r) => r[1]))).slice(0, PRICE_MAX);
+  doc.items = Object.fromEntries(all);
+  await kv.put('p:all', JSON.stringify(doc));
+  return json({ ok: true, n: rows.length }, 200, origin, nostore);
+}
+
 export default {
   async fetch(request, env = {}, ctx = { waitUntil() {} }) {
     const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
@@ -277,6 +343,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     const u = new URL(request.url);
     if (u.pathname === '/lijst' || u.pathname.startsWith('/lijst/')) return await listRoute(request, env, u, origin);
+    if (u.pathname === '/prijzen') return await priceRoute(request, env, origin);
     if (request.method !== 'GET') return json({ error: 'alleen GET' }, 405, origin);
     try {
       let m;
@@ -288,6 +355,7 @@ export default {
         if (hasEbay(env)) { try { await getEbayToken(env); out.ebay = true; } catch (e) { out.ebayError = e.message; } }
         out.tank = hasTank(env); // zonder opvraging: de bron staat maar 1 verzoek per minuut toe
         out.lists = !!env.LISTS;
+        out.prices = !!(env.PRICES || env.LISTS); // kassabonprijzen delen
         return json(out, 200, origin, { 'cache-control': 'no-store' });
       }
       if (u.pathname === '/tank') {

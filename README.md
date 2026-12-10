@@ -176,6 +176,11 @@ Instellen:
    Wie de link heeft, kan het lijstje zien en wijzigen (er zijn geen accounts); een lijstje verdwijnt 90 dagen na de laatste wijziging.
    Gratis KV: 1000 wijzigingen per dag voor je hele account, ruim genoeg voor een paar huishoudens. Plak na een update van
    `worker/bol-worker.mjs` de nieuwe inhoud opnieuw in de Worker.
+   Dezelfde opslag zet ook **kassabonprijzen delen** aan (`/prijzen`, `/status` meldt `"prices": true`; een aparte opslag `PRICES` mag ook):
+   wie een kassabon opslaat, kan winkel, datum en per gekoppeld product naam, barcode en prijs per stuk delen (geen foto, naam of IP-adres;
+   maximaal 5 bonnen per verbinding per dag, met een gehashte teller die binnen een dag vervalt). Per winkel en product bewaart de server
+   de laatste 3 prijzen van de afgelopen 30 dagen; de app toont de middelste bij een winkel zonder andere prijs, en niet als die meer dan
+   de helft afwijkt van de andere prijzen. Elke gedeelde bon kost één wijziging (plus één voor de teller).
 5. Bouw de app met het adres van de Worker: `BOL_BASE=https://<naam>.<account>.workers.dev/ python3 build-static.py`.
    Zonder `BOL_BASE` doet de app geen verzoeken naar de server (dan geen bol en geen UPCitemdb; MusicBrainz alleen rechtstreeks).
 
