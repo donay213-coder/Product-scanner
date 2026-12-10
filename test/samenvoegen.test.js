@@ -40,6 +40,22 @@ test('niet samenvoegen: bij bier blijft de soort tellen (Pils ≠ Dubbelbock) en
   assert.deepStrictEqual(M.findSame(beer, M.buildQuery({ brand: 'Brand', name: 'Pilsener', qty: '6 x 0,3 l' })).map((x) => x.name), ['Brand Pils']);
   assert.deepStrictEqual(M.findSame(beer, M.buildQuery({ brand: 'Heineken', name: 'Pilsner 0.0%', qty: '6 x 0,33 l' })).map((x) => x.name), ['Heineken Pils 0.0']);
 });
+test('zonder suiker heet overal anders: 0% suiker, 0.0% suiker, zonder toegevoegde suiker, zero sugar, suikervrij en Free zijn hetzelfde', () => {
+  const t = (s) => M.tokens(s).filter((w) => !M.NOISE.has(w)).join(' ');
+  assert.equal(t('Chocomel 0% suiker toegevoegd'), 'chocomel zero');
+  assert.equal(t('Chocomel 0.0% suiker'), 'chocomel zero');
+  assert.equal(t('7UP Free'), '7up zero');
+  assert.equal(t('Pepsi Max zero sugar'), 'pepsi max zero');
+  assert.equal(t('Bullit Energy Drink Suikervrij'), 'bullit zero');
+  assert.equal(t('Calvé Pindakaas zonder toegevoegde suiker'), 'calve pindakaa zero');
+  assert.equal(t('Heineken 0.0'), 'heineken alcoholvrij', '0.0 zonder "suiker" blijft alcoholvrij');
+  assert.equal(t('Coca-Cola Light'), 'coca cola light', 'light is niet zero');
+});
+test('niet samenvoegen: Chocomel Dark of Protein is niet gewone Chocomel', () => {
+  const ch = [C('spar', [['Chocomel', 2.09, '1 Liter'], ['Chocomel Chocolademelk Protein', 1.49, '300 ml']]), C('lidl', [['Chocomel in fles', 0.99, '300 ml']])];
+  assert.deepStrictEqual(M.findSame(ch, M.buildQuery({ brand: 'Chocomel', name: 'Dark', qty: '1 l' })), []);
+  assert.deepStrictEqual(M.findSame(ch, M.buildQuery({ brand: 'Chocomel', name: 'Protein', qty: '300 ml' })).map((x) => x.chain), ['spar']);
+});
 test('niet samenvoegen: andere smaak of variant blijft apart', () => {
   assert.notDeepStrictEqual(shopsFor('coca-cola zero 1,5 l'), shopsFor('coca-cola 1,5 l'));
   assert.ok(!M.tokens('Chocomel vol').includes('halfvolle') && M.tokens('Chocomel halfvol').includes('halfvolle') && M.tokens('Chocomel vol').includes('volle'));
