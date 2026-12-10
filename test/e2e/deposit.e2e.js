@@ -28,7 +28,7 @@ const routes = (u, r) => {
   t.click('listItems', { act: 'inc', id: it.id }); await t.wait(10);
   t.ok(/\+ € 0,30 statiegeld/.test(t.strip(t.mk('listItems').innerHTML)), 'in het lijstje: statiegeld × aantal');
   t.ok(/€ 0,30 statiegeld/.test(t.strip(t.mk('listNote').textContent)) && /terug/.test(t.strip(t.mk('listNote').textContent)), 'onder het totaal: statiegeld bij de kassa, krijg je terug: ' + t.strip(t.mk('listNote').textContent));
-  t.mk('liName').value = 'Cola zero 6 x 330 ml blik'; t.mk('liPrice').value = ''; t.submit('listAdd'); await t.wait(10);
+  t.mk('liName').value = 'Cola zero 6 x 330 ml blik'; t.submit('listAdd'); await t.wait(10);
   t.ok(/€ 1,20 statiegeld/.test(t.strip(t.mk('listNote').textContent)), 'zelf getypt product telt mee (0,30 + 0,90): ' + t.strip(t.mk('listNote').textContent));
 
   await t.scan(JUICE); await t.wait(400);

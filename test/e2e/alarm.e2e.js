@@ -17,7 +17,7 @@ const L = () => strip(els.listItems.innerHTML);
 const refresh = async () => { clock.t += 13 * H; click('refreshBtn'); await wait(600); };
 (async () => {
   await scan('8712100000000'); click('prices', { add: addIdx('Jumbo') });
-  mk('liName').value = 'brood'; mk('liPrice').value = '2,10'; submit('listAdd');
+  mk('liName').value = 'brood'; submit('listAdd');
   click('tabList');
   ok(JSON.stringify(item().ph) === JSON.stringify([[clock.t, 3.09]]), 'eerste prijs in de geschiedenis bij toevoegen');
   ok(/data-act="alarm" data-id="[^"]+"[^>]*>🔔/.test(els.listItems.innerHTML), 'knop voor prijsalarm bij een product met barcode');

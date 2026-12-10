@@ -38,10 +38,11 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   click('listItems',{act:'dec',id});
   ok(/6,38/.test(strip(els.listTotal.innerHTML))&&!/9,57/.test(strip(els.listTotal.innerHTML)),'aantal verlagen -> totaal 6,38');
   // handmatig toevoegen zonder prijs
-  mk('liName').value='bruine bonen';mk('liPrice').value='';handlers.listAdd.submit({preventDefault(){}});
+  mk('liName').value='bruine bonen';handlers.listAdd.submit({preventDefault(){}});
   ok(/bruine bonen/.test(strip(els.listItems.innerHTML))&&/prijs onbekend/.test(strip(els.listItems.innerHTML)),'handmatig item zonder prijs');
   ok(/1 product heeft geen prijs/.test(els.listNote.textContent),'notitie over ontbrekende prijs');
-  mk('liName').value='kaas';mk('liPrice').value='4,5';handlers.listAdd.submit({preventDefault(){}});
+  mk('liName').value='kaas';handlers.listAdd.submit({preventDefault(){}});
+  {const k=Object.values(JSON.parse(ls.lists)).flat().find(x=>x.name==='kaas');click('listItems',{act:'price',id:k.id});mk('priceVal').value='4,5';click('listItems',{act:'priceSave',id:k.id})} // eigen prijs bij het product
   ok(/€ 4,50 per stuk/.test(strip(els.listItems.innerHTML)),'prijs met komma');
   click('listItems',{act:'done',id});
   ok(/✓/.test(els.listItems.innerHTML),'afvinken');

@@ -39,7 +39,8 @@ const showList=async()=>{fire('tabList','click');if(els.basketCard.hidden)click(
   ok(els.autoRefresh&&els.autoRefresh.checked===true,'automatisch verversen staat standaard aan');
   fire('tabScan','click');
   // 1. opbouw: handmatig item (nog zonder winkel), pindakaas (barcode) en melk (naam) met de plusknop bij Jumbo
-  mk('liName').value='bruine bonen';mk('liPrice').value='2,5';fire('listAdd','submit',{preventDefault(){}});
+  mk('liName').value='bruine bonen';fire('listAdd','submit',{preventDefault(){}});
+  {const k=Object.values(lists()).flat().find(x=>x.name==='bruine bonen');click('listItems',{act:'price',id:k.id});mk('priceVal').value='2,5';click('listItems',{act:'priceSave',id:k.id})} // eigen prijs bij het product
   mk('eanInput').value='8712100000000';fire('eanForm','submit',{preventDefault(){}});await wait();
   click('prices',{add:addIdx('Jumbo')});
   mk('nameInput').value='halfvolle melk 1 l';fire('nameForm','submit',{preventDefault(){}});await wait();

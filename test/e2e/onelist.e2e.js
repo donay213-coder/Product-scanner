@@ -27,14 +27,15 @@ const L = (t) => JSON.parse(t.ls.lists);
   txt = t.strip(t.mk('listItems').innerHTML);
   t.ok(/vanaf € 1,09/.test(txt), 'zonder winkel: "vanaf" met de laagste prijs: ' + txt);
   t.ok(/Nog geen winkel gekozen/.test(t.strip(t.mk('listPickHead').innerHTML)), 'kop: nog geen winkel');
-  t.mk('liName').value = 'Kaas'; t.mk('liPrice').value = ''; t.submit('listAdd'); await t.wait(10);
+  t.mk('liName').value = 'Kaas'; t.submit('listAdd'); await t.wait(10);
   t.ok(L(t)[''].some((x) => x.name === 'Kaas'), 'nieuw product zonder gekozen winkel → vak ""');
   t.ok(/prijs onbekend/.test(t.strip(t.mk('listItems').innerHTML)), 'product zonder prijs: "prijs onbekend"');
 
   // één winkel: nieuw product gaat naar die winkel, kop zegt waar
   t = await open({ Dirk: [melk(1.15)] });
   t.ok(/Je haalt het bij/.test(t.strip(t.mk('listPickHead').innerHTML)) && /Dirk/.test(t.strip(t.mk('listPickHead').innerHTML)), 'kop: je haalt het bij Dirk');
-  t.mk('liName').value = 'Kaas'; t.mk('liPrice').value = '3,50'; t.submit('listAdd'); await t.wait(10);
+  t.mk('liName').value = 'Kaas'; t.submit('listAdd'); await t.wait(10);
+  { const k = L(t).Dirk.find((x) => x.name === 'Kaas'); t.click('listItems', { act: 'price', id: k.id }); t.mk('priceVal').value = '3,50'; t.click('listItems', { act: 'priceSave', id: k.id }); } // eigen prijs bij het product
   t.ok(L(t).Dirk.some((x) => x.name === 'Kaas' && x.price === 3.5), 'nieuw product → vak Dirk');
 
 
@@ -76,9 +77,9 @@ const L = (t) => JSON.parse(t.ls.lists);
   t.ok(/Nog niets op je lijstje/.test(t.strip(t.mk('listItems').innerHTML)), 'leeg: uitleg');
   t.ok(t.mk('listPickHead').hidden === true, 'leeg: geen kop');
   // leeg lijstje met een eerder gekozen winkel: het eerste product komt daar; zonder gekozen winkel: nog zonder winkel
-  t.mk('liName').value = 'brood'; t.mk('liPrice').value = ''; t.submit('listAdd'); await t.wait(10);
+  t.mk('liName').value = 'brood'; t.submit('listAdd'); await t.wait(10);
   t.ok((L(t).Jumbo || []).length === 1 && /Je haalt het bij/.test(t.strip(t.mk('listPickHead').innerHTML)), 'leeg, eerder Jumbo gekozen: brood bij Jumbo');
   const v = setup({ ls: { introDone: 'true' } }); await v.wait(30); v.click('tabList');
-  v.mk('liName').value = 'brood'; v.mk('liPrice').value = ''; v.submit('listAdd'); await v.wait(10);
+  v.mk('liName').value = 'brood'; v.submit('listAdd'); await v.wait(10);
   v.ok((JSON.parse(v.ls.lists)[''] || []).length === 1, 'nooit een winkel gekozen: brood nog zonder winkel');
 })().catch((e) => { console.error(e); process.exitCode = 1; });

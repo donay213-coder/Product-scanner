@@ -56,7 +56,7 @@ const A = () => strip(els.allergens && els.allergens.innerHTML);
   fire('prefAlg', 'change', { target: { dataset: { alg: 'en:milk' }, checked: true } });
   await scan('8712100000000'); click('prices', { add: addIdx('Jumbo') });
   await scan('8710000000022'); click('prices', { add: addIdx('Jumbo') });
-  mk('liName').value = 'brood'; mk('liPrice').value = ''; t.submit('listAdd');
+  mk('liName').value = 'brood'; t.submit('listAdd');
   const it = JSON.parse(ls.lists).Jumbo;
   ok(it[0].al && it[0].al.traces.includes('en:nuts') && it[0].al.ingDone === true, 'allergeengegevens bewaard bij toevoegen: ' + JSON.stringify(it[0].al));
   click('tabList');

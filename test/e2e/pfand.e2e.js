@@ -17,7 +17,7 @@ const routes = (u, r) => {
   await u.scan(CODE); await u.wait(400);
   const b = u.strip(u.mk('best').innerHTML).replace(/ /g, ' ');
   u.ok(/\+ € 0,25 Pfand \(Duitsland\) \(fles\)/.test(b), 'al je winkels Duits: + € 0,25 Pfand, ook voor sap: ' + b);
-  u.mk('liName').value = 'Mineralwasser 6 x 1,5 l PET'; u.mk('liPrice').value = ''; u.submit('listAdd'); await u.wait(20);
+  u.mk('liName').value = 'Mineralwasser 6 x 1,5 l PET'; u.submit('listAdd'); await u.wait(20);
   const it = JSON.parse(ls.lists).REWE[0];
   u.ok(it.dep && it.dep.country === 'de' && it.dep.total === 1.5, 'op het REWE-lijstje: 6 flessen × € 0,25');
   u.ok(/€ 1,50 Pfand bij/.test(u.strip(u.mk('listNote').textContent).replace(/ /g, ' ')), 'onder het totaal heet het Pfand: ' + u.mk('listNote').textContent);

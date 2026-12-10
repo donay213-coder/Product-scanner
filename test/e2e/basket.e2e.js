@@ -53,7 +53,7 @@ const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-add="(
   ok(/2 winkels \(Jumbo en Dirk\): € 4,08, € 0,06 goedkoper/.test(t),'mix € 4,08 over 2 winkels, besparing € 0,06');
   ok(/Wat koop je dan waar/.test(t)&&/Dirk: halfvolle melk 1 l/i.test(t)&&/Jumbo: Calvé Pindakaas/.test(t),'uitsplitsing wat je waar koopt');
   // handmatig item zonder prijs telt niet mee
-  mk('liName').value='bruine bonen';mk('liPrice').value='';handlers.listAdd.submit({preventDefault(){}});
+  mk('liName').value='bruine bonen';handlers.listAdd.submit({preventDefault(){}});
   ok(/1 product zonder prijs is niet meegeteld/.test(strip(els.basket.innerHTML)),'item zonder prijs gemeld als niet meegeteld');
   ok((JSON.parse(ls.lists).Jumbo||[]).some(x=>x.name==='bruine bonen'),'nieuw product komt bij de gekozen winkel (Jumbo)');
   // aantal ophogen via de UI: melk x2 -> Jumbo 3,09+2,10=5,19; mix 3,09+1,98=5,07; besparing 0,12

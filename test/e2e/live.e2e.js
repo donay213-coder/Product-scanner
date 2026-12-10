@@ -49,7 +49,7 @@ const names = (ls) => JSON.parse(ls.lists).Lidl.map((x) => x.name + (x.done ? 'â
   A.ok(JSON.parse(lsA.lists).Lidl.find((x) => x.name === 'Melk').pm.Lidl === 1.05, 'eigen prijsgegevens blijven');
 
   // Tegelijk: A voegt kaas toe, B haalt brood weg
-  A.mk('liName').value = 'Kaas'; A.mk('liPrice').value = ''; A.submit('listAdd');
+  A.mk('liName').value = 'Kaas'; A.submit('listAdd');
   const broodB = JSON.parse(lsB.lists).Lidl.find((x) => x.name === 'Brood');
   B.click('listItems', { act: 'rm', id: broodB.id });
   await A.wait(1600);
