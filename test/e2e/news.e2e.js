@@ -7,7 +7,7 @@ const setup = require('./harness');
   a.click('newsMore'); // kort kaartje: eerst alles uitklappen
   const card = a.mk('newsCard'), txt = a.strip(a.mk('newsList').innerHTML);
   a.ok(card.hidden === false, 'bestaande gebruiker: kaartje "Nieuw in de app" zichtbaar');
-  a.ok(/Eén lijstje/.test(txt) && /Duitsland/.test(txt) && /Openingstijden/.test(txt) && /Alleen Nederland/.test(txt) && /English/.test(txt) && /Bestellen/.test(txt), 'noemt wat nieuw is: ' + txt.slice(0, 80) + '…');
+  a.ok(/Lijstje is klaar/.test(txt) && /Eén lijstje/.test(txt) && /Duitsland/.test(txt) && /Openingstijden/.test(txt) && /Alleen Nederland/.test(txt) && /English/.test(txt) && /Bestellen/.test(txt), 'noemt wat nieuw is: ' + txt.slice(0, 80) + '…');
   a.click('newsOk');
   a.ok(card.hidden === true && /^"\d{4}-\d\d-\d\d\w*"$/.test(a.ls.newsSeen || ''), 'Begrepen: weg, en bewaard welke versie gezien is');
   const seen = a.ls.newsSeen;
