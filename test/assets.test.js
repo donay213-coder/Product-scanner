@@ -52,19 +52,18 @@ test('Over en privacy: licenties, wat de telefoon verlaat en geen medisch advies
   assert.ok(m, 'blok Over en privacy');
   const t = m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   for (const w of ['Open Database License', 'Creative Commons', 'MIT', 'Apache', 'Open Prices', 'Checkjebon', 'ZXing']) assert.ok(t.includes(w), w);
-  for (const w of ['jsDelivr', 'GitHub', 'unpkg.com', 'IP-adres', 'geen account', 'geen advertenties', 'blijft op dit apparaat', 'nooit verstuurd', 'zoekwoorden', 'een maand geleden', 'geen medisch advies', 'controleer altijd de verpakking']) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w);
+  for (const w of ['jsDelivr', 'GitHub', 'unpkg.com', 'IP-adres', 'geen account', 'geen advertenties', 'blijft op dit apparaat', 'nooit verstuurd', 'zoekwoorden', 'geen medisch advies', 'controleer altijd de verpakking']) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w);
 });
 
 test('privacy: elke dienst die de app zelf aanroept staat in de privacytekst', () => {
   const html = fs.readFileSync(pub('index.html'), 'utf8');
   const about = (html.match(/<details class="[^"]*" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/) || [, ''])[1];
-  const lib = ['match.js', 'shops.js', 'health.js', 'diag.js', 'backup.js', 'search.js', 'history.js', 'barcodes.js'].map((n) => fs.readFileSync(path.join(root, 'lib', n), 'utf8')).join('\n');
+  const lib = ['match.js', 'shops.js', 'health.js', 'diag.js', 'backup.js', 'search.js', 'barcodes.js'].map((n) => fs.readFileSync(path.join(root, 'lib', n), 'utf8')).join('\n');
   const script = (html.match(/<script>([\s\S]*)<\/script>/) || [, ''])[1] + lib;
   // adressen die de app zelf ophaalt (fetch, script src), niet de links waar je zelf op tikt
   const auto = new Set([...script.matchAll(/(?:fetch\(|getJSON\(|\.src=|CJB_URLS=\[|searchUrl[^`]*`)[^`"]*?["`]https:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1]));
   for (const u of script.matchAll(/"https:\/\/((?:cdn\.jsdelivr\.net|raw\.githubusercontent\.com|unpkg\.com|[a-z.]*openfoodfacts\.org))/g)) auto.add(u[1]);
   for (const u of script.matchAll(/`https:\/\/([a-z.]*openfoodfacts\.org)/g)) auto.add(u[1]);
-  for (const u of fs.readFileSync(path.join(root, 'lib', 'history.js'), 'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/g)) auto.add(u[1]);
   for (const u of fs.readFileSync(path.join(root, 'lib', 'barcodes.js'), 'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/g)) auto.add(u[1]);
   for (const u of ((script.match(/NONFOOD_DBS=\[([^;]*)\];/) || [, ''])[1]).matchAll(/"(world\.[a-z.]+)"/g)) auto.add(u[1]);
   const name = { 'world.openfoodfacts.org': 'Open Food Facts', 'prices.openfoodfacts.org': 'Open Prices', 'cdn.jsdelivr.net': 'jsDelivr', 'raw.githubusercontent.com': 'GitHub', 'unpkg.com': 'unpkg.com', 'search.openfoodfacts.org': 'search.openfoodfacts.org', 'api.github.com': 'api.github.com',

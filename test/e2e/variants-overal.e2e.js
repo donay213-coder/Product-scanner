@@ -1,4 +1,4 @@
-// Overal hetzelfde product: bestellen, prijzen van een maand geleden en verversen gebruiken geen andere grootte of variant.
+// Overal hetzelfde product: bestellen en verversen gebruiken geen andere grootte of variant.
 const setup = require('./harness');
 const clock = { t: Date.UTC(2026, 10, 20, 8, 0, 0) }, DAY = 864e5;
 const NOW = [
@@ -27,17 +27,6 @@ const mk = (ls = {}) => setup({
 });
 const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
 (async () => {
-  // productpagina: prijzen van een maand geleden
-  const a = mk();
-  await a.scan('5449000000996'); a.click('oldBtn'); await a.wait(600);
-  const o = a.strip(a.els.oldOut.innerHTML); console.log('OUD:', o);
-  ok(/Plus .*€ 0,85 → nu € 0,89/.test(o), 'Plus toen en nu (zelfde blikje)');
-  ok(!/€ 0,80|€ 4,79|€ 1,05|€ 1,10/.test(o), 'geen los product zonder grootte, multipack of andere grootte als "toen"');
-  // lijstje: prijs van een maand geleden
-  const b = mk({ lists: JSON.stringify({ Jumbo: [{ id: 'x', ean: '5449000000996', name: 'Coca-Cola Original Taste', price: 0.95, qty: 1, done: false, pm: { Jumbo: 0.95 }, mq, upd: clock.t }] }), listShop: '"Jumbo"' });
-  b.click('tabList'); b.click('listItems', { act: 'hist', id: 'x' }); b.click('listItems', { act: 'old', id: 'x' }); await b.wait(600);
-  const l = b.strip(b.els.listItems.innerHTML); console.log('LIJST:', l.slice(0, 300));
-  ok(!/€ 0,80/.test(l) && /Niet gevonden bij Jumbo/.test(l), 'lijstje: geen prijs van een ander product als prijs van vorige maand');
   // bestellen
   const c = mk({ lists: JSON.stringify({ 'Albert Heijn': [{ id: 'a', ean: '5449000000996', name: 'Coca-Cola Original Taste', qty: 1, done: false, mq }], Jumbo: [{ id: 'j', ean: '5449000000996', name: 'Coca-Cola Original Taste', qty: 1, done: false, mq }] }) });
   c.click('tabList'); c.click('orderBtn'); await c.wait(500);

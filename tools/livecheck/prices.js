@@ -82,13 +82,6 @@ async function get(url, headers = {}) {
   }
   log('');
 
-  // 5. Prijsverloop (wekelijks bijgewerkt in de tak "prijsverloop")
-  try {
-    const meta = await get(`https://raw.githubusercontent.com/${REPO}/prijsverloop/meta.json`);
-    const last = meta.dates[meta.dates.length - 1];
-    log(`- Prijsverloop: ${meta.products} producten, ${meta.dates.length} momenten, laatste ${last}`);
-    if (days(last) > 21) bad(`prijsverloop loopt tot ${last} (ouder dan drie weken)`);
-  } catch (e) { bad(`prijsverloop niet bereikbaar (${e.message})`); }
   finish(photos);
 })().catch((e) => { bad('onverwachte fout: ' + e.message); finish(); });
 

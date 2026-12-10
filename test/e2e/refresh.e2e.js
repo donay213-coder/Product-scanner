@@ -73,7 +73,7 @@ const showList=async()=>{fire('tabList','click');if(els.basketCard.hidden)click(
   await showList();
   let t=strip(els.listItems.innerHTML);
   ok(/Calvé Pindakaas\s*€ 2,79 per stuk/.test(t),'Jumbo-pindakaas bijgewerkt naar € 2,79: '+t.slice(0,160));
-  ok((t.match(/was € 3,09/g)||[]).length===1,'"was € 3,09" bij precies dat ene gewijzigde item');
+  ok(!/was €/.test(t),'geen "was €…" meer (geen prijshistorie)');
   ok(/halfvolle melk 1 l\s*€ 1,05 per stuk/.test(t),'ongewijzigde melk blijft € 1,05');
   ok(/Jumbo € 3,84 laagste/.test(strip(els.basket.innerHTML)),'keuzescherm rekent met verse prijzen: Jumbo € 3,84');
   ok(/zojuist/.test(strip(els.refreshInfo.textContent+els.refreshInfo.innerHTML)),'info zegt zojuist');
@@ -86,7 +86,7 @@ const showList=async()=>{fire('tabList','click');if(els.basketCard.hidden)click(
   n0=calls.length;fire('tabScan','click');fire('tabList','click');await wait(600);
   ok(calls.length>n0,'automatisch aan: openen van lijstje haalt prijzen op');
   await showList();t=strip(els.listItems.innerHTML);
-  ok(/Calvé Pindakaas\s*€ 2,59 per stuk/.test(t)&&/was € 2,79/.test(t),'automatisch bijgewerkt naar € 2,59, was € 2,79');
+  ok(/Calvé Pindakaas\s*€ 2,59 per stuk/.test(t)&&!/was €/.test(t),'automatisch bijgewerkt naar € 2,59 (zonder "was")');
   // 5. bron valt uit: oude prijzen blijven, niets wordt gewist
   clock.t+=13*H;cdnFail=true;n0=calls.length;
   click('refreshBtn',{});await wait(600);

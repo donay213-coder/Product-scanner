@@ -23,7 +23,7 @@ const { ok, scan, wait, strip, mk, click } = t;
   ok(/Gamma/.test(strip(mk('prices').innerHTML)) && /€ 89,99/.test(strip(mk('prices').innerHTML)), 'ingestuurde prijs bij Gamma (Open Prices) staat erbij');
   ok(mk('otherCard').hidden === false && /Gamma/.test(strip(mk('otherTop').innerHTML)) && /Hema/.test(strip(mk('otherTop').innerHTML)), 'zoekknoppen naar andere winkels staan bovenaan');
   ok(mk('promoCard').hidden === true, 'geen supermarktacties bij gereedschap');
-  ok(mk('grades').innerHTML === '' && mk('oldWrap').hidden === true, 'geen Nutri-Score en geen supermarktprijzen van vorige maand bij gereedschap');
+  ok(mk('grades').innerHTML === '', 'geen Nutri-Score bij gereedschap');
   await scan('4005900000002'); await wait(300);
   ok(/Douchegel/.test(strip(mk('prod').innerHTML)), 'verzorging herkend via Open Beauty Facts');
   await scan('5449000000996'); await wait(300);

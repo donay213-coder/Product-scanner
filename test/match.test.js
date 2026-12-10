@@ -79,7 +79,7 @@ test('mandje: leeg of zonder prijzen geeft niets om te vergelijken', () => {
   assert.strictEqual(compareBasket([{ name: 'x', qty: 1, pm: null }]).priced, 0);
 });
 
-const { minByShop, freshOk, applyFresh, refreshable, isStale, recentChange, ageText } = require('../lib/match');
+const { minByShop, freshOk, applyFresh, refreshable, isStale, ageText } = require('../lib/match');
 const H = 3600e3;
 
 test('verversen: minByShop pakt de laagste euro-prijs per winkel en negeert andere valuta en nulprijzen', () => {
@@ -101,11 +101,11 @@ test('verversen: freshOk weigert onvolledige data zodat bestaande prijzen niet g
   assert.strictEqual(freshOk(null), false);
 });
 
-test('verversen: applyFresh werkt prijs, prijzen per winkel en goedkoper-elders bij en onthoudt de vorige prijs', () => {
+test('verversen: applyFresh werkt prijs, prijzen per winkel en goedkoper-elders bij (geen prijshistorie)', () => {
   const it = { id: '1', ean: '1', name: 'Pindakaas', price: 3.09, qty: 2, done: false, alt: null, pm: { Jumbo: 3.09, AH: 3.19 }, upd: 1000 };
   const r = applyFresh(it, { Jumbo: 3.29, AH: 2.99 }, 'Jumbo', 5000);
   assert.strictEqual(r.price, 3.29);
-  assert.deepStrictEqual(r.chg, { from: 3.09, at: 5000 });
+  assert.strictEqual(r.chg, undefined, 'geen vorige prijs onthouden');
   assert.deepStrictEqual(r.alt, { shop: 'AH', price: 2.99 });
   assert.deepStrictEqual(r.pm, { Jumbo: 3.29, AH: 2.99 });
   assert.strictEqual(r.upd, 5000);
@@ -113,13 +113,6 @@ test('verversen: applyFresh werkt prijs, prijzen per winkel en goedkoper-elders 
   assert.strictEqual(r.qty, 2);
   assert.strictEqual(it.price, 3.09, 'origineel blijft ongemoeid');
   assert.strictEqual(it.upd, 1000);
-});
-
-test('verversen: gelijke prijs maakt geen nieuwe wijziging maar behoudt een eerdere en zet alleen de tijd', () => {
-  const it = { price: 3.09, pm: { Jumbo: 3.09 }, alt: null, upd: 1000, chg: { from: 3.5, at: 800 } };
-  const r = applyFresh(it, { Jumbo: 3.09 }, 'Jumbo', 5000);
-  assert.deepStrictEqual(r.chg, { from: 3.5, at: 800 });
-  assert.strictEqual(r.upd, 5000);
 });
 
 test('verversen: ontbreekt de winkel in de nieuwe data dan blijft de oude prijs staan en wordt hij als niet meer gevonden gemarkeerd', () => {
@@ -148,12 +141,6 @@ test('verversen: alleen items met barcode of zoektekst zijn ververs-baar en vero
   assert.strictEqual(isStale({ ean: '', name: 'handmatig', upd: 0 }, 100 * H, 12 * H), false, 'handmatig item nooit verouderd');
 });
 
-test('verversen: recentChange toont een wijziging maximaal 24 uur', () => {
-  assert.deepStrictEqual(recentChange({ chg: { from: 3, at: 100 * H - 5 * H } }, 100 * H), { from: 3, at: 95 * H });
-  assert.strictEqual(recentChange({ chg: { from: 3, at: 100 * H - 25 * H } }, 100 * H), null);
-  assert.strictEqual(recentChange({}, 100 * H), null);
-});
-
 test('verversen: ageText in gewoon Nederlands', () => {
   const now = 1000 * H;
   assert.strictEqual(ageText(0, now), 'nog niet ververst');
@@ -165,28 +152,7 @@ test('verversen: ageText in gewoon Nederlands', () => {
   assert.strictEqual(ageText(now - 72 * H, now), '3 dagen geleden');
 });
 
-const { recordPrice, priceStats, alarmHit, newAlarm } = require('../lib/match');
-
-test('prijsgeschiedenis: alleen bij een andere prijs een nieuw punt, maximaal 30', () => {
-  let ph = recordPrice(undefined, 1, 3.09);
-  assert.deepStrictEqual(ph, [[1, 3.09]]);
-  ph = recordPrice(ph, 2, 3.09);
-  assert.deepStrictEqual(ph, [[1, 3.09]], 'zelfde prijs: niets toegevoegd');
-  ph = recordPrice(ph, 3, 2.79);
-  assert.deepStrictEqual(ph, [[1, 3.09], [3, 2.79]]);
-  assert.deepStrictEqual(recordPrice(ph, 4, null), ph, 'geen prijs: niets toegevoegd');
-  let long = [];
-  for (let i = 0; i < 40; i++) long = recordPrice(long, i, 1 + i / 100);
-  assert.strictEqual(long.length, 30);
-  assert.deepStrictEqual(long[0], [10, 1.1]);
-  assert.notStrictEqual(recordPrice(ph, 5, 2.5), ph, 'origineel blijft ongemoeid');
-});
-
-test('prijsgeschiedenis: laagste, hoogste en vanaf wanneer, pas vanaf twee metingen', () => {
-  assert.strictEqual(priceStats([[1, 3]]), null);
-  assert.strictEqual(priceStats(undefined), null);
-  assert.deepStrictEqual(priceStats([[1, 3.09], [3, 2.79], [5, 2.99]]), { min: 2.79, max: 3.09, n: 3, since: 1 });
-});
+const { alarmHit, newAlarm } = require('../lib/match');
 
 test('prijsalarm: goedkoopste winkel op of onder de richtprijs', () => {
   assert.strictEqual(alarmHit({ pm: { Jumbo: 3.09 } }), null, 'geen richtprijs');
@@ -202,37 +168,6 @@ test('prijsalarm: melding alleen bij een nieuwe of lagere treffer', () => {
   assert.strictEqual(newAlarm({ shop: 'AH', price: 2.5 }, { shop: 'Dirk', price: 2.5 }), false, 'andere winkel, zelfde prijs');
   assert.strictEqual(newAlarm({ shop: 'AH', price: 2.5 }, { shop: 'AH', price: 2.39 }), true);
   assert.strictEqual(newAlarm({ shop: 'AH', price: 2.5 }, null), false);
-});
-
-const { priceTrend, sparkPath } = require('../lib/match');
-const D = 24 * 3600e3;
-
-test('prijsverloop: zonder wijziging niets te melden', () => {
-  assert.strictEqual(priceTrend(undefined, 10 * D), null);
-  assert.strictEqual(priceTrend([[0, 3.09]], 10 * D), null);
-});
-
-test('prijsverloop: jonger dan een maand vergelijkt met de eerste prijs', () => {
-  assert.deepStrictEqual(priceTrend([[0, 3.09], [10 * D, 2.79]], 12 * D), { month: false, refT: 0, ref: 3.09, now: 2.79, diff: -0.3 });
-});
-
-test('prijsverloop: ouder dan een maand vergelijkt met de prijs van een maand geleden', () => {
-  const ph = [[0, 3.09], [10 * D, 2.79], [40 * D, 2.59]];
-  assert.deepStrictEqual(priceTrend(ph, 45 * D), { month: true, refT: 10 * D, ref: 2.79, now: 2.59, diff: -0.2 });
-  assert.deepStrictEqual(priceTrend([[0, 2.5], [5 * D, 3], [20 * D, 2.5]], 50 * D), { month: true, refT: 20 * D, ref: 2.5, now: 2.5, diff: 0 }, 'zelfde prijs als een maand geleden');
-  assert.strictEqual(priceTrend([[0, 2], [40 * D, 2.2]], 41 * D).diff, 0.2, 'stijging');
-});
-
-test('sparklijn: trap-vorm van eerste meting tot nu, hoogste prijs boven', () => {
-  const s = sparkPath([[0, 3], [5, 2]], 10, 76, 22, 5);
-  assert.strictEqual(s.d, 'M5 5H38V17H71');
-  assert.deepStrictEqual([s.cx, s.cy], [71, 17]);
-});
-
-test('sparklijn: gelijke prijzen in het midden, geen deling door nul', () => {
-  const s = sparkPath([[0, 2], [0, 2]], 0, 76, 22, 5);
-  assert.ok(!/NaN|Infinity/.test(s.d), s.d);
-  assert.strictEqual(s.cy, 11);
 });
 
 test('groottes: milliliter, centiliter, kilo, kilogram, liters, grm, zakjes, rollen, 6-pack', () => {
