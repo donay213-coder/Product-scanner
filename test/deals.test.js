@@ -181,3 +181,37 @@ test('gedeeld lijstje zonder winkel (één lijstje, nog geen winkel gekozen)', (
   const back = D.decodeList(D.encodeList('', [{ name: 'Melk', qty: 1, ean: '', price: 1.09 }]));
   assert.deepStrictEqual(back, { shop: '', items: [{ name: 'Melk', qty: 1, ean: '', price: 1.09 }] });
 });
+
+const S = require('../lib/shops');
+test('huismerken: ook de merken van Superunie (Melkan …), AH (Perla, De Zaanse Hoeve …), Jumbo, PLUS, SPAR, Lidl en Aldi', () => {
+  for (const k of ['plus', 'spar', 'dirk', 'dekamarkt', 'hoogvliet', 'vomar', 'poiesz', 'coop', 'janlinders']) {
+    assert.ok(S.HOUSE[k].includes('melkan') && S.HOUSE[k].includes('daily chef'), `${k}: Superunie-merken`);
+  }
+  assert.ok(['perla', 'delicata', 'de zaanse hoeve', 'care', 'etos'].every((p) => S.HOUSE.ah.includes(p)), 'AH');
+  assert.ok(['la place', 'hema'].every((p) => S.HOUSE.jumbo.includes(p)), 'Jumbo');
+  assert.ok(S.HOUSE.plus.includes('gijs') && ['bakkershart', 'foodclub'].every((p) => S.HOUSE.spar.includes(p)), 'PLUS en SPAR');
+  assert.ok(['milbona', 'solevita', 'crownfield'].every((p) => S.HOUSE.lidl.includes(p)), 'Lidl');
+  assert.ok(['milsani', 'moser roth', 'tandil'].every((p) => S.HOUSE.aldi.includes(p)), 'Aldi');
+  assert.ok(!S.HOUSE.ah.includes('melkan') && !S.HOUSE.jumbo.includes('melkan'), 'Superunie-merken niet bij AH of Jumbo');
+  // alles in de vorm waarin de supermarktdata vergeleken wordt (kleine letters, zonder accenten of leestekens)
+  for (const [k, ps] of Object.entries(S.HOUSE)) for (const p of ps) assert.strictEqual(p, M.norm(p), `${k}: ${p}`);
+});
+
+test('findHouse: Melkan bij Dirk is een huismerk; een gescand huismerk (Melkan, Milbona) krijgt geen tip', () => {
+  const ch = [P('dirk', [['Melkan Halfvolle melk', 0.99, '1 l'], ['Campina Halfvolle melk', 1.65, '1 l']]), P('ah', [['De Zaanse Hoeve Halfvolle melk', 0.95, '1 l']])];
+  const same = [{ chain: 'dirk', price: 1.65, unit: L(1.65) }];
+  const h = D.findHouse(ch, M.buildQuery({ name: 'Halfvolle melk', brand: 'Campina', qty: '1 l' }), same, S.HOUSE, S.HOUSE_GENERIC);
+  assert.deepStrictEqual(h.map((r) => [r.chain, r.name]), [['ah', 'De Zaanse Hoeve Halfvolle melk'], ['dirk', 'Melkan Halfvolle melk']]);
+  for (const brand of ['Melkan', 'Milbona', "G'woon", 'Perla']) {
+    assert.deepStrictEqual(D.findHouse(ch, M.buildQuery({ name: 'Halfvolle melk', brand, qty: '1 l' }), same, S.HOUSE, S.HOUSE_GENERIC), [], brand);
+  }
+});
+
+test('findHouse: een huismerk van één woord telt alleen vooraan in het merk (Dove Men+Care is geen huismerk)', () => {
+  const ch = [P('ah', [['Care Shower gel', 1.79, '300 ml']])];
+  const same = [{ chain: 'ah', price: 4.99, unit: L(19.96) }];
+  const q = (brand) => M.buildQuery({ name: 'Shower gel', brand, qty: '250 ml' });
+  assert.deepStrictEqual(D.findHouse(ch, q('Dove Men+Care'), same, S.HOUSE, S.HOUSE_GENERIC).map((r) => r.name), ['Care Shower gel']);
+  assert.deepStrictEqual(D.findHouse(ch, q('Care'), same, S.HOUSE, S.HOUSE_GENERIC), []);
+  assert.deepStrictEqual(D.findHouse(ch, q('Albert Heijn, Care'), same, S.HOUSE, S.HOUSE_GENERIC), [], 'AH-merk');
+});

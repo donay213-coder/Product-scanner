@@ -15,7 +15,7 @@ const LIB = fs.readdirSync(path.join(ROOT, 'lib')).filter((f) => f.endsWith('.js
 const NL = /(?<![\p{L}\d])(de|het|een|je|jouw|niet|geen|van|bij|voor|met|naar|nog|wat|zijn|wordt|worden|kun|kon|konden|winkel|winkels|prijs|prijzen|lijstje|lijstjes|zoek|zoeken|toevoegen|goedkoper|goedkoopst|duurder|gevonden|alle|meer|minder|dicht|ook|alleen|tik|kies|probeer|boven|tot|staat|komt|deze|dit|dat|hier|waar|naam|bewaard|opslaan|opgeslagen|klaar|terug|teruggezet|vandaag|maand|eigen|keer|bekijk|bestellen|afvinken|afgevinkt|ververs|gekocht|bespaard|huismerk|aanbieding|scannen|opnieuw|verwijderen|wissen|keuze|keuzes|vaste|boodschap|boodschappen|onderdeel|onderdelen|overgeslagen|gelezen|gezet|leeg|één|uitgaven|kassabon|soortgenoot|verdeeld|gekozen)(?![\p{L}\d])/iu;
 
 // Stukken tekst in de code die niet op het scherm komen: zoekwoorden om producten en merken te herkennen.
-const NOT_SHOWN = new Set(['de ruijter', 'van de boom', '1 de beste', '!mix voor', 'beurre de cacao', 'lait de coco', 'crème de coco']);
+const NOT_SHOWN = new Set(['de ruijter', 'van de boom', '1 de beste', 'de zaanse hoeve', '!mix voor', 'beurre de cacao', 'lait de coco', 'crème de coco']);
 
 const ent = (s) => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n));
 const unesc = (s) => s.replace(/\\u([0-9a-fA-F]{4})/g, (m, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\n/g, '\n').replace(/\\(["'`])/g, '$1');
