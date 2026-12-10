@@ -43,3 +43,21 @@ test('forItems: aanbiedingen voor jouw vaste boodschappen en lijstje, alleen bij
   const bare = F.flatten({ shops: { jumbo: { ok: true, offers: [{ product: 'Calvé pindakaas', price: 2.39 }] } } }, '2026-12-03');
   assert.strictEqual(F.forItems(bare, items, ['Jumbo']).length, 1, 'ook als de folder alleen de winkelcode heeft');
 });
+
+// Folderprijs als echte prijs: alleen bij precies hetzelfde product (naam, variant en grootte), niet bij keuze-aanbiedingen of "2 voor".
+test('priceRows: Aldi-folderprijs bij hetzelfde product, niet bij keuzes, bereiken of "2 voor"', () => {
+  const M = require('../lib/match');
+  const list = F.flatten({ shops: {
+    aldi: { ok: true, validUntil: '2099-01-01', offers: [
+      { product: 'GOURMET Rôtisserie kip', size: '600 g', price: 1.99 },
+      { product: 'Lay\'s paprika of naturel chips', size: 'Zak van 370 gram', price: 1.89, deal: '1+1 GRATIS' },
+      { product: 'Haribo Goudberen', size: '300-400 gram', price: 1.29 },
+      { product: 'Haribo Goudberen', size: '250 g', price: 2.5, deal: '2 VOOR' },
+    ] },
+    nettorama: { ok: true, name: 'Nettorama', validUntil: '2099-01-01', offers: [{ product: 'Haribo Goudbeertjes', size: '250 gram', price: 1.19, normalPrice: 1.79 }] },
+  } }, '2026-12-10');
+  const rows = (brand, name, qty) => F.priceRows(list, M.buildQuery({ brand, name, qty })).map((r) => r.offer.shop + ' ' + r.offer.price);
+  assert.deepStrictEqual(rows('Gourmet', 'Rôtisserie kip', '600 g'), ['aldi 1.99']);
+  assert.deepStrictEqual(rows('Lay\'s', 'Paprika', '370 g'), [], 'keuze tussen smaken: geen prijs');
+  assert.deepStrictEqual(rows('Haribo', 'Goudberen', '250 g'), ['Nettorama 1.19'], 'bereik 300-400 gram en "2 voor" tellen niet; Goudbeertjes = Goudberen');
+});

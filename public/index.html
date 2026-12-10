@@ -1044,6 +1044,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     prices.push({source:"Open Prices",shop,place,price:+it.price,cur:it.currency||"EUR",date:it.date,promo:!!it.price_is_discounted,...(L.osm_address_country_code?{country:String(L.osm_address_country_code).toUpperCase()}:{})});
   }
   const q=Match.buildQuery({name:product?.name,brand:product?.brand,qty:product?.qty,q:qText});
+  const folderP=typeof Folders!=="undefined"&&Folders.priceRows?loadFolders().catch(()=>null):null; // tegelijk ophalen
   let others=null;
   try{
     const chains=await loadCjb(strict);
@@ -1052,6 +1053,18 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Checkjebon",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""})}
     sources.checkjebon={status:"ok",producten:chains.reduce((n,c)=>n+c.items.length,0),gevonden:m.length,bijgewerkt:new Date(store.get("cjbTs",Date.now())).toISOString().slice(0,10)};
   }catch(e){sources.checkjebon={status:"niet bereikbaar",fout:String(e.message||e)}}
+  // Folderprijzen van deze week (Aldi, Nettorama …) als prijs: bij een winkel zonder prijs erbij; heeft die winkel al een prijs,
+  // dan alleen als de folder goedkoper is (dan is dat deze week de echte prijs).
+  try{
+    const fl=folderP&&await folderP;
+    if(fl&&q.tokens.size)for(const r of Folders.priceRows(fl,q)){
+      const o=r.offer,place=`folderprijs${o.until?` t/m ${o.guessed?"±":""}${dmy(o.until)}`:""}${o.deal?` · ${o.deal}`:""}`;
+      const ex=prices.find(x=>x.source==="Checkjebon"&&x.chain===o.key);
+      if(ex){if(o.price<ex.price-0.005){ex.was=o.normal&&o.normal>o.price?o.normal:ex.price;ex.price=o.price;ex.promo=true;ex.place=place;if(r.unit)ex.unit=r.unit}continue}
+      if(prices.some(x=>x.source==="Folder"&&x.chain===o.key))continue;
+      prices.push({source:"Folder",shop:o.shop,chain:o.key,place,price:o.price,cur:"EUR",promo:true,...(o.normal&&o.normal>o.price?{was:o.normal}:{}),unit:r.unit,url:o.url});
+    }
+  }catch(e){}
   // Webshops (dagelijkse catalogus uit partnerprogramma's): exact op barcode, en hetzelfde product op naam
   try{
     const cat=await loadCatalog();
