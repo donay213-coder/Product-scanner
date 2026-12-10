@@ -94,8 +94,9 @@ details.fold[open]>summary::after{transform:rotate(180deg)}.fold .ft{font-size:1
 details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]{padding-bottom:12px}.food a{color:inherit}.fold .fh b{color:var(--ink)}
 .offline{background:light-dark(#fff4cc,#3a3000);color:var(--ink);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px;line-height:1.4}
 .dealline{color:var(--ink);font-weight:600}.dealline::before{content:"🏷 ";font-weight:400}
-.asub.dep{color:var(--mut)}.asub.pvv{font-weight:600}.asub.pvv.ok{color:var(--ok)}.asub.pvv.hi{color:var(--red)}.depl{white-space:nowrap}
+.asub.dep{color:var(--mut)}.depl{white-space:nowrap}
 .pershop{margin-top:10px}.pershop>summary{font-weight:700}
+.rcshare{display:flex;align-items:flex-start;gap:8px;margin:8px 0 0;font-size:14px}.rcshare input{width:20px;height:20px;flex:none;margin-top:1px}
 .rcrow{display:grid;grid-template-columns:32px minmax(0,1fr) 86px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .rcrow .rck{width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--ink);background:none;color:inherit;font-weight:800}.rcrow .rck[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .rcrow .sub{display:block;color:var(--mut);font-size:14px}.rcrow input{min-height:40px;font-size:16px;text-align:right;padding:4px 8px;width:100%;box-sizing:border-box}#recText{width:100%;box-sizing:border-box;min-height:140px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
@@ -124,9 +125,7 @@ mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underli
 a.btn{text-decoration:none}a.btn.pri{background:var(--ink);color:var(--bg)}
 .tip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#f3f1ea,#2a2926);line-height:1.45}.tip .lnk{margin-left:4px}
 .oth{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.oth summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}.oth summary::-webkit-details-marker{display:none}.oth summary::after{content:"▾";font-size:18px;color:var(--mut,#777);transition:transform .15s}.oth[open] summary::after{transform:rotate(180deg)}.og{padding:8px 0;border-bottom:1px solid var(--line)}.og:last-child{border:0}.ogh{display:flex;justify-content:space-between;align-items:center;gap:8px}.ogo{font-size:14px;margin-top:2px}.lnk{background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:inherit;font-size:14px;cursor:pointer}
-.oldr{padding:8px 0;border-bottom:1px solid var(--line)}.oldr:last-child{border:0}.oldr .pp{font-weight:700;margin-top:2px}
-.hpanel{margin:6px 0 2px;padding:6px 10px;border-left:3px solid var(--line)}
-.trend{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.spark{flex:none}.okx{color:#038141;font-weight:700}
+.okx{color:#038141;font-weight:700}
 .pref{margin-top:10px;padding:9px 12px;border-radius:10px;font-size:15px;font-weight:600}
 .pref.ok{background:rgba(3,129,65,.14)}.pref.bad{background:rgba(230,62,17,.14)}.pref.unk{background:rgba(120,120,120,.16)}
 .pl{display:flex;align-items:center;gap:8px;min-height:44px}.pl input{width:22px;min-height:22px}
@@ -223,13 +222,12 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .src{font-size:11px;padding:0 7px}
 .srcinfo summary{min-height:40px;font-size:13px;font-weight:400;color:var(--mut)}.srcinfo p{margin:0 0 6px}
 .zmore{margin-top:8px}.zmore>summary{min-height:48px;display:flex;align-items:center;justify-content:space-between;font-weight:700;cursor:pointer;list-style:none}.zmore>summary::-webkit-details-marker{display:none}.zmore>summary::after{content:"›";font-size:24px;line-height:1;color:var(--mut)}.zmore[open]>summary::after{transform:rotate(90deg)}.partner{font-size:13px;margin:12px 0 0}.partner:empty{display:none}
-.save:has(>#house:empty):has(>#others:empty):has(>#oldWrap[hidden]):has(>#altWrap[hidden]){display:none}
+.save:has(>#house:empty):has(>#others:empty):has(>#altWrap[hidden]){display:none}
 .save .oth{margin-top:0;padding-top:0}.save>#house .oth{border-top:0}.save .oth summary{font-size:16px;font-weight:700;min-height:56px}
 .save .tip{margin:6px 0}
-.save #oldWrap .row,.save #altWrap{margin-top:0;border-top:1px solid var(--line)}
-#oldBtn,#altBtn{width:100%;justify-content:space-between;border:0;border-radius:0;background:none;padding:0;min-height:56px;font-weight:700;margin-top:0!important}
-#oldBtn::after,#altBtn::after{content:"›";font-size:24px;font-weight:400;color:var(--mut)}
-#oldWrap .row{flex-wrap:nowrap;gap:0}#oldWrap .row .mut{display:none}
+.save #altWrap{margin-top:0;border-top:1px solid var(--line)}
+#altBtn{width:100%;justify-content:space-between;border:0;border-radius:0;background:none;padding:0;min-height:56px;font-weight:700;margin-top:0!important}
+#altBtn::after{content:"›";font-size:24px;font-weight:400;color:var(--mut)}
 .more summary{font-weight:700}.more h3{font-size:15px;margin:16px 0 8px}
 /* lijstjes */
 .schips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.schips::-webkit-scrollbar{display:none}
@@ -257,7 +255,7 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .qty{gap:6px}.qty button{width:34px;min-height:34px;border-radius:99px;border-color:var(--line);font-size:18px}
 .lt{font-size:16px}
 .alg{font-size:14px;line-height:1.4}#allergens .mut{font-size:13px}#allergens .linkbtn{min-height:36px;font-size:14px;padding:0}
-#oldBtn,#altBtn{text-align:left}
+#altBtn{text-align:left}
 .ph,.prod .ph{background:light-dark(#fff,#2a2a2a)}
 [hidden]{display:none!important}
 .shb{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 5px;border-radius:6px;font-size:11px;font-weight:800;line-height:1;white-space:nowrap;vertical-align:2px;margin-right:6px}
@@ -275,7 +273,7 @@ a.sr{text-decoration:none}#zoekFilter{flex-wrap:wrap;overflow:visible;gap:6px}#z
 .del::after,.lnk::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
 #allergens .linkbtn,.srcinfo summary{min-height:44px}
 .qty button{position:relative}.qty button::after{content:"";position:absolute;inset:-5px}
-.pvsum{font-weight:700;margin:10px 0 4px}.pvchart{display:block;width:100%;height:auto;margin:6px 0;touch-action:manipulation}.pvl li{grid-template-columns:minmax(0,1fr) auto}.pvl .sub{white-space:normal}.diff.same{color:var(--mut)}
+.diff.same{color:var(--mut)}
 /* ===== Opgeruimd (4-12-2026): overal dezelfde bouwstenen, minder ruis ===== */
 button,.btn{border-color:var(--line);border-radius:12px}
 button.pri,a.btn.pri{border-color:var(--ink)}
@@ -463,7 +461,6 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
   <div class="card fgroup">
   <details class="fold save" id="saveBox"><summary><span class="ft">Bespaar meer</span><span class="fh" id="saveHint"></span></summary>
     <div id="house"></div><div id="others"></div>
-    <div id="oldWrap" hidden><div class="row" style="align-items:center"><button id="oldBtn" type="button">Prijzen van een maand geleden</button><span class="mut">eenmalig ongeveer 2 MB</span></div><div id="oldOut" aria-live="polite"></div></div>
     <div id="altWrap" hidden>
       <button id="altBtn" type="button" style="margin-top:10px">Gezondere keuzes in dezelfde categorie</button>
       <div id="altOut" aria-live="polite"></div>
@@ -475,7 +472,6 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <div id="foodOut" aria-live="polite"></div>
     <p class="mut eanline" id="eanLine"></p>
   </details>
-  <details class="fold" id="pvBox" hidden><summary><span class="ft">Prijsverloop afgelopen jaar</span><span class="fh">Laagste en hoogste prijs per winkel</span></summary><div id="pvOut"></div></details>
   <details class="fold" id="promoCard"><summary><span class="ft">In de aanbieding?</span><span class="fh" id="promoHint"></span></summary>
     <div id="folderDeals"></div>
     <p class="mut" style="margin:10px 0 10px">Bekijk de actie van deze week bij de winkel zelf.</p>
@@ -578,6 +574,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <p style="margin:0 0 4px;font-weight:800;font-size:18px">Kassabon</p>
     <p class="mut" id="rcStatus" aria-live="polite" style="margin:0 0 8px"></p>
     <label class="mut" id="rcShopRow" hidden>Winkel <select id="rcShop" aria-label="Winkel van de bon"></select></label>
+    <label class="mut rcshare" id="rcShareRow" hidden><input type="checkbox" id="rcShare"> Deel de prijzen met andere gebruikers (zonder naam: alleen winkel, product en prijs)</label>
     <div id="rcOut"></div>
     <p id="rcSum" style="margin:10px 0 0"></p>
     <div class="row" style="margin-top:10px"><button type="button" class="pri" id="rcSave" hidden>Opslaan</button><button type="button" id="rcCancel">Sluiten</button></div>
@@ -702,13 +699,12 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
           <li>bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt. Wat je tijdens het typen ziet, wordt op je telefoon gezocht;</li>
           <li>bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
-          <li>bij "Prijsverloop afgelopen jaar": twee kleine bestanden van GitHub (de meetdatums en het bestand waar dit product in staat); er gaat niets over jou mee;</li>
-          <li>bij "Prijzen van een maand geleden": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;</li>
           <li>de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;</li>
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
           <li>Tanken in Duitsland: alleen als je op "Zoek tankstations bij mij" tikt, je locatie (afgerond op ongeveer 1 km) en de gekozen brandstof naar onze eigen server (bij Cloudflare) en van daar naar Tankerkönig, voor de prijzen van de Markttransparenzstelle für Kraftstoffe.</li>
+          <li>Kassabonprijzen delen (alleen met onze eigen server, en alleen als je bij een kassabon "Deel de prijzen" aan laat staan): de winkel, de datum van de bon en per product op je lijstje de naam, de barcode en de prijs per stuk. Geen foto, geen naam en geen IP-adres; tegen misbruik telt de server per verbinding hoeveel bonnen er vandaag kwamen (een onherkenbare code die binnen een dag vervalt). Prijzen ouder dan 30 dagen worden niet meer getoond. Bij een product haalt de app één lijst met gedeelde prijzen op (3 uur bewaard).</li>
           <li>in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
@@ -754,7 +750,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-10-9d81356";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-10-d4869c4";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -822,6 +818,16 @@ const packN = (s) => { const m = PACKN.exec(String(s || '')); return m && Number
 const packCount = (s) => multiCount(s) || packN(s);
 const stripSize = (s) => String(s || '').replace(MULTI2, ' ').replace(MULTI, ' ').replace(COUNTMULTI, ' ').replace(SINGLE, ' ').replace(COUNT, ' ');
 
+// Hetzelfde woord, andere schrijfwijze per winkel: één vorm, zodat "Goudberen" en "Goudbeertjes" of "Pilsener" en "Pils"
+// hetzelfde product zijn. Alleen echte synoniemen, nooit een andere smaak of variant (die staan in VARIANT).
+const SAME = new Map(Object.entries({ goudberen: 'goudbeertje', pilsener: 'pils', pilsner: 'pils', chocolate: 'chocolade', chocola: 'chocolade',
+  caramel: 'karamel', strawberry: 'aardbei', vanilla: 'vanille', caffeine: 'cafeine', halfvol: 'halfvolle', vol: 'volle',
+  biologische: 'biologisch', chocoladehagel: 'hagelslag', chocoladehagelslag: 'hagelslag', koffiecapsule: 'koffiecup',
+  limonadesiroop: 'siroop', koekje: 'koek', no: 'zero', '0.0': 'alcoholvrij', '0,0': 'alcoholvrij' }));
+const same = (w) => SAME.get(w) || (w.length > 4 && w.endsWith('s') && SAME.get(w.slice(0, -1))) || w;
+// Naam met die vaste vormen (voor zoeken op tekst): "haribo goudberen" → "haribo goudbeertje".
+const canon = (s) => norm(s).split(' ').map(same).join(' ');
+
 function tokens(s) {
   const out = [];
   for (let w of norm(s).split(' ')) {
@@ -829,6 +835,7 @@ function tokens(s) {
     if (!w || STOP.has(w)) continue;
     if (w.length < 2 && !/\d/.test(w)) continue;
     if (w.length > 4 && w.endsWith('s')) w = w.slice(0, -1); // chips ~ chip, kruidenthee ~ kruidenthee
+    w = SAME.get(w) || w;
     out.push(w);
   }
   return out;
@@ -971,13 +978,11 @@ function freshOk(s) {
 }
 const refreshable = (it) => !!(it && (it.ean || it.q) && it.name !== it.ean);
 const isStale = (it, now, maxAge) => refreshable(it) && (!it.upd || now - it.upd > maxAge);
-const recentChange = (it, now) => (it && it.chg && now - it.chg.at < 24 * HOUR ? it.chg : null);
 // Nieuw item op basis van verse prijzen per winkel; het origineel blijft ongemoeid.
 function applyFresh(item, pm, shop, now) {
   const fresh = pm ? pm[shop] : undefined;
   const out = { ...item, pm: { ...pm }, upd: now, gone: false };
   if (fresh != null) {
-    if (item.price != null && Math.abs(fresh - item.price) >= 0.005) out.chg = { from: item.price, at: now };
     out.price = fresh;
     const best = Object.entries(pm).sort((a, b) => a[1] - b[1])[0];
     out.alt = best && best[0] !== shop && best[1] < fresh - 0.005 ? { shop: best[0], price: best[1] } : null;
@@ -999,20 +1004,7 @@ function ageText(ts, now) {
 }
 
 
-// ---- Prijsgeschiedenis en prijsalarm ----
-// ph: [[tijd, prijs], ...]; een nieuw punt alleen als de prijs verandert.
-function recordPrice(ph, t, price, max = 30) {
-  const arr = Array.isArray(ph) ? ph.slice() : [];
-  if (price == null || !(price > 0)) return arr;
-  const last = arr[arr.length - 1];
-  if (!last || Math.abs(last[1] - price) >= 0.005) arr.push([t, price]);
-  return arr.slice(-max);
-}
-function priceStats(ph) {
-  if (!Array.isArray(ph) || ph.length < 2) return null;
-  const ps = ph.map((x) => x[1]);
-  return { min: Math.min(...ps), max: Math.max(...ps), n: ph.length, since: ph[0][0] };
-}
+// ---- Prijsalarm ----
 // Goedkoopste winkel op of onder de richtprijs (tgt), anders null.
 function alarmHit(it) {
   if (!it || !(it.tgt > 0) || !it.pm) return null;
@@ -1020,29 +1012,6 @@ function alarmHit(it) {
   return best && best[1] <= it.tgt + 0.005 ? { shop: best[0], price: best[1] } : null;
 }
 const newAlarm = (prev, hit) => !!hit && (!prev || hit.price < prev.price - 0.005);
-
-
-// Prijsverloop: vergelijk met de prijs van een maand geleden, of met de eerste meting als het product korter op het lijstje staat.
-const DAY = 24 * HOUR;
-function priceTrend(ph, now) {
-  if (!Array.isArray(ph) || ph.length < 2) return null;
-  const last = ph[ph.length - 1][1], cut = now - 30 * DAY;
-  let ref = ph[0], month = false;
-  if (ph[0][0] <= cut) { month = true; for (const e of ph) if (e[0] <= cut) ref = e; }
-  return { month, refT: ref[0], ref: ref[1], now: last, diff: r2(last - ref[1]) };
-}
-// Sparklijn als trap (een prijs geldt tot de volgende wijziging), van de eerste meting tot nu. Hoogste prijs boven.
-function sparkPath(ph, now, w, h, pad) {
-  const t0 = ph[0][0];
-  let t1 = Math.max(now, ph[ph.length - 1][0]);
-  if (t1 <= t0) t1 = t0 + 1;
-  const ps = ph.map((e) => e[1]), lo = Math.min(...ps), hi = Math.max(...ps), r1 = (n) => Math.round(n * 10) / 10;
-  const X = (t) => r1(pad + ((t - t0) / (t1 - t0)) * (w - 2 * pad));
-  const Y = (p) => r1(hi === lo ? h / 2 : pad + ((hi - p) / (hi - lo)) * (h - 2 * pad));
-  let d = `M${X(ph[0][0])} ${Y(ph[0][1])}`;
-  for (let i = 1; i < ph.length; i++) d += `H${X(ph[i][0])}V${Y(ph[i][1])}`;
-  return { d: d + `H${X(t1)}`, cx: X(t1), cy: Y(ph[ph.length - 1][1]) };
-}
 
 
 // ---- Hetzelfde product, andere grootte of andere variant ----
@@ -1068,7 +1037,9 @@ const NIET_SMAAK = new Set([...KENMERK, 'stukje', '100', 'max']);
 const isSmaak = (w) => { const t = [...tokens(String(w || ''))][0]; return !!t && !NIET_SMAAK.has(vt(t)); };
 // Woorden die in productnamen niets onderscheiden (Coca-Cola "Regular" = "Original Taste").
 // 'vet' staat bij zuivel achter het vetpercentage ("10% vet"); het getal blijft wel meetellen, zodat 0% en 10% verschillen.
-const NOISE = new Set(['original', 'originele', 'taste', 'regular', 'reg', 'classic', 'klassiek', 'los', 'vet']); // niet 'premium': Ketjap manis premium is een ander product // '100' = 100% (pinda, fruit); 'naturel' staat vaak alleen in de naam
+const NOISE = new Set(['original', 'originele', 'taste', 'regular', 'reg', 'classic', 'klassiek', 'los', 'vet',
+  'sugar', 'gekoeld', 'bier', 'multipack', 'krat', 'draaidop', 'energy', 'drink', 'frisdrank',
+  'flavour', 'flavor', 'value', 'pack', 'uitdeelzak', 'uitdeelverpakking', 'voordeelverpakking', 'voordeelpak', 'toegevoegd']); // extra omschrijving die sommige winkels erbij zetten (Amstel Pilsener bier, Coca-Cola Zero sugar); niet 'pils': bij een biermerk is dat de soort (Brand Pils ≠ Brand Dubbelbock) // niet 'premium': Ketjap manis premium is een ander product // '100' = 100% (pinda, fruit); 'naturel' staat vaak alleen in de naam
 function toRow(key, it, s, high = 0.85) {
   const up = unitPrice(it.p, it.size);
   return { chain: key, name: it.n, link: it.l, price: it.p, size: it.s, unit: up ? { v: Math.round(up.v * 100) / 100, label: up.label } : null, score: Math.round(s * 100) / 100, confidence: s >= high ? 'hoog' : 'middel' };
@@ -1260,7 +1231,7 @@ function differs(name, matched) {
   return want.some((t) => !have.some((u) => u === t || u.includes(t) || (u.length >= 4 && t.includes(u))));
 }
 
-const API = { norm, tokens, differs, parseSize, stripSize, buildQuery, prepareItem, score, findMatches, unitPrice, sizeCompare, compareBasket, minByShop, freshOk, applyFresh, refreshable, isStale, recentChange, ageText, recordPrice, priceStats, alarmHit, newAlarm, priceTrend, sparkPath, findMatchesRaw, findCandidates, findSame, pickSame, findSameRaw, groupOthers, sizeLabel, STORE_WORDS, NOISE, KENMERK, isSmaak, isVariant: (t) => VARIANT.has(vt(t)), variantOf: (t) => (VARIANT.has(vt(t)) ? vt(t) : '') };
+const API = { norm, canon, tokens, differs, parseSize, stripSize, buildQuery, prepareItem, score, findMatches, unitPrice, sizeCompare, compareBasket, minByShop, freshOk, applyFresh, refreshable, isStale, ageText, alarmHit, newAlarm, findMatchesRaw, findCandidates, findSame, pickSame, findSameRaw, groupOthers, sizeLabel, STORE_WORDS, NOISE, KENMERK, isSmaak, isVariant: (t) => VARIANT.has(vt(t)), variantOf: (t) => (VARIANT.has(vt(t)) ? vt(t) : '') };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Match = API;
 
 })();</script>
@@ -2340,7 +2311,7 @@ function isHead(nn, wre) {
 }
 // Zoekvraag naar termen: synoniemgroepen worden één term (§n), de rest gewone woorden.
 function queryTerms(query) {
-  let qn = M.norm(M.stripSize(query));
+  let qn = M.canon(M.stripSize(query));
   const groups = [];
   SYN.forEach((g, i) => {
     for (const p of [...g].sort((a, b) => b.length - a.length)) {
@@ -2357,7 +2328,9 @@ function buildIndex(chains, chainName) {
     const shop = chainName ? chainName(c.key) : c.key;
     for (const it of c.items || []) {
       const z = it.size, sizeKey = z ? `${z.unit}:${Math.round(z.amount)}` : M.norm(it.s);
-      out.push({ shop, it, nn: M.norm(it.n), gkey: [...it.tokens].sort().join(' ') + '|' + sizeKey });
+      // groep: zelfde woorden (zonder omschrijvingen als "original", "bier" of "sugar") en zelfde grootte
+      const core = [...it.tokens].filter((t) => !M.NOISE.has(t)), g = core.length ? core : [...it.tokens];
+      out.push({ shop, it, nn: M.canon(it.n), gkey: g.sort().join(' ') + '|' + sizeKey });
     }
   }
   return out;
@@ -2414,7 +2387,7 @@ function searchLocal(index, query, { max = 8 } = {}) {
   const { groups: syn, terms } = queryTerms(query);
   if (!terms.length && !syn.length) return [];
   const rx = terms.map(forms), wr = terms.map(wordForm);
-  const qs = M.parseSize(query), whole = M.norm(M.stripSize(query));
+  const qs = M.parseSize(query), whole = M.canon(M.stripSize(query));
   const groups = new Map();
   for (const e of index) {
     let sc = 0;
@@ -2737,7 +2710,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 // Lijstje samen bijhouden via de eigen server. Iedere telefoon houdt bij wat hij het laatst van de server kreeg (base).
 // Bij opslaan vergelijken we het lijstje met base: wat anders is krijgt de tijd van nu (su), wat weg is een grafsteen.
 // Samenvoegen: per product wint de nieuwste wijziging (ook bij weghalen). Zo raakt niemands wijziging kwijt als twee
-// mensen tegelijk iets doen. Prijzen, prijsverloop en alarmen blijven op de eigen telefoon.
+// mensen tegelijk iets doen. Prijzen en alarmen blijven op de eigen telefoon.
 const KEYS = ['id', 'name', 'qty', 'done', 'ean', 'q', 'price', 'img'];
 const MONTH = 30 * 86400e3;
 
@@ -3050,82 +3023,6 @@ function costFor(stores, me, threshold) {
 }
 const API = { canonical, keyOfShop, overpassQuery, tiles, collect, toCells, cellOf, cellsAround, storesFor, localFor, nearest, nearestKm, apartM, route, costFor, NEXT_TO, FAR_KM, STEP };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Nearby = API;
-
-})();</script>
-<script>(function(){
-'use strict';
-// Supermarktprijzen van een maand geleden: Checkjebon bewaart elke dagelijkse versie van het bestand op GitHub.
-// Alleen op verzoek van de gebruiker: één vraag aan GitHub (welke versie hoort bij die datum) en één download (~2 MB).
-const REPO = 'supermarkt/checkjebon', FILE = 'data/supermarkets.json', DAY = 24 * 3600e3;
-const commitsUrl = (untilMs) => `https://api.github.com/repos/${REPO}/commits?` + new URLSearchParams({ path: FILE, until: new Date(untilMs).toISOString(), per_page: '1' });
-function pickCommit(json) {
-  const c = Array.isArray(json) ? json[0] : null;
-  const date = c && c.commit && ((c.commit.committer && c.commit.committer.date) || (c.commit.author && c.commit.author.date));
-  return c && c.sha && date ? { sha: String(c.sha), date: Date.parse(date) } : null;
-}
-const snapshotUrls = (sha) => [`https://cdn.jsdelivr.net/gh/${REPO}@${sha}/${FILE}`, `https://raw.githubusercontent.com/${REPO}/${sha}/${FILE}`];
-// Een eerder opgehaalde versie blijft bruikbaar zolang hij ongeveer een maand oud is.
-const snapshotFresh = (meta, now) => !!(meta && meta.sha && meta.date && now - meta.date >= 25 * DAY && now - meta.date <= 37 * DAY);
-const r2 = (n) => Math.round(n * 100) / 100;
-// Per winkel de prijs toen en nu. Werd toen een ander product gevonden dan nu, dan geen verschil (geen appels met peren).
-const same = (a, b) => String(a || '').toLowerCase().replace(/\s+/g, ' ').trim() === String(b || '').toLowerCase().replace(/\s+/g, ' ').trim();
-function compareThenNow(thenMatches, nowMatches) {
-  const t = new Map((thenMatches || []).map((m) => [m.chain, m])), n = new Map((nowMatches || []).map((m) => [m.chain, m]));
-  const rows = [...new Set([...n.keys(), ...t.keys()])].map((chain) => {
-    const a = t.get(chain), b = n.get(chain), shown = b || a, other = !!(a && b && !same(a.name, b.name));
-    return {
-      chain, then: a ? a.price : null, now: b ? b.price : null, diff: a && b && !other ? r2(b.price - a.price) : null,
-      name: shown.name, size: shown.size, sure: (!a || a.confidence === 'hoog') && (!b || b.confidence === 'hoog'), other,
-    };
-  });
-  // Altijd van laag naar hoog: de prijs van nu, en anders de prijs van toen.
-  return rows.sort((x, y) => (x.now ?? x.then) - (y.now ?? y.then));
-}
-// Prijsverloop over een jaar: per product (winkel + productcode) een prijsreeks, verdeeld over 256 kleine bestanden.
-// GitHub maakt die bestanden elke week (tools/prijsverloop/build.js); de app haalt alleen het bestand van het product op.
-const histKey = (chain, link, name) => String(chain || '').toLowerCase() + '|' + String(link || name || '');
-function shardOf(key, n = 256) {
-  let h = 0x811c9dc5; // FNV-1a
-  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return (h % n).toString(16).padStart(2, '0');
-}
-function seriesFor(meta, shard, key) {
-  const a = shard && shard[key];
-  if (!a || !meta || !Array.isArray(meta.dates)) return [];
-  return meta.dates.map((date, i) => (a[i] == null ? null : { date, price: a[i] / 100 })).filter(Boolean);
-}
-// De laagste prijs per meetmoment over meerdere winkels.
-function lowestSeries(list) {
-  const m = new Map();
-  for (const s of list || []) for (const p of s) { const o = m.get(p.date); if (o == null || p.price < o) m.set(p.date, p.price); }
-  return [...m].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([date, price]) => ({ date, price }));
-}
-function yearSummary(series) {
-  if (!series || !series.length) return null;
-  const first = series[0], last = series[series.length - 1], prices = series.map((p) => p.price);
-  return { first, last, min: Math.min(...prices), max: Math.max(...prices), pct: Math.round(((last.price - first.price) / first.price) * 100) };
-}
-// Is de prijs van nu goed? Vergeleken met de metingen van het afgelopen jaar (elke 14 dagen):
-// 'low'    lager dan de afgelopen 12, 6 of 3 maanden (of gelijk aan het laagste, als je meestal meer betaalde);
-// 'high'   minstens 10% boven wat je meestal betaalt (de middelste prijs van het jaar);
-// 'normal' daartussen; 'flat' al het hele jaar dezelfde prijs. Te weinig metingen: null.
-function priceVerdict(series, now) {
-  if (!series || series.length < 6 || !(now > 0)) return null;
-  const ps = series.map((p) => p.price), sorted = [...ps].sort((a, b) => a - b);
-  const min = sorted[0], max = sorted[sorted.length - 1], typical = sorted[Math.floor((sorted.length - 1) / 2)];
-  const r2 = (x) => Math.round(x * 100) / 100;
-  const out = (kind, months) => ({ kind, ...(months ? { months } : {}), min: r2(min), max: r2(max), typical: r2(typical) });
-  if (max - min < 0.005 && Math.abs(now - min) < 0.005) return out('flat');
-  for (const [months, n] of [[12, ps.length], [6, 13], [3, 7]]) {
-    const w = ps.slice(-n), lo = Math.min(...w), hi = Math.max(...w), mid = [...w].sort((x, y) => x - y)[Math.floor((w.length - 1) / 2)];
-    // Gelijk aan het laagste telt alleen als dat niet al de gewone prijs is (een prijs die al maanden zo laag staat is geen koopje).
-    if (now < lo - 0.005 || (now <= lo + 0.005 && hi - lo >= 0.005 && now < mid - 0.005)) return out('low', months);
-  }
-  if (now >= typical * 1.1) return out('high');
-  return out('normal');
-}
-const API = { commitsUrl, pickCommit, snapshotUrls, snapshotFresh, compareThenNow, histKey, shardOf, seriesFor, lowestSeries, yearSummary, priceVerdict };
-if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.History = API;
 
 })();</script>
 <script>(function(){
@@ -3856,7 +3753,28 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
     }
     return out;
   }
-  const API = { flatten, search, forProduct, forItems, label, words };
+  // Folderprijs als echte prijs bij een product: de aanbiedingen als winkels met producten, gekoppeld met dezelfde regels als de
+  // supermarktprijzen (merk, variant én grootte). Niet bij een keuze ("paprika of naturel", opsommingen), een bereik ("300-400 gram")
+  // of "2 voor": dan is er geen prijs voor precies dit ene product.
+  const mm = () => (typeof module !== 'undefined' && module.exports ? require('./match') : root.Match); // pas bij gebruik: volgorde van laden maakt niet uit
+  const CHOICE = /\bof\b|,|\d\s*[-–]\s*\d|\balle\b/i, MULTIBUY = /\b\d+\s*voor\b/i;
+  function asChains(list) {
+    const by = new Map();
+    (list || []).forEach((o, i) => {
+      if (!o || !o.price || CHOICE.test(o.product + ' ' + (o.size || '')) || MULTIBUY.test(o.deal || '')) return;
+      const MM = mm(), it = MM && MM.prepareItem({ n: o.product, p: o.price, s: o.size || '', l: String(i) });
+      if (!it || !it.size) return;
+      if (!by.has(o.key)) by.set(o.key, []);
+      by.get(o.key).push(it);
+    });
+    return [...by].map(([key, items]) => ({ key, items }));
+  }
+  function priceRows(list, q) {
+    const MM = mm();
+    if (!MM || !q || !q.tokens || !q.tokens.size || !q.size) return [];
+    return MM.findSame(asChains(list), q).map((x) => ({ offer: list[+x.link], unit: x.unit })).filter((r) => r.offer);
+  }
+  const API = { flatten, search, forProduct, forItems, label, words, priceRows };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Folders = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 })();</script>
@@ -4499,7 +4417,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Kies de winkels waar je komt. \"Goedkoopst\" gaat dan over deze winkels; de rest staat ingeklapt. Niets gekozen = alle winkels.", "Choose the shops you go to. \"Cheapest\" then refers to these shops; the rest is collapsed. Nothing chosen = all shops."],
   ["Klaar", "Done"],
   ["Kopieer resultaat", "Copy result"],
-  ["Laagste en hoogste prijs per winkel", "Lowest and highest price per shop"],
   ["Laat zien", "Show"],
   ["Laatst bekeken", "Recently viewed"],
   ["Lamp aan", "Light on"],
@@ -4537,10 +4454,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Prijs in euro", "Price in euros"],
   ["Prijs, bv. 2,49", "Price, e.g. 2.49"],
   ["Prijsscanner zoekt bij een barcode of productnaam de prijzen op die openlijk beschikbaar zijn en laat zien waar het product het goedkoopst is. Supermarktprijzen zijn online prijzen en kunnen in de winkel anders zijn; weekacties (zoals de Bonus) staan er niet in. Prijzen zijn een indicatie.", "Prijsscanner looks up the openly available prices for a barcode or product name and shows where the product is cheapest. Supermarket prices are online prices and may differ in the shop; weekly promotions (such as the AH Bonus) are not included. Prices are an indication."],
-  ["Prijsverloop afgelopen jaar", "Price history over the past year"],
   ["Prijzen die je zelf invoert worden op dit apparaat bewaard en tellen mee in de vergelijking.", "Prices you enter yourself are stored on this device and count in the comparison."],
   ["Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur", "Automatically refresh prices on your lists when they are older than 12 hours"],
-  ["Prijzen van een maand geleden", "Prices from a month ago"],
   ["Privacy", "Privacy"],
   ["Product", "Product"],
   ["Product onbekend of fout? Typ de naam, bv. Calvé pindakaas 650 g", "Product unknown or wrong? Type the name, e.g. Calvé peanut butter 650 g"],
@@ -4615,6 +4530,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Lijstje is klaar ✓", "List is ready ✓"],
   ["Daarna zet de app alles op volgorde van de winkel (per afdeling) en kun je afvinken.", "Then the app puts everything in shop order (by aisle) and you can tick things off."],
   ["Eigen prijs", "Own price"],
+  ["Meer winkels per product:", "More shops per product:"],
+  ["hetzelfde product onder een andere naam (Goudberen en Goudbeertjes, Pils en Pilsener) wordt nu herkend, en folderprijzen van bijvoorbeeld Aldi en Nettorama tellen mee.", "the same product under a different name (Goudberen and Goudbeertjes, Pils and Pilsener) is now recognised, and leaflet prices from e.g. Aldi and Nettorama count too."],
+  ["Alleen prijzen van nu:", "Only current prices:"],
+  ["het prijsverloop en de prijzen van een maand geleden zijn weg.", "the price history and the prices from a month ago are gone."],
+  ["Deel de prijzen met andere gebruikers (zonder naam: alleen winkel, product en prijs)", "Share the prices with other users (anonymous: only shop, product and price)"],
+  ["kassabon van ⟨x⟩", "receipt from ⟨1⟩"],
+  ["vandaag", "today"],
+  ["gisteren", "yesterday"],
+  ["Folder", "Leaflet"],
+  ["folderprijs t/m ⟨x⟩", "leaflet price until ⟨1⟩"],
+  ["folderprijs", "leaflet price"],
+  ["Kassabonprijzen delen (alleen met onze eigen server, en alleen als je bij een kassabon \"Deel de prijzen\" aan laat staan): de winkel, de datum van de bon en per product op je lijstje de naam, de barcode en de prijs per stuk. Geen foto, geen naam en geen IP-adres; tegen misbruik telt de server per verbinding hoeveel bonnen er vandaag kwamen (een onherkenbare code die binnen een dag vervalt). Prijzen ouder dan 30 dagen worden niet meer getoond. Bij een product haalt de app één lijst met gedeelde prijzen op (3 uur bewaard).", "Sharing receipt prices (only with our own server, and only if you leave \"Share the prices\" on for a receipt): the shop, the date of the receipt and, for each product on your list, the name, the barcode and the price per item. No photo, no name and no IP address; against abuse the server counts per connection how many receipts came in today (an unrecognisable code that expires within a day). Prices older than 30 days are no longer shown. For a product, the app fetches one list of shared prices (kept for 3 hours)."],
   ["Lijstje is klaar:", "List is ready:"],
   ["maak eerst je lijstje. Tik daarna op Lijstje is klaar, dan staat alles op volgorde van de winkel en vink je af.", "make your list first. Then tap List is ready: everything is put in shop order and you tick things off."],
   ["Rustiger:", "Calmer:"],
@@ -4641,8 +4568,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["bij \"Deel lijstje\": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;", "with \"Share list\": only what you share, with whom you choose. The list is in the link itself (after the # sign) and does not go through a server of this app. Anyone with the link can read the list;"],
   ["bij \"Gezondere keuzes\": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);", "with \"Healthier choices\": the product category to Open Food Facts (search.openfoodfacts.org, and if that doesn't answer, world.openfoodfacts.org);"],
   ["bij \"Kassabon fotograferen\": de tekstherkenning Tesseract en de Nederlandse taalgegevens van cdn.jsdelivr.net (eenmalig enkele MB). De foto zelf blijft op je telefoon: de tekst wordt op je telefoon gelezen;", "with \"Photograph a receipt\": the text recognition Tesseract and the Dutch language data from cdn.jsdelivr.net (a few MB, once). The photo itself stays on your phone: the text is read on your phone;"],
-  ["bij \"Prijsverloop afgelopen jaar\": twee kleine bestanden van GitHub (de meetdatums en het bestand waar dit product in staat); er gaat niets over jou mee;", "with \"Price history over the past year\": two small files from GitHub (the measurement dates and the file containing this product); nothing about you is sent;"],
-  ["bij \"Prijzen van een maand geleden\": een vraag aan GitHub (api.github.com) welke versie van de supermarktprijzen bij die datum hoort, en die versie via jsDelivr of GitHub;", "with \"Prices from a month ago\": a question to GitHub (api.github.com) which version of the supermarket prices belongs to that date, and that version via jsDelivr or GitHub;"],
   ["bij Lijstje, als je een winkel kiest of toevoegt waarvan de app geen supermarktprijzen heeft: de naam van die winkel naar Open Prices, om de prijzen op te halen die gebruikers bij winkels met die naam hebben ingestuurd (één keer per winkel);", "in List, when you choose or add a shop the app has no supermarket prices for: the name of that shop to Open Prices, to fetch the prices users have submitted at shops with that name (once per shop);"],
   ["bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;", "with a scanned food product: the product category to Open Food Facts (world.openfoodfacts.org), to fetch the Dutch name of the type for cheaper alternatives;"],
   ["bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts, Open Products Facts en Open Pet Food Facts (van dezelfde organisatie). Kennen die, de webshopcatalogus en bol hem ook niet, dan gaat alleen de barcode, één voor één, naar Open Library (boeken; de omslag komt van covers.openlibrary.org), MusicBrainz (muziek en films; rechtstreeks, en als die te druk is via onze eigen server bij Cloudflare) en als laatste, via onze eigen server, UPCitemdb (een Amerikaanse barcodedatabank, gratis tot 100 opvragingen per dag; gevonden namen bewaart de server 30 dagen);", "when scanning and refreshing: the barcode or product name to Open Food Facts and Open Prices; if Open Food Facts doesn't know the barcode, also to Open Beauty Facts, Open Products Facts and Open Pet Food Facts (from the same organisation). If those, the web shop catalogue and bol don't know it either, only the barcode goes, one at a time, to Open Library (books; the cover comes from covers.openlibrary.org), MusicBrainz (music and films; directly, and if it is too busy via our own server at Cloudflare) and finally, via our own server, UPCitemdb (an American barcode database, free up to 100 lookups per day; the server keeps found names for 30 days);"],
@@ -4656,7 +4581,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["dinsdag", "Tuesday"],
   ["donderdag", "Thursday"],
   ["eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;", "eBay: when you search in the Search tab, your search words or barcode to our own server (at Cloudflare) and from there to eBay (Netherlands, Germany and Belgium). If you tap an eBay result, the listing opens at eBay. The buttons for Marktplaats, Amazon, 2dehands and Google Shopping only open their own search page; the app fetches nothing from them itself;"],
-  ["eenmalig ongeveer 2 MB", "about 2 MB, once"],
   ["en", "and"],
   ["in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);", "in the Search tab also your search words to Open Food Facts, Open Beauty Facts, Open Products Facts and Open Library, and the barcodes of the products found to Open Food Facts and Open Prices (for photo and user price);"],
   ["maandag", "Monday"],
@@ -4703,7 +4627,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Afdeling voor ⟨x⟩", "Aisle for ⟨1⟩"],
   ["Afstand meegeteld: winkels bij jou in de buurt (© OpenStreetMap-bijdragers, ⟨x⟩). Naast een andere winkel kost een extra winkel ⟨x⟩, verder dan ⟨x⟩ km ⟨x⟩.", "Distance included: shops near you (© OpenStreetMap contributors, ⟨1⟩). Next to another shop an extra shop costs ⟨2⟩, further than ⟨3⟩ km ⟨4⟩."],
   ["Afstand tot de winkels wordt meegeteld", "Distance to the shops is now included"],
-  ["Al een jaar dezelfde prijs", "Same price for a year"],
   ["Alarm uit", "Alert off"],
   ["Alle producten", "All products"],
   ["Alle supermarkten op een rij, van goedkoop naar duur. Kies bij Meer jouw winkels, dan gaat “goedkoopst” over de winkels waar je komt.", "All supermarkets side by side, from cheap to expensive. Choose your shops under More, and “cheapest” then refers to the shops you go to."],
@@ -4752,7 +4675,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Eerder gescande producten en bewaarde prijzen werken wel.", "Previously scanned products and saved prices do work."],
   ["Eigen winkels", "Your own shops"],
   ["Elk product bij de goedkoopste winkel:", "Each product at the cheapest shop:"],
-  ["Elke twee weken gemeten: online prijzen uit Checkjebon. Bijgewerkt ⟨x⟩.", "Measured every two weeks: online prices from Checkjebon. Updated ⟨1⟩."],
   ["Er is een nieuwe versie van de app.", "There is a new version of the app."],
   ["Er staat niets op je lijstje om te bestellen.", "There is nothing on your list to order."],
   ["Even geen verbinding met je server; wordt bijgewerkt zodra het weer kan.", "No connection to your server right now; will update as soon as possible."],
@@ -4781,14 +4703,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Gelezen: ⟨x⟩⟨x⟩. Geen totaal op de bon gevonden: controleer de bedragen.", "Read: ⟨1⟩⟨2⟩. No total found on the receipt: check the amounts."],
   ["Gevonden als: ⟨x⟩⟨x⟩", "Found as: ⟨1⟩⟨2⟩"],
   ["Gezocht op ‘⟨x⟩’.", "Searched for ‘⟨1⟩’."],
-  ["GitHub staat een beperkt aantal opvragingen per uur toe. Probeer het later opnieuw.", "GitHub allows a limited number of requests per hour. Try again later."],
   ["Goedkoopst bij", "Cheapest at"],
   ["Goedkoper huismerk", "Cheaper own brand"],
   ["Het bestand kon niet gelezen worden.", "The file could not be read."],
   ["Het gedeelde lijstje bestaat niet meer op de server (90 dagen niet gebruikt?). Stop en start opnieuw.", "The shared list no longer exists on the server (unused for 90 days?). Stop and start again."],
   ["Het gedeelde lijstje is nu niet bereikbaar.", "The shared list can't be reached right now."],
   ["Het lijstje is leeg", "The list is empty"],
-  ["Het prijsverloop is nu niet bereikbaar. Klap het blok later opnieuw open.", "The price history can't be reached right now. Open the section again later."],
   ["Houd samen met mij het boodschappenlijstje van ⟨x⟩ bij: ⟨x⟩", "Keep the ⟨1⟩ shopping list together with me: ⟨2⟩"],
   ["In de folder bij ⟨x⟩: ⟨x⟩⟨x⟩", "In the leaflet at ⟨1⟩: ⟨2⟩⟨3⟩"],
   ["In de folder deze week", "In the leaflet this week"],
@@ -4811,8 +4731,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Kon de gegevens niet ophalen. Probeer het later opnieuw.", "Couldn't fetch the data. Try again later."],
   ["Kon de gegevens niet ophalen. Probeer het opnieuw.", "Couldn't fetch the data. Try again."],
   ["Kopiëren lukt niet op dit apparaat", "Copying doesn't work on this device"],
-  ["Laagste prijs bij de laatste meting (⟨x⟩): ⟨x⟩ · ⟨x⟩: ⟨x⟩ (⟨x⟩)", "Lowest price at the last measurement (⟨1⟩): ⟨2⟩ · ⟨3⟩: ⟨4⟩ (⟨5⟩)"],
-  ["Laagste prijs per meetmoment van ⟨x⟩ tot ⟨x⟩: van ⟨x⟩ naar ⟨x⟩, laagst ⟨x⟩, hoogst ⟨x⟩", "Lowest price per measurement from ⟨1⟩ to ⟨2⟩: from ⟨3⟩ to ⟨4⟩, lowest ⟨5⟩, highest ⟨6⟩"],
   ["Lamp uit", "Light off"],
   ["Lezen lukte niet (⟨x⟩). Controleer je verbinding en probeer het opnieuw.", "Reading failed (⟨1⟩). Check your connection and try again."],
   ["Lijstje gekopieerd", "List copied"],
@@ -4828,7 +4746,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["alles staat op één lijstje; daarna kies je waar je het haalt, of verdeel het over goedkopere winkels.", "everything is on one list; then you choose where to buy it, or split it over cheaper shops."],
   ["NOVA-groep: hoe sterk een product is bewerkt", "NOVA group: how heavily a product is processed"],
   ["Nederlandse supermarktprijzen, statiegeld volgens de Nederlandse regels. Ga je in Duitsland boodschappen doen, kies dan Duitsland.", "Dutch supermarket prices, deposit according to the Dutch rules. If you shop in Germany, choose Germany."],
-  ["Niet gevonden bij ⟨x⟩ in de supermarktprijzen van ⟨x⟩.", "Not found at ⟨1⟩ in the supermarket prices of ⟨2⟩."],
   ["Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.", "Not found in the supermarket data. Press Search to search all food products."],
   ["Niet online te bestellen. Neem dit lijstje mee naar de winkel:", "Can't be ordered online. Take this list to the shop:"],
   ["Niets gevonden bij Open Food Facts.", "Nothing found at Open Food Facts."],
@@ -4837,8 +4754,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Nog niet ververst", "Not refreshed yet"],
   ["Nog niets op het lijstje van ⟨x⟩. Voeg hierboven iets toe, of kies bij een scan \"Op lijstje\".", "Nothing on the ⟨1⟩ list yet. Add something above, or choose \"Add to list\" after a scan."],
   ["Nog te kopen", "Still to buy"],
-  ["Normale prijs: het afgelopen jaar ⟨x⟩ tot ⟨x⟩", "Normal price: over the past year ⟨1⟩ to ⟨2⟩"],
-  ["Nu duurder dan normaal: meestal ⟨x⟩", "Now more expensive than usual: usually ⟨1⟩"],
   ["Nutri-Score: A is het gunstigst, E het minst gunstig", "Nutri-Score: A is best, E is worst"],
   ["Onbekende winkel", "Unknown shop"],
   ["Ook in de folder", "Also in the leaflet"],
@@ -4864,12 +4779,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Opzoeken mislukt: de server is niet bereikbaar.", "Lookup failed: the server can't be reached."],
   ["Past in je weekbudget: nog ⟨x⟩, na dit lijstje ⟨x⟩.", "Fits your weekly budget: ⟨1⟩ left, ⟨2⟩ after this list."],
   ["Prijs per winkel (⟨x⟩)", "Price per shop (⟨1⟩)"],
-  ["Prijs van een maand geleden", "Price a month ago"],
   ["Prijsalarm gezet op ⟨x⟩", "Price alert set at ⟨1⟩"],
   ["Prijsalarm uit", "Price alert off"],
   ["Prijsalarm voor ⟨x⟩", "Price alert for ⟨1⟩"],
   ["Prijzen ophalen…", "Fetching prices…"],
-  ["Prijzen van een maand geleden ophalen…", "Fetching prices from a month ago…"],
   ["Prijzen vergelijken voor ‘⟨x⟩’", "Compare prices for ‘⟨1⟩’"],
   ["Prijzen zijn actueel", "Prices are up to date"],
   ["Producten met Nutri-Score A of B", "Products with Nutri-Score A or B"],
@@ -4882,12 +4795,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.", "Supermarket data not reachable. Press Search to search Open Food Facts."],
   ["Supermarktdata niet bereikbaar: je krijgt zoeklinks in plaats van productlinks.", "Supermarket data not reachable: you get search links instead of product links."],
   ["Supermarktprijzen niet beschikbaar (⟨x⟩⟨x⟩)", "Supermarket prices not available (⟨1⟩⟨2⟩)"],
-  ["Supermarktprijzen op ⟨x⟩ en nu:", "Supermarket prices on ⟨1⟩ and now:"],
   ["Supermarktprijzen uit Checkjebon (⟨x⟩ winkels gekoppeld, bijgewerkt ⟨x⟩⟨x⟩)", "Supermarket prices from Checkjebon (⟨1⟩ shops linked, updated ⟨2⟩⟨3⟩)"],
   ["Supermarktprijzen waren niet bereikbaar.", "Supermarket prices could not be reached."],
   ["Supermarktprijzen zijn online prijzen", "Supermarket prices are online prices"],
   ["Terugzetten kan niet meer: je lijstje is intussen veranderd", "Can't undo any more: your list has changed in the meantime"],
-  ["Tik op een punt voor de prijs op die datum.", "Tap a point for the price on that date."],
   ["Totaal op de bon ⟨x⟩: klopt ✓", "Total on the receipt ⟨1⟩: correct ✓"],
   ["Typ hieronder de naam om toch te vergelijken", "Type the name below to compare anyway"],
   ["Typ minstens 2 letters of een barcode.", "Type at least 2 letters or a barcode."],
@@ -4902,7 +4813,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Vergelijkbaar in de folder", "Similar in the leaflet"],
   ["Vergelijkbaar product in de folder", "Similar product in the leaflet"],
   ["Volgens Open Food Facts, controleer altijd de verpakking.", "According to Open Food Facts, always check the packaging."],
-  ["Voor dit product is nog geen prijsverloop bekend.", "No price history is known for this product yet."],
   ["Vul een bedrag in, bijvoorbeeld 80", "Enter an amount, for example 80"],
   ["Vul een geldige prijs in, bijvoorbeeld 2,49", "Enter a valid price, for example 2.49"],
   ["Wat koop je dan waar", "What do you buy where"],
@@ -4947,7 +4857,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["eBay ⟨x⟩ gaf nu geen antwoord.", "eBay ⟨1⟩ gave no answer just now."],
   ["een andere taal", "another language"],
   ["een jaar", "a year"],
-  ["een maand geleden", "a month ago"],
   ["eigen prijs", "own price"],
   ["eigen prijzen", "own prices"],
   ["eigen winkel", "own shop"],
@@ -5033,7 +4942,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["… met stukjes", "… with pieces"],
   ["★ ⟨x⟩ ⟨x⟩ gezonder én goedkoper per ⟨x⟩", "★ ⟨1⟩ ⟨2⟩ healthier and cheaper per ⟨3⟩"],
   ["⚠ Past niet bij je voorkeuren: ⟨x⟩.", "⚠ Doesn't suit your preferences: ⟨1⟩."],
-  ["✓ Laagste prijs in ⟨x⟩ (meestal ⟨x⟩)", "✓ Lowest price in ⟨1⟩ (usually ⟨2⟩)"],
   ["✓ Past bij je voorkeuren, volgens Open Food Facts.", "✓ Suits your preferences, according to Open Food Facts."],
   ["⟨x⟩ (⟨x⟩) · tot ⟨x⟩% goedkoper", "⟨1⟩ (⟨2⟩) · up to ⟨3⟩% cheaper"],
   ["⟨x⟩ Controleer altijd de verpakking.", "⟨1⟩ Always check the packaging."],
@@ -5084,7 +4992,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Boodschappen ⟨x⟩", "Shopping list ⟨1⟩"],
   ["Totaal: ⟨x⟩", "Total: ⟨1⟩"],
   ["Open dit lijstje in de Prijsscanner:", "Open this list in Prijsscanner:"],
-  ["vandaag", "today"],
   ["vandaag ⟨x⟩", "today ⟨1⟩"],
   ["Huismerk", "Own brand"],
   ["Goedkopere soortgenoot", "Cheaper alternative"],
@@ -5105,7 +5012,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["krijg je terug bij inleveren", "you get it back when you return it"],
   ["verwijderen", "remove"],
   ["🔔 ⟨x⟩ bij ⟨x⟩, onder je richtprijs ⟨x⟩", "🔔 ⟨1⟩ at ⟨2⟩, below your target price ⟨3⟩"],
-  ["Nog geen prijswijziging sinds je dit product toevoegde.", "No price change since you added this product."],
   ["Geen zekere alternatieven gevonden.", "No reliable alternatives found."],
   ["Geen zekere alternatieven gevonden.⟨x⟩", "No reliable alternatives found.⟨1⟩"],
   ["★ ook goedkoper (⟨x⟩/⟨x⟩)", "★ also cheaper (⟨1⟩/⟨2⟩)"],
@@ -5425,7 +5331,6 @@ setTimeout(()=>{try{(window.requestIdleCallback||((f)=>setTimeout(f,0)))(()=>war
 setTimeout(()=>{try{if(!("BarcodeDetector" in window)&&navigator.onLine!==false&&navigator.serviceWorker)loadZXing().catch(()=>{})}catch(e){}},6000);
 /* ---------- bol live via de eigen bol-server (de geheime sleutel staat daar, niet in de app) ---------- */
 const BOL_BASE=window.BOL_BASE||"";
-const PV_BASE=/\/catalogus\/$/.test(window.CATALOG_BASE||"")?window.CATALOG_BASE.replace(/\/catalogus\/$/,"/prijsverloop/"):""; // prijsverloop: naast de webshopcatalogus op GitHub
 async function bolGet(path,ms){const r=await withTimeout(fetch(BOL_BASE+path),ms);if(r.status===404){try{return await r.json()}catch(e){return null}}if(!r.ok)throw new Error(r.status);return r.json()}
 async function bolSearch(q){if(!BOL_BASE)return [];try{const j=await bolGet("zoek?q="+encodeURIComponent(q),8000);return j&&Array.isArray(j.items)?j.items.filter(x=>x&&x.name&&x.price>0):[]}catch(e){return []}}
 // Zelfde product (barcode) in de catalogus en bij bol: één regel met het aantal winkels.
@@ -5509,6 +5414,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     prices.push({source:"Open Prices",shop,place,price:+it.price,cur:it.currency||"EUR",date:it.date,promo:!!it.price_is_discounted,...(L.osm_address_country_code?{country:String(L.osm_address_country_code).toUpperCase()}:{})});
   }
   const q=Match.buildQuery({name:product?.name,brand:product?.brand,qty:product?.qty,q:qText});
+  const folderP=typeof Folders!=="undefined"&&Folders.priceRows?loadFolders().catch(()=>null):null; // tegelijk ophalen
   let others=null;
   try{
     const chains=await loadCjb(strict);
@@ -5517,6 +5423,28 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Checkjebon",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""})}
     sources.checkjebon={status:"ok",producten:chains.reduce((n,c)=>n+c.items.length,0),gevonden:m.length,bijgewerkt:new Date(store.get("cjbTs",Date.now())).toISOString().slice(0,10)};
   }catch(e){sources.checkjebon={status:"niet bereikbaar",fout:String(e.message||e)}}
+  // Folderprijzen van deze week (Aldi, Nettorama …) als prijs: bij een winkel zonder prijs erbij; heeft die winkel al een prijs,
+  // dan alleen als de folder goedkoper is (dan is dat deze week de echte prijs).
+  try{
+    const fl=folderP&&await folderP;
+    if(fl&&q.tokens.size)for(const r of Folders.priceRows(fl,q)){
+      const o=r.offer,place=`folderprijs${o.until?` t/m ${o.guessed?"±":""}${dmy(o.until)}`:""}${o.deal?` · ${o.deal}`:""}`;
+      const ex=prices.find(x=>x.source==="Checkjebon"&&x.chain===o.key);
+      if(ex){if(o.price<ex.price-0.005){ex.was=o.normal&&o.normal>o.price?o.normal:ex.price;ex.price=o.price;ex.promo=true;ex.place=place;if(r.unit)ex.unit=r.unit}continue}
+      if(prices.some(x=>x.source==="Folder"&&x.chain===o.key))continue;
+      prices.push({source:"Folder",shop:o.shop,chain:o.key,place,price:o.price,cur:"EUR",promo:true,...(o.normal&&o.normal>o.price?{was:o.normal}:{}),unit:r.unit,url:o.url});
+    }
+  }catch(e){}
+  // Kassabonprijzen van andere gebruikers: bij een winkel zonder prijs, alleen als ze niet ver afwijken van de andere prijzen.
+  try{
+    const sp=await sharedPrices();
+    for(const r of sharedRows(sp,q,code)){
+      if(prices.some(x=>x.chain===r.chain))continue;
+      const other=prices.filter(x=>x.cur==="EUR"&&x.price>0).map(x=>x.price).sort((a,b)=>a-b),med=other.length?other[Math.floor((other.length-1)/2)]:null;
+      if(med&&(r.x.p<med*0.5||r.x.p>med*2))continue; // uitschieter
+      prices.push({source:"Kassabon",shop:r.x.s,chain:r.chain,place:`kassabon van ${agoDay(r.x.d)}`,price:r.x.p,cur:"EUR",unit:r.unit});
+    }
+  }catch(e){}
   // Webshops (dagelijkse catalogus uit partnerprogramma's): exact op barcode, en hetzelfde product op naam
   try{
     const cat=await loadCatalog();
@@ -5593,7 +5521,9 @@ function drawScope(){
 }
 function collectPrices(){
   const out=[...(current.data.prices||[])];
-  for(const m of store.get(mineKey(),[]))out.push({...m,cur:"EUR",source:"Jij",mine:true});
+  const mine=store.get(mineKey(),[]);
+  for(const m of mine)out.push({...m,cur:"EUR",source:"Jij",mine:true});
+  if(mine.length)for(let i=out.length-1;i>=0;i--)if(out[i].source==="Kassabon"&&mine.some(m=>m.shop===out[i].shop))out.splice(i,1); // je eigen bon gaat voor
   return out.filter(x=>x.cur==="EUR").sort((a,b)=>a.price-b.price).concat(out.filter(x=>x.cur!=="EUR"));
 }
 const chipHTML=a=>(a||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("");
@@ -5901,11 +5831,9 @@ function render(){
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
   const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
   current.best=best;current.dep=depOf(d,list,depCountry(best));
-  if(!d.pv&&!d.pvTried&&best&&pvRows(d).length&&PV_BASE){d.pvTried=true;pvFetch(d).then(pv=>{if(pv&&current&&current.data===d)render()}).catch(()=>{})}
-  const verdict=verdictOf(d,best);
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",hasMine()&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
-  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${verdictLine(verdict)}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
+  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
   current.rows=list;drawBorder(allRows);
   const hide=priceScope==="home"&&abroad.length,hn=country==="de"?"Duitsland":"Nederland";$("scopeHint").hidden=!hide;
   $("scopeHint").textContent=!hide?"":abroad.length===1?`Alleen prijzen uit ${hn}: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.`:`Alleen prijzen uit ${hn}: ${abroad.length} prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.`;
@@ -5930,8 +5858,6 @@ function render(){
   $("pricesNote").textContent=sourceNote(d.sources||{});
   const sameRows=(d.prices||[]).filter(x=>x.source==="Checkjebon");
   $("others").innerHTML=othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(sameRows,d.others):null);
-  const pvOk=!!PV_BASE&&(d.prices||[]).some(x=>x.source==="Checkjebon"&&x.chain);
-  $("pvBox").hidden=!pvOk;$("pvBox").open=pvOk&&!!d.pvOpen;if(!d.pvOpen)$("pvOut").innerHTML="";else if(d.pv)drawPV(d);
   $("house").innerHTML="";if(d.others&&sameRows.length&&typeof Deals!=="undefined")setTimeout(()=>renderHouse(d,sameRows),30);
   const L=d.links,q=encodeURIComponent(d.query||current.code);
   $("promos").innerHTML=L?chipHTML(L.promos):"";renderFolderDeals(d);
@@ -5949,7 +5875,7 @@ function render(){
    $("otherTop").innerHTML=chipHTML(de)+chipHTML(o.slice(0,n))+(rest.length?`<details class="more"><summary>Meer winkels (${rest.length})</summary><div class="chips">${chipHTML(rest)}</div></details>`:"");}
   if(de.length)$("chips").innerHTML=chipHTML(de)+$("chips").innerHTML;
   $("otherCard").hidden=!(de.length||showOthers);$("promoCard").hidden=!!p.nonfood;
-  renderAllergens();renderPrefBadge();renderAlt();renderOldWrap();
+  renderAllergens();renderPrefBadge();renderAlt();
   // Rustige kaart: Nutri-Score en allergenen in "Wat zit erin?"; elk uitklapdeel met een korte samenvatting
   {const show=foodOk||!!$("grades").innerHTML||!!$("allergens").innerHTML;$("foodBox").hidden=!show;$("foodBox").open=show&&!!d.foodOpen;$("foodHint").textContent=foodHintText(d,foodOk)}
   renderProd(); // na "Wat zit erin?": daar staat de EAN; zonder dat deel blijft hij onder de naam
@@ -6047,8 +5973,8 @@ function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null}){
   if(at!=null)shop=at;
   const arr=lists[shop]=lists[shop]||[],ex=arr.find(x=>same(x)&&!x.done)||arr.find(same);
   const allPm=ex&&pm?{...(ex.pm||{}),...pm}:pm,price=shop&&allPm&&allPm[shop]!=null?allPm[shop]:null;
-  if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(allPm)ex.pm=allPm;if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;if(HAS_MATCH&&price!=null)ex.ph=Match.recordPrice(ex.ph,Date.now(),price)}
-  else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})})}
+  if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(allPm)ex.pm=allPm;if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;}
+  else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{})})}
   saveLists();renderLists();return shop;
 }
 /* ---------- Mijn winkels ---------- */
@@ -6111,7 +6037,9 @@ function maybeA2HS(){
 $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsDone",true)});
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
-const NEWS={id:"2026-12-10",items:[
+const NEWS={id:"2026-12-10b",items:[
+  ["Meer winkels per product:","hetzelfde product onder een andere naam (Goudberen en Goudbeertjes, Pils en Pilsener) wordt nu herkend, en folderprijzen van bijvoorbeeld Aldi en Nettorama tellen mee."],
+  ["Alleen prijzen van nu:","het prijsverloop en de prijzen van een maand geleden zijn weg."],
   ["Lijstje is klaar:","maak eerst je lijstje. Tik daarna op Lijstje is klaar, dan staat alles op volgorde van de winkel en vink je af."],
   ["Rustiger:","typ bij Lijstje een product en kies een suggestie met prijs. Recept en kassabon staan onder ⋯."],
   ["Verder zoeken:","bij een product staat het zoekveld bovenaan. Typ meteen iets nieuws, of ga met ‹ terug naar je resultaten."],
@@ -6222,24 +6150,11 @@ function renderAllergens(){
   el.innerHTML=`<div class="alg">${parts.join(" · ")}</div>`+(prefsOn()?"":`<div class="mut">Volgens Open Food Facts, controleer altijd de verpakking.</div><button class="linkbtn" data-open-prefs="1">Mijn allergieën instellen</button>`);
 }
 $("allergens").addEventListener("click",e=>{if(e.target.dataset&&e.target.dataset.openPrefs){showTab("more");$("prefsBox").open=true;$("prefsWrap").scrollIntoView({behavior:"smooth",block:"start"})}});
-const diffHTML=d=>d==null?"":d===0?" (gelijk)":` (<span class="${d<0?"okx":"warnx"}">${d<0?"▼":"▲"} ${eur(Math.abs(d))}</span>)`;
 const fmtDay=t=>new Date(t).toLocaleDateString(LOC,{day:"numeric",month:"short"});
-// Prijsverloop: sparklijn (rustige lijn, laatste punt in nadrukkleur) en de prijs van een maand geleden of sinds toevoegen.
-function trendLine(x){
-  const now=Date.now(),tr=Match.priceTrend(x.ph,now);if(!tr)return "";
-  const sp=Match.sparkPath(x.ph,now,76,22,5),lab="Prijsverloop: "+x.ph.map(([t,p])=>`${eur(p)} op ${fmtDay(t)}`).join(", ");
-  const d=diffHTML(tr.diff);
-  return `<div class="sub trend"><svg class="spark" viewBox="0 0 76 22" width="76" height="22" role="img" aria-label="${esc(lab)}"><path d="${sp.d}" fill="none" stroke="var(--mut)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${sp.cx}" cy="${sp.cy}" r="4" fill="var(--ink)"/></svg><span>${tr.month?"een maand geleden":"sinds "+fmtDay(tr.refT)} ${eur(tr.ref)}, nu ${eur(tr.now)}${d}</span></div>`;
-}
-// Altijd zichtbaar: alleen het prijsalarm (zelf ingesteld). Het prijsverloop staat in een paneel dat je zelf opent.
+// Altijd zichtbaar: het prijsalarm (zelf ingesteld).
 function histLine(x){
   if(!HAS_MATCH||!x.tgt)return "";
   return `<div class="sub">${x.hit?`<span class="okx">🔔 ${eur(x.hit.price)} bij ${esc(x.hit.shop)}, onder je richtprijs ${eur(x.tgt)}</span>`:`🔔 richtprijs ${eur(x.tgt)}`}</div>`;
-}
-const histOpen=new Set();
-function histPanel(x){
-  const st=Match.priceStats(x.ph);
-  return `<div class="hpanel">${trendLine(x)||`<div class="sub">Nog geen prijswijziging sinds je dit product toevoegde.</div>`}${st?`<div class="sub">laagste ${eur(st.min)} · hoogste ${eur(st.max)}</div>`:""}${oldLine(x)}</div>`;
 }
 // Wat een lijstje nodig heeft om te waarschuwen (klein gehouden: geen volledige ingrediëntenlijst).
 const alOf=p=>p&&Array.isArray(p.alg)?{diet:p.diet||[],alg:p.alg,traces:p.traces||[],ingDone:!!p.ingDone,halalLab:!!p.halalLab,halalBad:p.halalBad||[],gelatin:!!p.gelatin}:null;
@@ -6708,148 +6623,6 @@ $("zoekForm").addEventListener("submit",e=>{e.preventDefault();worldSearch($("zo
 $("zoekFilter").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,f=b.dataset&&b.dataset.f;if(!f)return;zFilter=f;for(const x of document.querySelectorAll?document.querySelectorAll("#zoekFilter button"):[])x.setAttribute("aria-pressed",String(x.dataset.f===f));drawWorld()});
 $("zoekOut").addEventListener("click",e=>{const b=(e.target.closest&&e.target.closest("button"))||e.target,d=b.dataset||{};if(d.zexact){zExact=d.zexact;worldSearch(d.zexact);return}const zb=attr=>({kind:"zoek",q:$("zoekInput").value.trim(),n:nRes(zHtml),attr,val:d[attr]});if(d.sq)lookup("",d.sq,zb("sq"));else if(d.code)lookup(d.code,undefined,zb("code"))});
 
-/* ---------- Prijsverloop afgelopen jaar (pas bij openklappen) ---------- */
-// GitHub maakt elke week per product een prijsreeks (elke twee weken gemeten) en zet die op de tak 'prijsverloop',
-// verdeeld over 256 kleine bestanden. De app haalt alleen meta.json en het bestand van dit product op.
-const pvCache={meta:null,shards:new Map()};
-const pvJSON=u=>withTimeout(getJSON(u),10000);
-const pvRows=d=>(d.prices||[]).filter(x=>x.source==="Checkjebon"&&x.chain);
-// Prijsverloop ophalen (meta.json en per product één klein bestand); één keer per product, ook als twee delen het tegelijk vragen.
-function pvFetch(d){
-  if(d.pv)return Promise.resolve(d.pv);
-  if(d.pvP)return d.pvP;
-  const rows=pvRows(d);
-  if(!rows.length||!PV_BASE||typeof History==="undefined")return Promise.resolve(null);
-  d.pvP=(async()=>{
-    const meta=pvCache.meta||(pvCache.meta=await pvJSON(PV_BASE+"meta.json"));
-    const keys=rows.map(x=>({x,key:History.histKey(x.chain,x.link,x.matchedName)}));
-    await Promise.all([...new Set(keys.map(k=>History.shardOf(k.key)))].filter(s=>!pvCache.shards.has(s)).map(async s=>{pvCache.shards.set(s,await pvJSON(PV_BASE+"s/"+s+".json"))}));
-    const per=keys.map(({x,key})=>({x,series:History.seriesFor(meta,pvCache.shards.get(History.shardOf(key)),key)})).filter(p=>p.series.length>=2);
-    d.pv={meta,per,low:History.lowestSeries(per.map(p=>p.series))};
-    return d.pv;
-  })().finally(()=>{d.pvP=null});
-  return d.pvP;
-}
-async function loadPV(d){
-  if(d.pv){drawPV(d);return}
-  if(!pvRows(d).length||!PV_BASE||typeof History==="undefined")return;
-  $("pvOut").innerHTML=`<p class="mut">Prijsverloop ophalen…</p>`;
-  try{await pvFetch(d)}catch(e){d.pv=null;if(current&&current.data===d)$("pvOut").innerHTML=`<p class="mut">Het prijsverloop is nu niet bereikbaar. Klap het blok later opnieuw open.</p>`;return}
-  if(current&&current.data===d)drawPV(d);
-}
-// Is dit een goede prijs? De prijs van het goedkoopste vergeleken met het prijsverloop van die winkel (afgelopen jaar).
-function verdictOf(d,best){
-  if(!d.pv||!best||typeof History==="undefined"||!History.priceVerdict)return null;
-  const p=d.pv.per.find(x=>x.x.shop===best.shop);
-  return p?History.priceVerdict(p.series,best.price):null;
-}
-function verdictLine(v){
-  if(!v)return "";
-  const span=v.months===12?"een jaar":`${v.months} maanden`;
-  if(v.kind==="low")return `<div class="asub pvv ok">✓ Laagste prijs in ${span} (meestal ${eur(v.typical)})</div>`;
-  if(v.kind==="high")return `<div class="asub pvv hi">Nu duurder dan normaal: meestal ${eur(v.typical)}</div>`;
-  if(v.kind==="normal")return `<div class="asub pvv">Normale prijs: het afgelopen jaar ${eur(v.min)} tot ${eur(v.max)}</div>`;
-  return `<div class="asub pvv">Al een jaar dezelfde prijs</div>`;
-}
-// Eén lijn (laagste prijs per meetmoment), geen legenda nodig; punten om op te tikken; rustige rasterlijnen.
-function pvChart(ser){
-  const W=320,Hh=150,L=44,R=10,T=12,B=24,t=ser.map(p=>Date.parse(p.date)),t0=Math.min(...t),t1=Math.max(...t),ps=ser.map(p=>p.price);
-  let lo=Math.min(...ps),hi=Math.max(...ps);if(hi-lo<0.01){lo-=0.1;hi+=0.1}const pad=(hi-lo)*0.08;lo-=pad;hi+=pad;
-  const X=v=>L+(t1>t0?(v-t0)/(t1-t0):0.5)*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
-  // Traplijn: een prijs blijft gelijk tot de volgende meting (geen schuine lijn alsof hij geleidelijk veranderde).
-  const d=ser.map((p,i)=>i?"H"+X(t[i]).toFixed(1)+" V"+Y(p.price).toFixed(1):"M"+X(t[0]).toFixed(1)+" "+Y(p.price).toFixed(1)).join(" ");
-  const mn=Math.min(...ps),mx=Math.max(...ps),mon=s=>{try{return new Date(s).toLocaleDateString(LOC,{month:"short",year:"numeric"})}catch(e){return s}};
-  const grid=[mn,mx].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width="1"/><text x="${L-6}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(eur(v))}</text>`).join("");
-  // Alleen het laatste punt zichtbaar; de andere zijn onzichtbare, ruime tikvlakken.
-  const last=ser.length-1,pts=ser.map((p,i)=>`<circle data-pi="${i}" cx="${X(t[i]).toFixed(1)}" cy="${Y(p.price).toFixed(1)}" r="${i===last?5:10}" fill="${i===last?"var(--ink)":"transparent"}"${i===last?' stroke="var(--card)" stroke-width="2"':""}><title>${esc(fmtD(p.date))}: ${esc(eur(p.price))}</title></circle>`).join("");
-  return `<svg class="pvchart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Laagste prijs per meetmoment van ${esc(fmtD(ser[0].date))} tot ${esc(fmtD(ser[ser.length-1].date))}: van ${esc(eur(ser[0].price))} naar ${esc(eur(ser[ser.length-1].price))}, laagst ${esc(eur(mn))}, hoogst ${esc(eur(mx))}">${grid}<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${pts}<text x="${L}" y="${Hh-6}" font-size="11" fill="var(--mut)">${esc(mon(ser[0].date))}</text><text x="${W-R}" y="${Hh-6}" text-anchor="end" font-size="11" fill="var(--mut)">${esc(mon(ser[ser.length-1].date))}</text></svg>`;
-}
-const pct=n=>(n>0?"+":"")+n+"%";
-function drawPV(d){
-  const pv=d.pv,out=$("pvOut");
-  if(!pv)return;
-  if(!pv.low.length){out.innerHTML=`<p class="mut">Voor dit product is nog geen prijsverloop bekend.</p>`;return}
-  const y=History.yearSummary(pv.low),per=pv.per.map(p=>({...p,s:History.yearSummary(p.series)})).sort((a,b)=>a.s.last.price-b.s.last.price);
-  out.innerHTML=`<p class="pvsum">Laagste prijs bij de laatste meting (${esc(fmtD(y.last.date))}): ${eur(y.last.price)} · ${esc(fmtD(y.first.date))}: ${eur(y.first.price)} (${pct(y.pct)})</p>`
-    +pvChart(pv.low)+`<p class="mut" id="pvTip" aria-live="polite">Tik op een punt voor de prijs op die datum.</p>`
-    +`<ul class="list pvl">${per.map(p=>`<li><div><strong>${shopChip(p.x.shop)}${esc(p.x.shop)}</strong><div class="sub">${p.s.min===p.s.max?`sinds ${esc(fmtD(p.s.first.date))} steeds ${eur(p.s.last.price)}`:`${esc(fmtD(p.s.first.date))}: ${eur(p.s.first.price)} · laagst ${eur(p.s.min)} · hoogst ${eur(p.s.max)}`}</div></div><div><div class="p">${eur(p.s.last.price)}</div><div class="diff${p.s.pct<0?" best":p.s.pct===0?" same":""}">${pct(p.s.pct)}</div></div></li>`).join("")}</ul>`
-    +`<p class="mut">Elke twee weken gemeten: online prijzen uit Checkjebon. Bijgewerkt ${esc(fmtD(pv.meta.updated))}.</p>`;
-}
-$("pvBox").addEventListener("toggle",()=>{if(!current)return;current.data.pvOpen=$("pvBox").open;if($("pvBox").open)loadPV(current.data)});
-$("pvOut").addEventListener("click",e=>{
-  const d=current&&current.data,pv=d&&d.pv;if(!pv||!pv.low.length)return;
-  let i=e.target&&e.target.dataset&&e.target.dataset.pi!=null?Number(e.target.dataset.pi):-1;
-  if(i<0&&e.target&&e.target.closest&&e.target.closest("svg")&&e.clientX!=null){const r=e.target.closest("svg").getBoundingClientRect(),x=(e.clientX-r.left)/r.width*320;let best=1e9;pv.low.forEach((p,k)=>{const c=e.target.closest("svg").querySelector(`[data-pi="${k}"]`),cx=c?Number(c.getAttribute("cx")):0;if(Math.abs(cx-x)<best){best=Math.abs(cx-x);i=k}})}
-  if(i>=0&&pv.low[i])$("pvTip").textContent=`${fmtD(pv.low[i].date)}: ${eur(pv.low[i].price)}`;
-});
-
-/* ---------- Prijzen van een maand geleden (alleen op verzoek) ---------- */
-const HIST=typeof History!=="undefined"&&typeof Match!=="undefined";
-let oldSnap=null,oldP=null,oldLoading=false,oldErr="",oldFor=null;const oldItemCache=new Map();
-async function fetchOldSnapshot(){
-  const now=Date.now();let meta=store.get("cjbOld",null),raw=null;
-  if(History.snapshotFresh(meta,now)){try{const c=await caches.open("cjb-old"),hit=await c.match("/cjb-old");if(hit)raw=await hit.json()}catch(e){}}
-  else meta=null;
-  if(!meta){
-    const r=await withTimeout(fetch(History.commitsUrl(now-30*864e5)));
-    if(!r.ok){const e=new Error("HTTP "+r.status);e.rate=r.status===403||r.status===429;throw e}
-    meta=History.pickCommit(await r.json());if(!meta)throw new Error("geen versie gevonden");
-  }
-  if(!raw){
-    let err;
-    for(const u of History.snapshotUrls(meta.sha)){
-      try{const r=await withTimeout(fetch(u),60000);if(!r.ok)throw new Error("HTTP "+r.status);const copy=r.clone();raw=await r.json();
-        try{const c=await caches.open("cjb-old");await c.put("/cjb-old",copy)}catch(e){}break}
-      catch(e){err=e}
-    }
-    if(!raw)throw err||new Error("download mislukt");
-  }
-  store.set("cjbOld",{sha:meta.sha,date:meta.date});
-  return {raw,date:meta.date};
-}
-function loadOld(){
-  if(oldSnap)return Promise.resolve(oldSnap);
-  if(!oldP)oldP=fetchOldSnapshot().then(s=>{oldSnap=s;oldItemCache.clear();return s}).finally(()=>{oldP=null});
-  return oldP;
-}
-const oldMsg=e=>e&&e.rate?"GitHub staat een beperkt aantal opvragingen per uur toe. Probeer het later opnieuw.":"Ophalen lukt nu niet. Probeer het later opnieuw.";
-function renderOldWrap(){
-  if(oldFor!==current){$("oldOut").innerHTML="";oldFor=current}
-  $("oldWrap").hidden=!(HIST&&current&&current.data.qa&&(current.data.qa.name||current.data.qa.q))||!!current.data.product?.nonfood;
-}
-async function showOld(){
-  const mine=current;if(!mine||!HIST)return;
-  $("oldBtn").disabled=true;$("oldOut").innerHTML=`<p class="mut">Ophalen…</p>`;
-  try{
-    const s=await loadOld();if(current!==mine)return;
-    const q=Match.buildQuery(mine.data.qa);let nowM=[];
-    try{nowM=Match.findSame(await loadCjb(),q)}catch(e){}
-    if(current!==mine)return;
-    const rows=History.compareThenNow(Match.findSameRaw(s.raw,q),nowM);
-    $("oldOut").innerHTML=rows.length?`<p class="mut" style="margin:10px 0 2px">Supermarktprijzen op ${fmtDay(s.date)} en nu:</p>`+rows.map(r=>`<div class="oldr"><div><strong>${esc(Shops.chainInfo(r.chain).name)}</strong> <span class="mut">${esc(r.name)}${r.size?` (${esc(r.size)})`:""}</span>${r.sure?"":' <span class="src warn">controleer variant</span>'}${r.other?' <span class="mut">· toen een ander product</span>':""}</div><div class="pp">${r.then!=null?eur(r.then):"niet gevonden"} → ${r.now!=null?"nu "+eur(r.now):"nu niet gevonden"}${diffHTML(r.diff)}</div></div>`).join("")
-      :`<p class="mut">Geen supermarktprijzen gevonden op ${fmtDay(s.date)}.</p>`;
-  }catch(e){if(current===mine)$("oldOut").innerHTML=`<p class="mut">${oldMsg(e)}</p>`}
-  finally{$("oldBtn").disabled=false}
-}
-$("oldBtn").addEventListener("click",showOld);
-// Voor een product op het lijstje: de prijs bij die winkel een maand geleden.
-function oldLine(x){
-  if(!HIST)return "";
-  if(!oldSnap){
-    if(oldLoading)return `<div class="sub">Prijzen van een maand geleden ophalen…</div>`;
-    return `<div class="sub"><button class="del" data-act="old" data-id="${esc(x.id)}">Prijs van een maand geleden</button> eenmalig ongeveer 2 MB${oldErr?` · ${esc(oldErr)}`:""}</div>`;
-  }
-  const key=x.id+"|"+listShop+"|"+oldSnap.date;
-  if(!oldItemCache.has(key)){
-    const q=Match.buildQuery(x.mq?x.mq:x.q?{q:x.q}:{name:x.name});
-    const m=Match.findSameRaw(oldSnap.raw,q).find(mm=>Shops.chainInfo(mm.chain).name===listShop);
-    oldItemCache.set(key,m||null);
-  }
-  const m=oldItemCache.get(key),then=m?m.price:null,now=x.price;
-  if(then==null)return `<div class="sub">Niet gevonden bij ${esc(listShop)} in de supermarktprijzen van ${fmtDay(oldSnap.date)}.</div>`;
-  return `<div class="sub">${fmtDay(oldSnap.date)} bij ${esc(listShop)}: ${eur(then)}${now!=null?`, nu ${eur(now)}${diffHTML(Math.round((now-then)*100)/100)}`:""}${m.confidence==="hoog"?"":` · <span class="src warn">controleer variant</span> ${esc(m.name)}`}</div>`;
-}
-
 /* ---------- Back-up ---------- */
 const BACKUP=typeof Backup!=="undefined";
 let bkPending=null;
@@ -6889,6 +6662,8 @@ $("bkNo").addEventListener("click",()=>{bkPending=null;$("bkConfirm").hidden=tru
 
 /* ---------- Boodschappenlijstjes per winkel ---------- */
 let lists=store.get("lists",{}),listShop=store.get("listShop",""),alarmEdit=null;
+// Geen prijshistorie meer: oude prijsreeksen (ph) en prijswijzigingen (chg) uit bewaarde lijstjes halen; de prijzen zelf blijven.
+{let dirty=false;for(const a of Object.values(lists))for(const x of a||[])if(x&&("ph" in x||"chg" in x)){delete x.ph;delete x.chg;dirty=true}if(dirty)store.set("lists",lists)}
 const OP_API="https://prices.openfoodfacts.org/api/v1/",HAS_SF=typeof ShopFind!=="undefined"; // winkel zoeken (zie drawShopHits)
 let shopFinds=store.get("shopFinds",{}),shopFoundAll=false;const shopFinding=new Set();
 const HAS_MATCH=typeof Match!=="undefined";
@@ -6931,8 +6706,8 @@ function addToList(row,to){
   const alt=price!=null&&best&&best.shop!==shop&&best.price<price-0.005?{shop:best.shop,price:best.price}:null;
   const q=!current.code&&d.query?d.query:"",mq=current.code&&p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null;
   const al=alOf(p),img=p.img||d.photo||"",ac=HAS_AISLES?Aisles.byCats(p.cats):null,dep=depStore(current.dep&&current.dep.country===countryOf(shop)?current.dep:depOf(d,collectPrices(),countryOf(shop)));
-  if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;delete ex.chg;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(ac)ex.ac=ac;if(dep)ex.dep=dep;if(HAS_MATCH&&ex.price!=null)ex.ph=Match.recordPrice(ex.ph,Date.now(),ex.price)}
-  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(ac?{ac}:{}),...(dep?{dep}:{}),...(img?{img}:{}),...(HAS_MATCH&&price!=null?{ph:Match.recordPrice(null,Date.now(),price)}:{})});
+  if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(ac)ex.ac=ac;if(dep)ex.dep=dep}
+  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(ac?{ac}:{}),...(dep?{dep}:{}),...(img?{img}:{})});
   saveLists();renderLists();onListToast(shop);
 }
 const countAll=()=>Object.values(lists).reduce((n,a)=>n+a.filter(x=>!x.done).length,0);
@@ -7230,9 +7005,11 @@ $("rcFile").addEventListener("change",async e=>{
   rc={...r,items:r.items.map(x=>({...x,on:true})),shop:r.shop||listShop||(country==="de"&&DE_NAMES[0])||BASESHOPS[0]};
   $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString(LOC)})`:""}. Controleer de regels en bedragen.`;
   $("rcShop").innerHTML=rcShops(rc.shop);$("rcShop").value=rc.shop;$("rcShopRow").hidden=false;
+  $("rcShareRow").hidden=!srvPrices();$("rcShare").checked=store.get("rcShare",true)!==false;
   drawRc();
 });
 $("rcShop").addEventListener("change",drawRc);
+$("rcShare").addEventListener("change",e=>store.set("rcShare",!!(e.target||$("rcShare")).checked));
 $("rcOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,i=(t.dataset||{}).ri;if(!rc||i==null)return;const x=rc.items[+i];if(x){x.on=!x.on;drawRc()}});
 $("rcOut").addEventListener("change",e=>{const d=e.target.dataset||{};if(!rc||d.rp==null)return;const x=rc.items[+d.rp],v=parseEur(e.target.value);if(x&&v!=null&&v>=0){x.paid=v;drawRc()}});
 $("rcCancel").addEventListener("click",()=>{rc=null;$("rcPanel").hidden=true});
@@ -7241,17 +7018,19 @@ $("rcSave").addEventListener("click",()=>{
   const shop=$("rcShop").value||rc.shop,arr=Object.values(lists).flat(),m=Receipt.match(rc.items,arr);
   const now=Date.now(),day=rc.date?Date.parse(rc.date+"T12:00:00"):NaN,t=Number.isFinite(day)&&day<now&&now-day<60*864e5&&new Date(day).toDateString()!==new Date(now).toDateString()?day:now;
   const date=new Date(t).toISOString().slice(0,10);let ticked=0,extra=0;
+  const share=[];
   rc.items.forEach((x,i)=>{
     if(!x.on)return;
     const unit=Math.round(x.paid/x.qty*100)/100,it=m[i]?arr.find(y=>y.id===m[i]):null;
+    if(it&&(it.ean||it.q)&&unit>0)share.push({n:String(it.q||it.name).slice(0,80),...(it.ean?{e:it.ean}:{}),p:unit}); // alleen echte producten (barcode of naam met grootte)
     if(it){
       it.price=unit;if(!it.done)ticked++;it.done=true;it.upd=now;
-      if(HAS_MATCH)it.ph=Match.recordPrice(it.ph,now,unit);
       const k=it.ean||it.q;
       if(k){const mine=store.get("mine:"+k,[]),j=mine.findIndex(y=>y.shop===shop),row={id:now.toString(36)+i,shop,price:unit,date};if(j>=0)mine[j]=row;else mine.push(row);store.set("mine:"+k,mine)}
       if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{...it,qty:x.qty},shop,t);
     }else{extra++;if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{id:"bon"+now.toString(36)+i,name:x.name,price:unit,qty:x.qty,pm:{}},shop,t)}
   });
+  if(share.length&&srvPrices()&&$("rcShare").checked)liveReq("POST","prijzen",{shop,date,items:share}).catch(()=>{}); // anoniem delen
   store.set("spent",spendLog);saveLists();rc=null;$("rcPanel").hidden=true;renderLists();
   toast(`Kassabon opgeslagen: ${ticked} afgevinkt op je lijstje${extra?`, ${extra} extra bij je uitgaven`:""}`);
 });
@@ -7264,15 +7043,15 @@ let listMode=store.get("listMode",listGroup?"winkel":"maken"),priceEdit=null;
 // prijsalarm en prijsverloop achter een tik op de naam (liOpen). Open blijft open tot je weer op de naam tikt.
 const liOpen=new Set();
 const liHtml=(x,shop=listShop)=>{
-  const chg=typeof Match!=="undefined"&&Match.recentChange(x,Date.now()),warn=listWarn(x),loose=shop===LOOSE,pr=priceIn(x,shop);
+  const warn=listWarn(x),loose=shop===LOOSE,pr=priceIn(x,shop);
   const away=!loose&&x.price==null&&HAS_ONE?OneList.elsewhere(x,shop):null;
-  const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:"prijs onbekend"}${chg?` · ${x.price<x.chg.from?"▼":"▲"} was ${eur(x.chg.from)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
-  const say=x.qty>1||pr==null||away||chg||x.gone||x.dep||warn||x.alt,open=liOpen.has(x.id)||histOpen.has(x.id)||alarmEdit===x.id||priceEdit===x.id,own=!x.ean&&!x.q&&!x.mq||pr==null;
+  const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:"prijs onbekend"}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
+  const say=x.qty>1||pr==null||away||x.gone||x.dep||warn||x.alt,open=liOpen.has(x.id)||alarmEdit===x.id||priceEdit===x.id,own=!x.ean&&!x.q&&!x.mq||pr==null;
   return `<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div>`
   +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}</button>${dealLine(x)}`
   +`<div class="sub"${say?"":" hidden"}>${sub}</div>`
-  +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${own&&!x.done?`<button class="del" data-act="price" data-id="${esc(x.id)}" aria-expanded="${priceEdit===x.id}">Eigen prijs</button>`:""}${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button> <button class="del" data-act="hist" data-id="${esc(x.id)}" aria-expanded="${histOpen.has(x.id)}">Prijsverloop</button>`:""}</div>`
-  +`${histLine(x)}${HAS_MATCH&&histOpen.has(x.id)?histPanel(x):""}${priceEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="priceVal" inputmode="decimal" placeholder="Prijs, bv. 2,49" aria-label="Eigen prijs in euro" value="${x.price!=null?esc(String(x.price).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="priceSave" data-id="${esc(x.id)}">Opslaan</button>${x.price!=null?`<button data-act="priceOff" data-id="${esc(x.id)}">Prijs weg</button>`:""}</div>`:""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div>`
+  +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${own&&!x.done?`<button class="del" data-act="price" data-id="${esc(x.id)}" aria-expanded="${priceEdit===x.id}">Eigen prijs</button>`:""}${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button>`:""}</div>`
+  +`${histLine(x)}${priceEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="priceVal" inputmode="decimal" placeholder="Prijs, bv. 2,49" aria-label="Eigen prijs in euro" value="${x.price!=null?esc(String(x.price).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="priceSave" data-id="${esc(x.id)}">Opslaan</button>${x.price!=null?`<button data-act="priceOff" data-id="${esc(x.id)}">Prijs weg</button>`:""}</div>`:""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div>`
   +`<div>${loose?(pr!=null?`<div class="lt from">vanaf ${eur(pr*x.qty)}</div>`:""):x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
 };
 // Keuzelijst: op de iPhone opent die het draaiwiel, één tik om een product naar een andere afdeling te zetten.
@@ -7391,7 +7170,7 @@ async function refreshPrices(manual){
       const pm=Match.minByShop([...(d.prices||[]),...mine]);
       if(!Object.keys(pm).length)throw new Error("geen prijzen gevonden");
       const mqNew=job.ean&&d.product&&d.product.name?{name:d.product.name,brand:d.product.brand||"",qty:d.product.qty||""}:null;
-      for(const [shop,it] of job.refs){const n=Match.applyFresh(it,pm,shop,now);if(it.price!=null&&n.price!==it.price)changed++;Object.assign(it,n);it.ph=Match.recordPrice(it.ph,now,it.price);const hit=Match.alarmHit(it);if(Match.newAlarm(it.hit,hit))alarms.push({name:it.name,...hit});it.hit=hit;if(!it.mq&&mqNew)it.mq=mqNew;if(!it.al&&d.product&&Array.isArray(d.product.alg))it.al=alOf(d.product)}
+      for(const [shop,it] of job.refs){const n=Match.applyFresh(it,pm,shop,now);if(it.price!=null&&n.price!==it.price)changed++;Object.assign(it,n);const hit=Match.alarmHit(it);if(Match.newAlarm(it.hit,hit))alarms.push({name:it.name,...hit});it.hit=hit;if(!it.mq&&mqNew)it.mq=mqNew;if(!it.al&&d.product&&Array.isArray(d.product.alg))it.al=alOf(d.product)}
     }catch(e){failed++}
     refreshUI(true,++done,todo.length);
   };
@@ -7438,6 +7217,24 @@ async function liveReq(method,path,body){
   const r=await withTimeout(fetch(BOL_BASE+path,body?{method,headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{method}),10000);
   let j=null;try{j=await r.json()}catch(e){}
   return {status:r.status,j};
+}
+// Kassabonprijzen van anderen (eigen server): één lijst, 3 uur bewaard. Alleen prijzen van de afgelopen 30 dagen.
+const srvPrices=()=>!!BOL_BASE&&(store.get("liveSrv",{})||{}).prices===true;
+async function sharedPrices(){
+  if(!srvPrices())return null;const c=store.get("sharedP",null);if(c&&Date.now()-c.t<3*3600e3)return c.items;
+  try{const r=await liveReq("GET","prijzen");if(r.status===200&&r.j&&Array.isArray(r.j.items)){store.set("sharedP",{t:Date.now(),items:r.j.items});return r.j.items}}catch(e){}
+  return c?c.items:null;
+}
+const agoDay=d=>{const n=Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(d))/864e5);return n<=0?"vandaag":n===1?"gisteren":`${n} dagen geleden`};
+function sharedRows(items,q,code){
+  if(!items||!items.length||typeof Match==="undefined")return [];
+  const out=[],key=s=>typeof Shops!=="undefined"?Shops.chainInfo(s).key:String(s).toLowerCase();
+  for(const x of items)if(code&&x.e===code)out.push({x,unit:null});
+  if(q&&q.tokens.size&&q.size){
+    const by=new Map();items.forEach((x,i)=>{const it=Match.prepareItem({n:x.n,p:x.p,s:"",l:String(i)});if(!it||!it.size)return;const k=key(x.s);if(!by.has(k))by.set(k,[]);by.get(k).push(it)});
+    for(const m of Match.findSame([...by].map(([k,a])=>({key:k,items:a})),q)){const x=items[+m.link];if(x&&!out.some(o=>o.x===x))out.push({x,unit:m.unit})}
+  }
+  return out.map(o=>({...o,chain:key(o.x.s)}));
 }
 const liveLink=id=>`${location.origin||""}${location.pathname||"/"}#samen=${id}`;
 async function liveShare(shop){
@@ -7565,8 +7362,8 @@ checkIncoming();window.addEventListener?.("hashchange",checkIncoming);
 liveTick();drawFavAuto();favAutoRun();
 // Eén keer per dag vragen of de eigen server samen bijhouden kan (KV-opslag gekoppeld); zo niet, dan geen knop.
 (async()=>{
-  if(!HAS_SYNC)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5)return;
-  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,at:Date.now()});drawLive()}}catch(e){}
+  if(!BOL_BASE)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5&&"prices" in c)return;
+  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,prices:r.j.prices===true,at:Date.now()});drawLive()}}catch(e){}
 })();
 $("basketAll").checked=!!store.get("basketAll",false);
 $("basketAll").addEventListener("change",()=>{store.set("basketAll",$("basketAll").checked);renderBasket()});
@@ -7693,7 +7490,7 @@ $("listMenu").addEventListener("click",()=>{if($("listClearAll").textContent!=="
 $("listItems").addEventListener("click",e=>{
   const act=e.target.dataset?.act,id=e.target.dataset?.id;if(!act)return;
   const fi=findIt(id);if(!fi)return;const {shop:bk,arr,it}=fi;
-  if(act==="edit"){const was=liOpen.has(id)||histOpen.has(id)||alarmEdit===id||priceEdit===id;liOpen.delete(id);histOpen.delete(id);if(alarmEdit===id)alarmEdit=null;if(priceEdit===id)priceEdit=null;if(!was)liOpen.add(id);renderLists();return}
+  if(act==="edit"){const was=liOpen.has(id)||alarmEdit===id||priceEdit===id;liOpen.delete(id);if(alarmEdit===id)alarmEdit=null;if(priceEdit===id)priceEdit=null;if(!was)liOpen.add(id);renderLists();return}
   if(act==="alarm"){alarmEdit=alarmEdit===id?null:id;renderLists();return}
   if(act==="price"){priceEdit=priceEdit===id?null:id;renderLists();return}
   if(act==="priceSave"||act==="priceOff"){
@@ -7702,8 +7499,6 @@ $("listItems").addEventListener("click",e=>{
     it.price=v;if(bk){it.pm={...(it.pm||{})};if(v==null)delete it.pm[bk];else it.pm[bk]=v}
     priceEdit=null;saveLists();renderLists();return;
   }
-  if(act==="hist"){if(histOpen.has(id))histOpen.delete(id);else histOpen.add(id);renderLists();return}
-  if(act==="old"){oldErr="";oldLoading=true;renderLists();loadOld().catch(e=>{oldErr=oldMsg(e)}).finally(()=>{oldLoading=false;renderLists()});return}
   if(act==="alarmSave"){
     const v=parseEur($("alarmVal").value);
     if(v==null){toast("Vul een geldige prijs in, bijvoorbeeld 2,49");return}
