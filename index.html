@@ -725,7 +725,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-04-3b95ab4";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2026-12-10-19ff9fe";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1366,12 +1366,33 @@ function links(text) {
   };
 }
 
-// Huismerken: de woorden waarmee eigen producten in de supermarktdata beginnen (na normaliseren: "G'woon" → "g woon").
-// G'woon en 1 de Beste zijn merken van inkooporganisatie Superunie en liggen bij meerdere ketens.
+// Huismerken: de woorden waarmee eigen producten in de supermarktdata beginnen, zoals de data ze schrijft na normaliseren
+// (kleine letters, zonder accenten of leestekens: "G'woon" → "g woon", "Bonbébé" → "bonbebe").
+// Superunie (inkooporganisatie van o.a. PLUS, Dirk, DekaMarkt, Hoogvliet, Vomar, Poiesz, Coop, SPAR) levert haar leden
+// dezelfde eigen merken: G'woon, 1 de Beste en merken als Melkan (zuivel), First Choice (cola), Bonbébé (babyvoeding).
+const SUPERUNIE = ['melkan', 'first choice', 'bonbebe', 'daily chef', 'vismarine', 'schuttersbier', 'bon appetit', 'bakkers weelde', 'topvit', 'bumblies'];
 const HOUSE = {
-  ah: ['ah'], jumbo: ['jumbo', 'jumbos'], plus: ['plus', 'biologisch plus'], spar: ['spar', 'g woon'],
-  dirk: ['1 de beste', 'dirk'], dekamarkt: ['1 de beste', 'g woon', 'dekavers', 'dekamarkt'],
-  hoogvliet: ['g woon', 'hoogvliet', '1 de beste'], vomar: ['g woon', '1 de beste', 'vomar'], poiesz: ['g woon', '1 de beste', 'poiesz'],
+  // AH: Perla (koffie), Delicata (chocolade), De Zaanse Hoeve (zuivel), Care (verzorging), Etos (drogisterij van hetzelfde concern)
+  ah: ['ah', 'albert heijn', 'perla', 'delicata', 'de zaanse hoeve', 'care', 'etos'],
+  // Jumbo: Jumbo's, La Place (mede-eigenaar) en HEMA (eigen merk van HEMA, bij Jumbo verkocht)
+  jumbo: ['jumbo', 'jumbos', 'la place', 'hema'],
+  plus: ['plus', 'biologisch plus', 'gijs', ...SUPERUNIE],
+  spar: ['spar', 'g woon', 'bakkershart', 'foodclub', ...SUPERUNIE],
+  dirk: ['1 de beste', 'dirk', ...SUPERUNIE],
+  dekamarkt: ['1 de beste', 'g woon', 'dekavers', 'dekamarkt', ...SUPERUNIE],
+  hoogvliet: ['g woon', 'hoogvliet', '1 de beste', ...SUPERUNIE],
+  vomar: ['g woon', '1 de beste', 'vomar', ...SUPERUNIE],
+  poiesz: ['g woon', '1 de beste', 'poiesz', ...SUPERUNIE],
+  coop: ['coop', 'g woon', ...SUPERUNIE],
+  janlinders: ['jan linders', 'g woon', ...SUPERUNIE],
+  // Lidl en Aldi: in de supermarktdata staat het merk meestal niet in de naam (zie HOUSE_GENERIC), maar bij een gescand
+  // product wel; dan weet de app dat het zelf al een huismerk is.
+  lidl: ['lidl', 'milbona', 'solevita', 'freeway', 'saskia', 'crownfield', 'fin carre', 'deluxe', 'chef select', 'vemondo', 'kania', 'alesto',
+    'favorina', 'italiamo', 'vitasia', 'freshona', 'dulano', 'combino', 'golden sun', 'tastino', 'snack day', 'bellarom', 'lord nelson', 'w5',
+    'cien', 'formil', 'perlenbacher', 'baresa', 'mister choc', 'sondey', 'kong strong', 'trattoria alfredo', 'lupilu', 'belbake', 'maribel',
+    'grafschafter', 'sweet corner'],
+  aldi: ['aldi', 'milsani', 'milfina', 'moser roth', 'lacura', 'tandil', 'choceur', 'barissimo', 'kokett', 'river', 'rio d oro', 'golden power',
+    'biscotto', 'karlskrone', 'bellasan', 'my vay'],
 };
 // Ketens waar eigen producten geen merknaam in de naam hebben ("Hagelslag melk" bij Lidl).
 const HOUSE_GENERIC = ['lidl', 'aldi'];
@@ -3249,10 +3270,10 @@ function houseIndex(chains, prefixes, generic) {
   }
   for (const c of chains) {
     if (!(generic || []).includes(c.key)) continue;
-    const o = out.find((x) => x.key === c.key);
+    const o = out.find((x) => x.key === c.key), had = new Set(o.items.map((x) => x.n));
     for (const it of c.items) {
       const ts = [...it.tokens].filter((t) => !/^\d/.test(t));
-      if (ts.length && ts.every((t) => words.has(t))) o.items.push(it);
+      if (!had.has(it.n) && ts.length && ts.every((t) => words.has(t))) o.items.push(it);
     }
   }
   const res = { prefixes, chains: out, words };
@@ -3265,8 +3286,10 @@ function findHouse(chains, q, same, prefixes, generic) {
   const ref = cheapestUnit(same);
   if (!ref) return [];
   const idx = houseIndex(chains, prefixes, generic);
-  // Het gescande product is zelf een huismerk ("1 de Beste", "G'woon"): dan is er niets goedkopers van te zeggen.
-  if (Object.values(prefixes).flat().some((p) => { const t = [...M.tokens(p)]; return t.length && t.every((x) => q.brand.has(x)); })) return [];
+  // Het gescande product is zelf een huismerk ("1 de Beste", "G'woon", "Melkan"): dan is er niets goedkopers van te zeggen.
+  // Een huismerk van één woord ("Care", "Plus") telt alleen vooraan in het merk: "Dove Men+Care" is geen huismerk.
+  const b0 = [...q.brand][0];
+  if (Object.values(prefixes).flat().some((p) => { const t = [...M.tokens(p)]; return t.length && t.every((x) => q.brand.has(x)) && (t.length > 1 || t[0] === b0); })) return [];
   // Het soort product: de naam zonder merk ("Pindakaas"). Staat het soort in de merknaam (Coca-Cola), neem dan
   // de merkwoorden die ook in huismerken voorkomen ("cola").
   let core = [...q.tokens].filter((t) => !q.brand.has(t) && !M.NOISE.has(t) && !M.STORE_WORDS.has(t) && !/^\d/.test(t));
