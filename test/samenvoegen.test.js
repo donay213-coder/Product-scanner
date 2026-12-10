@@ -35,6 +35,11 @@ test('scannen: Haribo Goudberen vindt ook Goudbeertjes', () => {
   const got = M.findSame(chains, M.buildQuery({ brand: 'Haribo', name: 'Goudberen', qty: '250 g' })).map((x) => x.chain).sort();
   assert.deepStrictEqual(got, ['dirk', 'hoogvliet', 'plus']);
 });
+test('niet samenvoegen: bij bier blijft de soort tellen (Pils ≠ Dubbelbock) en 0.0 blijft apart', () => {
+  const beer = [C('dirk', [['Brand Dubbelbock', 7.99, '6 x 300 ml'], ['Brand Pils', 6.49, '6 x 300 ml'], ['Heineken Pils 0.0', 5.99, '6 x 330 ml']]), C('spar', [['Heineken pils blik', 6.49, '6 x 330 ml']])];
+  assert.deepStrictEqual(M.findSame(beer, M.buildQuery({ brand: 'Brand', name: 'Pilsener', qty: '6 x 0,3 l' })).map((x) => x.name), ['Brand Pils']);
+  assert.deepStrictEqual(M.findSame(beer, M.buildQuery({ brand: 'Heineken', name: 'Pilsner 0.0%', qty: '6 x 0,33 l' })).map((x) => x.name), ['Heineken Pils 0.0']);
+});
 test('niet samenvoegen: andere smaak of variant blijft apart', () => {
   assert.notDeepStrictEqual(shopsFor('coca-cola zero 1,5 l'), shopsFor('coca-cola 1,5 l'));
   assert.ok(!M.tokens('Chocomel vol').includes('halfvolle') && M.tokens('Chocomel halfvol').includes('halfvolle') && M.tokens('Chocomel vol').includes('volle'));
