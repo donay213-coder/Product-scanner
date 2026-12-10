@@ -72,7 +72,7 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) }; // bestaande
   h = t.mk('hist').innerHTML;
   t.ok(/data-hk="q:calvé pindakaas"/.test(h) && h.indexOf('q:calvé') < h.indexOf('c:' + CODE), 'zoekopdracht bovenaan in Laatst bekeken');
   t.click('hist', { hk: 'c:' + CODE }); await t.wait(400);
-  t.ok(/EAN 8711200428953/.test(t.strip(t.mk('prod').innerHTML)), 'tik: product weer open');
+  t.ok(/EAN 8711200428953/.test(t.strip(t.mk('prod').innerHTML) + ' ' + t.mk('eanLine').textContent), 'tik: product weer open');
   t.click('histClear'); await t.wait(20);
   t.ok(t.mk('histWrap').hidden === true && JSON.parse(ls.hist).length === 0, 'Laatst bekeken wissen');
 

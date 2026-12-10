@@ -41,7 +41,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
 form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.prod{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:center}
+.prod{display:grid;grid-template-columns:88px minmax(0,1fr);gap:14px;align-items:start}
 .prod img,.ph{width:88px;height:88px;object-fit:contain;background:#fff;border-radius:10px;border:1px solid var(--line)}
 .prod h3{margin:0 0 2px;font-size:20px;line-height:1.2}
 .label{position:relative;background:var(--tag);color:#111;border-radius:6px;padding:14px 16px;margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:end}
@@ -71,7 +71,7 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .diag{list-style:none;padding:0;margin:8px 0}.diag li{padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.diag li:last-child{border:0}
 .d-fail strong,.d-fail .mk{color:var(--red)}.d-warn .mk{color:#b06000}.d-ok .mk{color:#038141}.mk{font-weight:800;display:inline-block;width:1.2em}
 #prefsSummary{font-weight:400}
-.pdesc{margin:6px 0 0;font-size:15px;line-height:1.45}
+.pdesc{margin:6px 0 0;font-size:15px;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}.pdesc[data-open]{-webkit-line-clamp:unset}
 .batchbtn{width:100%;margin-top:8px;justify-content:center;text-align:center}.batch .bhead,.hhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.hhead h2{margin:0}
 .hl{display:grid;gap:0}.hrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 2px;min-height:56px;font-weight:400}
 .hrow strong{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hrow .sub{display:block;color:var(--mut);font-size:14px}
@@ -186,11 +186,16 @@ button.ghost{border:0;background:none;color:var(--ink)}
 .scanrow{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:12px}
 .scanbtn{min-height:58px;border-radius:14px;border:0;background:var(--tag);color:#111;font-weight:800;font-size:18px;justify-content:center;gap:10px}
 #stopBtn{justify-content:center}
-.photolink{min-height:44px;display:flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.backbar{display:flex;align-items:center;justify-content:space-between;margin:-4px -8px 4px}
-.backbar #newScan,.backbar #backRes{font-weight:700;padding:0 8px;gap:4px}
+.scanmore{display:flex;gap:8px;margin-top:4px}.scanmore>*{flex:1;margin:0;min-height:48px;border-radius:12px;font-size:16px}
+.photolink{min-height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px}
+.view:has(> #video[hidden]){aspect-ratio:auto;height:170px}.view:has(> #video[hidden]) .idle{padding:12px 20px}.view:has(> #video[hidden]) .idle svg{height:40px;margin-bottom:8px}
+.newsmore{font-weight:700;text-decoration:none;padding:0;min-height:40px;margin:0 0 6px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.topbar{display:flex;align-items:center;gap:4px}.topbar form.ean{flex:1;min-width:0;margin-top:0}
+.backbar{display:flex;align-items:center;margin-left:-10px}
+.backbar #newScan,.backbar #backRes{font-weight:700;padding:0 8px;gap:2px;min-height:52px;min-width:44px;justify-content:center;border:0;background:none}
 #scanView{position:relative}
-#scanView[data-mode="prod"] form.ean{margin-bottom:14px}
+#scanView[data-mode="prod"] .topbar{margin:4px 0 14px}
 #eanInput::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
 #scanView[data-mode="prod"] #searchOut:not(:empty){position:absolute;left:0;right:0;z-index:20;margin-top:-8px;padding:2px 12px 4px;background:var(--card);border-radius:18px;box-shadow:0 12px 32px rgba(0,0,0,.18);max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain}
 #scanView[data-mode="prod"] #searchOut .sres{margin:4px 0 8px}
@@ -369,15 +374,17 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
 <main>
 <div id="updBar" class="upd" role="status" hidden></div>
 <div id="importBar" class="upd" role="status" hidden></div>
-<header><h1>Prijs<span>scanner</span></h1></header>
+<header id="topHead"><h1>Prijs<span>scanner</span></h1></header>
 <div id="scanView">
 <div class="offline" id="offBanner" hidden role="status"></div>
-<div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg> Scannen</button><button class="ghost" id="backRes" type="button" hidden></button></div>
+<div class="topbar">
+<div class="backbar" id="backBar" hidden><button class="ghost" id="newScan" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span class="vh">Scannen</span></button><button class="ghost" id="backRes" type="button" hidden></button></div>
   <form class="ean" id="eanForm" role="search" style="margin-top:0">
     <input id="eanInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Zoek product of barcode" aria-label="Zoek een product op naam of barcode">
     <button class="ghost sq" type="button" id="eanClear" aria-label="Zoekwoord wissen" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button class="pri sq" type="submit" aria-label="Zoek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
   </form>
+</div>
   <div id="searchOut" aria-live="polite"></div>
 
 <section id="scanBox">
@@ -394,21 +401,23 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <button id="stopBtn" hidden>Stoppen</button>
     <button id="torchBtn" type="button" hidden aria-pressed="false">Lamp aan</button>
     <label id="zoomRow" class="zoomrow" hidden>Inzoomen <input type="range" id="zoomIn" min="1" max="5" step="0.1" value="1" aria-label="Inzoomen"></label>
-    <button type="button" id="batchBtn" class="batchbtn">Achter elkaar scannen</button>
-    <label class="photolink" for="photo">of kies een foto van de barcode</label>
+    <div class="scanmore">
+      <button type="button" id="batchBtn" class="batchbtn">Achter elkaar</button>
+      <label class="photolink" for="photo">Foto kiezen</label>
+    </div>
     <input type="file" id="photo" accept="image/*" capture="environment" hidden>
   </div>
   <p class="msg err" id="err" hidden></p>
   <div class="card batch" id="batchPanel" hidden>
     <div class="bhead"><strong>Achter elkaar scannen</strong><span class="mut" id="batchCount" aria-live="polite">0 op je lijstje</span></div>
-    <p class="mut" style="margin:4px 0 8px">Elk product gaat meteen op het lijstje van de winkel waar het het goedkoopst is. Werkt de camera niet? Typ de barcode hierboven.</p>
+    <p class="mut" style="margin:4px 0 8px">Elk product gaat meteen op je lijstje. Werkt de camera niet? Typ de barcode hierboven.</p>
     <ul class="list" id="batchOut"></ul>
     <div class="row" style="margin:8px 0 0"><button class="pri" type="button" id="batchStop">Klaar</button><button type="button" id="batchLists">Naar je lijstje</button></div>
   </div>
 </section>
 
 
-<div class="card tip" id="newsCard" hidden role="note"><strong>Nieuw in de app</strong><ul class="news" id="newsList"></ul><button type="button" id="newsOk">Begrepen</button></div>
+<div class="card tip" id="newsCard" hidden role="note"><strong>Nieuw in de app</strong><ul class="news" id="newsList"></ul><button type="button" class="linkbtn newsmore" id="newsMore" hidden></button><button type="button" id="newsOk">Begrepen</button></div>
 <div class="card tip" id="a2hs" hidden role="note"><strong>Tip: zet de app op je beginscherm</strong><p>Tik onderin Safari op <b>Deel</b> (het vierkantje met de pijl omhoog) en kies <b>Zet op beginscherm</b>. Dan opent de app schermvullend en sneller, en werkt hij ook zonder internet.</p><button type="button" id="a2hsOk">Oké</button></div>
 
 <section id="result" hidden>
@@ -447,6 +456,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
     <div class="grades" id="grades"></div>
     <div id="allergens"></div>
     <div id="foodOut" aria-live="polite"></div>
+    <p class="mut eanline" id="eanLine"></p>
   </details>
   <details class="fold" id="pvBox" hidden><summary><span class="ft">Prijsverloop afgelopen jaar</span><span class="fh">Laagste en hoogste prijs per winkel</span></summary><div id="pvOut"></div></details>
   <details class="fold" id="promoCard"><summary><span class="ft">In de aanbieding?</span><span class="fh" id="promoHint"></span></summary>
@@ -1343,7 +1353,8 @@ function pickBest(list){
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
   const best=pickBest(collectPrices()).best,pic=picTag(p.img||d.photo);
-  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name||d.query&&!current.code&&collectPrices().length?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}${chipFor(best)?shopChip(best.shop,eur(best.price)):""}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name||d.query&&!current.code&&collectPrices().length?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code&&$("foodBox").hidden?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+  $("eanLine").textContent=current.code?"EAN "+current.code:"";
 }
 // Ster: bewaren als vaste boodschap (alleen bij een echt product of een zoekopdracht)
 const STAR='<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>';
@@ -1405,7 +1416,7 @@ const depForName=(name,shop)=>{if(!HAS_DEP)return null;const c=countryOf(shop),d
 const depStore=dep=>dep?{each:dep.each,n:dep.n,total:dep.total,kind:dep.kind,...(dep.country==="de"?{country:"de"}:{})}:null;
 function render(){
   const d=current.data,p=d.product||{};
-  renderProd();loadDesc(d);
+  loadDesc(d);
   if(!p.img&&!current.code&&d.query)findProductPhoto(d);
   const foodOk=!!foodSrc(d);if(foodOk&&d.foodOpen&&d.food)drawFood(d);else if(!d.foodOpen)$("foodOut").innerHTML="";
   $("nameInput").value=d.query&&d.query!==current.code?d.query:"";
@@ -1465,6 +1476,7 @@ function render(){
   renderAllergens();renderPrefBadge();renderAlt();renderOldWrap();
   // Rustige kaart: Nutri-Score en allergenen in "Wat zit erin?"; elk uitklapdeel met een korte samenvatting
   {const show=foodOk||!!$("grades").innerHTML||!!$("allergens").innerHTML;$("foodBox").hidden=!show;$("foodBox").open=show&&!!d.foodOpen;$("foodHint").textContent=foodHintText(d,foodOk)}
+  renderProd(); // na "Wat zit erin?": daar staat de EAN; zonder dat deel blijft hij onder de naam
   $("saveHint").textContent=saveHintText(d);$("promoHint").textContent="Acties van deze week bij de winkels";
   // Laatst bekeken en Vaste boodschappen bijwerken met de prijs van nu (bij jouw winkels)
   if(typeof Recent!=="undefined"){const k=Recent.keyOf(curKey()),snap={price:best?best.price:null,shop:best?best.shop:"",img:p.img||d.photo||""};
@@ -1544,6 +1556,7 @@ $("favs").addEventListener("click",e=>{
   lookup(f.code||"",f.code?undefined:f.q);
 });
 $("prod").addEventListener("click",e=>{
+  const pd=e.target.closest&&e.target.closest(".pdesc");if(pd){if(pd.dataset.open)delete pd.dataset.open;else pd.dataset.open="1";return} // beschrijving: 2 regels, tik = alles
   const t=(e.target.closest&&e.target.closest("[data-fav]"))||e.target;if(!(t.dataset||{}).fav||!current||typeof Recent==="undefined")return;
   const d=current.data,p=d.product||{},b=current.best;
   const r=Recent.toggleFav(favs,{...curKey(),name:p.name?prodLabel(p.brand,p.name,p.qty):(d.query||current.code),img:p.img||d.photo||"",price:b?b.price:null,shop:b?b.shop:""});
@@ -1591,7 +1604,7 @@ renderCountry();
 $("langVal").textContent=LANG==="en"?"English":"Nederlands";
 $("langPick").innerHTML=[["nl","Nederlands"],["en","English"]].map(([k,l])=>`<button type="button" data-lang="${k}" aria-pressed="${LANG===k}">${l}</button>`).join("");
 $("langPick").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-lang]"))||e.target,k=(t.dataset||{}).lang;if((k==="nl"||k==="en")&&k!==LANG){store.set("lang",k);location.reload()}});
-/* ---------- Achter elkaar scannen: elk product meteen op het lijstje van de goedkoopste (van jouw) winkel(s) ---------- */
+/* ---------- Achter elkaar scannen: elk product meteen op je lijstje (het ene lijstje, of de winkel die je koos) ---------- */
 function startBatch(){unlockAudio();batch={n:0,items:[]};$("batchPanel").hidden=false;drawBatch();if(!stream)startCam()}
 function stopBatch(){batch=null;$("batchPanel").hidden=true;if(stream)stopCam()}
 function drawBatch(){
@@ -1621,6 +1634,7 @@ function maybeA2HS(){
 }
 $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsDone",true)});
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
+let newsShow=false,newsAll=false;
 const NEWS={id:"2026-12-04c",items:[
   ["Verder zoeken:","bij een product staat het zoekveld bovenaan. Typ meteen iets nieuws, of ga met ‹ terug naar je resultaten."],
   ["Eén lijstje:","alles staat op één lijstje; daarna kies je waar je het haalt, of verdeel het over goedkopere winkels."],
@@ -1632,16 +1646,20 @@ const NEWS={id:"2026-12-04c",items:[
   ["Bestellen:","kies eerst: alles bij één winkel of verdeeld over goedkopere winkels."]]};
 function drawNews(){
   const seen=store.get("newsSeen",""),known=store.get("introDone",false)||store.get("hist",[]).length>0||Object.keys(store.get("lists",{})).length>0||!!localStorage.getItem("prefs");
-  if(seen===NEWS.id||!known){if(seen!==NEWS.id)store.set("newsSeen",NEWS.id);$("newsCard").hidden=true;return}
-  $("newsList").innerHTML=NEWS.items.map(([b,x])=>`<li><b>${esc(b)}</b> ${esc(x)}</li>`).join("");
-  $("newsCard").hidden=false;
+  if(seen===NEWS.id||!known){if(seen!==NEWS.id)store.set("newsSeen",NEWS.id);newsShow=false;$("newsCard").hidden=true;return}
+  // Kort: de eerste twee punten; de rest achter een knop met het aantal
+  const show=newsAll?NEWS.items:NEWS.items.slice(0,2),rest=NEWS.items.length-show.length;
+  $("newsList").innerHTML=show.map(([b,x])=>`<li><b>${esc(b)}</b> ${esc(x)}</li>`).join("");
+  $("newsMore").hidden=!rest;$("newsMore").innerHTML=rest===1?"Nog 1 nieuw ding ›":rest?`Nog ${rest} nieuwe dingen ›`:"";
+  newsShow=true;$("newsCard").hidden=$("scanView").dataset.mode==="prod";
 }
-$("newsOk").addEventListener("click",()=>{$("newsCard").hidden=true;store.set("newsSeen",NEWS.id)});
+$("newsMore").addEventListener("click",()=>{newsAll=true;drawNews()});
+$("newsOk").addEventListener("click",()=>{newsShow=false;$("newsCard").hidden=true;store.set("newsSeen",NEWS.id)});
 /* ---------- Korte uitleg de eerste keer ---------- */
 const INTRO=[
   {t:"Scan een product",x:"Richt de camera op de streepjescode, of typ de naam. Je ziet meteen waar het het goedkoopst is."},
   {t:"Vergelijk de winkels",x:"Alle supermarkten op een rij, van goedkoop naar duur. Kies bij Meer jouw winkels, dan gaat \u201cgoedkoopst\u201d over de winkels waar je komt."},
-  {t:"Zet het op je lijstje",x:"Met één tik op je lijstje; daarna kies je waar je het haalt. Thuis de kast langs? Gebruik \u201cAchter elkaar scannen\u201d."}];
+  {t:"Zet het op je lijstje",x:"Met één tik op je lijstje; daarna kies je waar je het haalt. Thuis de kast langs? Tik op \u201cAchter elkaar\u201d."}];
 let introI=0;
 function showIntro(i){
   introI=i;const st=INTRO[i];
@@ -2904,8 +2922,10 @@ $("refreshBtn").addEventListener("click",()=>{lastTry=Date.now();refreshPrices(t
 function showTab(t){
   for(const [k,v,b] of [["scan","scanView","tabScan"],["zoek","zoekView","tabZoek"],["list","listView","tabList"],["more","moreView","tabMore"]]){$(v).hidden=k!==t;$(b).setAttribute("aria-pressed",String(k===t))}
   if(t==="list"){renderLists();autoRefresh()}
-  toTop();
+  setLogo();toTop();
 }
+// Het logo alleen op het beginscherm van Scannen; elders telt de ruimte bovenin voor het scherm zelf.
+function setLogo(){$("topHead").hidden=$("scanView").hidden||$("scanView").dataset.mode==="prod"}
 function toTop(){try{window.scrollTo({top:0,behavior:"smooth"})}catch(e){}}
 $("tabScan").addEventListener("click",()=>showTab("scan"));
 $("tabZoek").addEventListener("click",()=>{showTab("zoek");prefetchCjb(true)});
@@ -3258,7 +3278,8 @@ function onProd(on){
   const BACKSVG='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   $("scanView").dataset.mode=on?"prod":"";$("eanInput").placeholder=on?"Zoek een ander product":"Zoek product of barcode";setClear();
   const n=backTo&&backTo.n;$("backRes").hidden=!(on&&backTo);$("newScan").hidden=!!(on&&backTo);
-  if(on&&backTo)$("backRes").innerHTML=`${BACKSVG} ${n?`${n} ${n===1?"resultaat":"resultaten"}`:"Resultaten"}`;
+  if(on&&backTo)$("backRes").innerHTML=`${BACKSVG}${n?`${n}<span class="vh"> ${n===1?"resultaat":"resultaten"}</span>`:`<span class="vh">Resultaten</span>`}`;
+  $("newsCard").hidden=!newsShow||on;setLogo();
 }
 function setClear(){$("eanClear").hidden=!$("eanInput").value}
 $("eanClear").addEventListener("click",()=>{$("eanInput").value="";clearSearch();setClear();$("eanInput").focus()});

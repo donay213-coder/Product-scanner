@@ -27,7 +27,7 @@ for(const s of scripts)vm.runInContext(s,ctx);
   const strip=s=>s.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
   const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   ok(calls.filter(u=>u.includes('api/lookup')).length===0,'statische versie vraagt geen server');
-  ok(/Pindakaas/.test(strip(els.prod.innerHTML))&&/EAN 8712100000000/.test(strip(els.prod.innerHTML)),'product getoond met barcode');
+  ok(/Pindakaas/.test(strip(els.prod.innerHTML))&&/EAN 8712100000000/.test(els.eanLine.textContent)&&els.foodBox.hidden===false,'product getoond, barcode onder "Wat zit erin?"');
   ok(/Jumbo/.test(strip(els.best.innerHTML))&&/€ 3,09/.test(strip(els.best.innerHTML)),'goedkoopste: Jumbo € 3,09');
   ok(/Spar Centrum/.test(strip(els.prices.innerHTML)),'Open Prices-prijs staat in de lijst');
   ok(/g-c on/.test(els.grades.innerHTML)&&/NOVA/.test(els.grades.innerHTML)&&/Eco-Score/.test(els.grades.innerHTML),'Nutri-Score C, NOVA en Eco-Score getoond');

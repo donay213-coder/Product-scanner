@@ -4,6 +4,7 @@ const setup = require('./harness');
   // bestaande gebruiker (uitleg al gezien): kaartje staat er
   const a = setup({ ls: { introDone: 'true' } });
   await a.wait(30);
+  a.click('newsMore'); // kort kaartje: eerst alles uitklappen
   const card = a.mk('newsCard'), txt = a.strip(a.mk('newsList').innerHTML);
   a.ok(card.hidden === false, 'bestaande gebruiker: kaartje "Nieuw in de app" zichtbaar');
   a.ok(/Eén lijstje/.test(txt) && /Duitsland/.test(txt) && /Openingstijden/.test(txt) && /Alleen Nederland/.test(txt) && /English/.test(txt) && /Bestellen/.test(txt), 'noemt wat nieuw is: ' + txt.slice(0, 80) + '…');

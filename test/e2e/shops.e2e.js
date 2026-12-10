@@ -27,7 +27,7 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   mk('eanInput').value='9999999999999';handlers.eanForm.submit({preventDefault(){}});await wait();
   ok(/Onbekend product/.test(strip(els.prod.innerHTML)),'onbekend product wordt als onbekend getoond');
   mk('nameInput').value='Chocoladereep melk 45 g';handlers.nameForm.submit({preventDefault(){}});await wait();
-  ok(/Chocoladereep melk 45 g/.test(strip(els.prod.innerHTML))&&/EAN 9999999999999/.test(strip(els.prod.innerHTML)),'naam gekoppeld aan barcode, barcode blijft zichtbaar');
+  ok(/Chocoladereep melk 45 g/.test(strip(els.prod.innerHTML))&&(/EAN 9999999999999/.test(strip(els.prod.innerHTML))||(els.foodBox.hidden===false&&/EAN 9999999999999/.test(els.eanLine.textContent))),'naam gekoppeld aan barcode, barcode blijft zichtbaar (onder de naam of in "Wat zit erin?")');
   ok(JSON.parse(ls.names)['9999999999999']==='Chocoladereep melk 45 g','naam bewaard op apparaat');
   // 2. prijs bij een nieuwe eigen winkel
   mk('shop').value='__new';handlers.shop.change();

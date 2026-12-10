@@ -23,7 +23,7 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   ok(mk('result').hidden === false && mk('scanBox').hidden === true, 'na een scan: product, camera ingeklapt');
   ok(mk('eanInput').value === '' && mk('eanInput').placeholder === 'Zoek een ander product', 'veld leeg met "Zoek een ander product": ' + JSON.stringify([mk('eanInput').value, mk('eanInput').placeholder]));
   ok(mk('backBar').hidden === false && mk('newScan').hidden === false && mk('backRes').hidden === true, 'knop "Scannen", geen terug naar resultaten');
-  ok(/>\s*Scannen<\/button>/.test((html.match(/<button[^>]*id="newScan"[\s\S]*?<\/button>/) || [''])[0]), 'de knop heet "Scannen"');
+  ok(/<span class="vh">Scannen<\/span><\/button>/.test((html.match(/<button[^>]*id="newScan"[\s\S]*?<\/button>/) || [''])[0]), 'de knop heet "Scannen" (voor schermlezers; te zien is een pijl)');
   // kruisje: alleen met tekst, maakt leeg
   ok(mk('eanClear').hidden === true, 'leeg veld: geen kruisje');
   await type('pinda');
