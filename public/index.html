@@ -1670,7 +1670,9 @@ function maybeA2HS(){
 $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsDone",true)});
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
-const NEWS={id:"2026-12-10",items:[
+const NEWS={id:"2026-12-10b",items:[
+  ["Meer winkels per product:","hetzelfde product onder een andere naam (Goudberen en Goudbeertjes, Pils en Pilsener) wordt nu herkend, en folderprijzen van bijvoorbeeld Aldi en Nettorama tellen mee."],
+  ["Alleen prijzen van nu:","het prijsverloop en de prijzen van een maand geleden zijn weg."],
   ["Lijstje is klaar:","maak eerst je lijstje. Tik daarna op Lijstje is klaar, dan staat alles op volgorde van de winkel en vink je af."],
   ["Rustiger:","typ bij Lijstje een product en kies een suggestie met prijs. Recept en kassabon staan onder ⋯."],
   ["Verder zoeken:","bij een product staat het zoekveld bovenaan. Typ meteen iets nieuws, of ga met ‹ terug naar je resultaten."],
