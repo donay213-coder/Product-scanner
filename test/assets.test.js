@@ -46,12 +46,34 @@ test('privacy: geen Google Fonts of andere lettertypediensten', () => {
   assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(html));
 });
 
+test('letters: Rubik zit in de app zelf, met licentie, wordt gebouwd, offline bewaard en goed geserveerd', () => {
+  for (const f of ['rubik.woff', 'rubik-italic.woff']) {
+    assert.strictEqual(fs.readFileSync(pub('fonts', f)).slice(0, 4).toString(), 'wOFF', f + ' is een WOFF-bestand');
+  }
+  assert.ok(/SIL OPEN FONT LICENSE/i.test(fs.readFileSync(pub('fonts', 'OFL.txt'), 'utf8')), 'licentie naast de letters');
+  const html = fs.readFileSync(pub('index.html'), 'utf8');
+  assert.ok(/@font-face\{font-family:Rubik;src:url\("?fonts\/rubik\.woff"?\)/.test(html), 'rechte letter');
+  assert.ok(/@font-face\{font-family:Rubik;src:url\("?fonts\/rubik-italic\.woff"?\)[^}]*font-style:italic/.test(html), 'schuine letter');
+  assert.ok(/body\{[^}]*font-family:Rubik/.test(html.split('Folder-stijl')[1] || ''), 'de folder-stijl gebruikt Rubik');
+  assert.ok(/'fonts'/.test(fs.readFileSync(path.join(root, 'build-static.py'), 'utf8')), 'de build neemt de letters mee');
+  const sw = fs.readFileSync(pub('sw.js'), 'utf8');
+  assert.ok(sw.includes("'fonts/rubik.woff'") && sw.includes("'fonts/rubik-italic.woff'"), 'offline bewaard');
+  assert.ok(/'\.woff': 'font\/woff'/.test(fs.readFileSync(path.join(root, 'server.js'), 'utf8')), 'server stuurt het juiste type');
+});
+
+test('folder-stijl: rode statusbalk en de stijllaag staat achteraan', () => {
+  const html = fs.readFileSync(pub('index.html'), 'utf8');
+  assert.ok(html.includes('<meta name="theme-color" content="#E2231A">'));
+  const css = html.slice(0, html.indexOf('</style>'));
+  assert.ok(css.lastIndexOf('Folder-stijl') > css.lastIndexOf('Opgeruimd'), 'na de vorige lagen, zodat hij voorgaat');
+});
+
 test('Over en privacy: licenties, wat de telefoon verlaat en geen medisch advies', () => {
   const html = fs.readFileSync(pub('index.html'), 'utf8');
   const m = html.match(/<details class="[^"]*" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/);
   assert.ok(m, 'blok Over en privacy');
   const t = m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const w of ['Open Database License', 'Creative Commons', 'MIT', 'Apache', 'Open Prices', 'Checkjebon', 'ZXing']) assert.ok(t.includes(w), w);
+  for (const w of ['Open Database License', 'Creative Commons', 'MIT', 'Apache', 'Open Prices', 'Checkjebon', 'ZXing', 'Rubik', 'Open Font License']) assert.ok(t.includes(w), w);
   for (const w of ['jsDelivr', 'GitHub', 'unpkg.com', 'IP-adres', 'geen account', 'geen advertenties', 'blijft op dit apparaat', 'nooit verstuurd', 'zoekwoorden', 'geen medisch advies', 'controleer altijd de verpakking']) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w);
 });
 
@@ -89,7 +111,7 @@ test('publiceren: elk bestand dat de build naast index.html zet, gaat ook mee na
   const fs = require('fs'), path = require('path');
   const build = fs.readFileSync(path.join(__dirname, '../build-static.py'), 'utf8');
   const wf = fs.readFileSync(path.join(__dirname, '../.github/workflows/app.yml'), 'utf8');
-  const copied = [...build.match(/for f in \(([^)]*)\):/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).concat('index.html', 'icons');
+  const copied = [...build.match(/for f in \(([^)]*)\):/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).concat('index.html', 'icons', ...[...build.matchAll(/for d in \(([^)]*)\):/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1])));
   const added = (wf.match(/git add ([^\n]+)/) || ['', ''])[1].split(/\s+/);
   for (const f of copied) assert.ok(added.includes(f), `${f} wordt gebouwd maar niet gepubliceerd`);
 });

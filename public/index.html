@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111111">
+<meta name="theme-color" content="#E2231A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -383,6 +383,65 @@ label.pl.srow{min-height:56px;padding:8px 14px 8px 0;font-weight:600}
 .ssub{display:block;font-size:14px;font-weight:400;color:var(--mut)}
 details.fold>summary::after,.oth summary::after{content:"›";font-size:24px;line-height:1;color:var(--mut)}
 details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90deg)}
+/* ===== Folder-stijl (26-12-2026): rood en geel zoals een supermarktfolder, dikke schuine letters, prijssticker ===== */
+@font-face{font-family:Rubik;src:url(fonts/rubik.woff) format("woff");font-weight:300 900;font-style:normal;font-display:swap}
+@font-face{font-family:Rubik;src:url(fonts/rubik-italic.woff) format("woff");font-weight:300 900;font-style:italic;font-display:swap}
+:root{--bg:light-dark(#fff,#121212);--card:light-dark(#f4f4f2,#1e1e1e);--line:light-dark(#e4e4e0,#333);--ink:light-dark(#000,#f2f2f2);--tag:#ffd60a;--fred:#e2231a;--red:light-dark(#c41a12,#ff6b5e);--pale:light-dark(#fff4c2,#332b00);--field:light-dark(#fff,#262626)}
+body{font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{padding-top:0}
+input,select,#recText{background:var(--field)}
+button,.btn{border-radius:999px}
+.card{border-radius:18px}
+h1,h2,.vhead h2,.ch,.pick .pktitle{font-style:italic;font-weight:900;letter-spacing:-.01em}
+h3.aisle,h3.lsec,.sglab{text-transform:none;letter-spacing:0;font-style:italic;font-weight:900;font-size:17px;color:var(--ink)}
+h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
+.p,.lt,.tot,.pkbig,.big,.ochoice .p,.sbig{font-style:italic;font-weight:900}
+.li .lt.from{font-style:italic;font-weight:800;color:var(--ink)}
+/* rode kopbalk met schuine onderrand */
+#topHead,#scanView .topbar,.vhead{margin-left:-16px;margin-right:-16px;background:var(--fred);color:#fff}
+#topHead{padding:18px 16px 4px}
+#topHead h1{display:flex;align-items:center;gap:6px;font-size:34px;line-height:1.1;color:#fff}
+#topHead h1 span{display:inline-block;padding:2px 10px 4px;background:var(--tag);color:#000;transform:rotate(-3deg)}
+#scanView .topbar,.vhead{clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),0 100%)}
+#scanView .topbar{margin-top:-1px;margin-bottom:10px;padding:9px 16px 28px}
+#scanView[data-mode="prod"] .topbar{margin:0 -16px 8px;padding-top:10px}
+.topbar .ghost,.topbar .backbar button,.vhead .ghost{color:#fff}
+#eanForm input{border:0;border-radius:999px;padding:0 18px;background:var(--field)}
+#eanForm button.pri{background:#000;color:var(--tag);border-color:#000;border-radius:999px}
+.vhead{margin-top:0;margin-bottom:14px;padding:14px 8px 30px 16px}
+.vhead h2{font-size:30px;color:#fff}
+/* scannen */
+.view{border-radius:22px}
+.scanbtn{border-radius:999px;font-style:italic;font-weight:900;font-size:20px}
+.scanmore>*,.photolink{border:2px solid var(--ink);border-radius:999px;background:transparent;font-weight:700}
+/* productscherm: gele band, zwart labeltje, rode prijssticker */
+.answer{margin:14px -16px 0;padding:34px 16px 18px;border-radius:0;background:var(--tag);color:#000;clip-path:polygon(0 18px,100% 0,100% 100%,0 100%)}
+.answer .arow{align-items:center;flex-wrap:nowrap}
+.answer .alab{display:inline-block;align-self:flex-start;margin-bottom:8px;padding:3px 10px;background:#000;color:var(--tag);font-size:15px;font-weight:800;font-style:italic;transform:rotate(-3deg)}
+.answer .where{font-size:38px;font-weight:900;font-style:italic;line-height:1.05}
+.answer .place{margin-top:4px;font-style:normal}
+.answer .big{display:grid;place-items:center;flex:none;width:140px;height:140px;margin:-8px -4px -10px 0;background:var(--fred);color:#fff;font-size:26px;letter-spacing:-.5px;clip-path:polygon(50% 0%,59.1% 10%,71.7% 5%,75.6% 17.9%,89.1% 18.8%,86.9% 32.2%,98.7% 38.9%,91% 50%,98.7% 61.1%,86.9% 67.8%,89.1% 81.2%,75.6% 82.1%,71.7% 95%,59.1% 90%,50% 100%,40.9% 90%,28.3% 95%,24.4% 82.1%,10.9% 81.2%,13.1% 67.8%,1.3% 61.1%,9% 50%,1.3% 38.9%,13.1% 32.2%,10.9% 18.8%,24.4% 17.9%,28.3% 5%,40.9% 10%);transform:rotate(-8deg)}
+.answer .big.long{font-size:21px}
+.answer .asub{font-weight:500}
+.abtn{border-radius:999px;background:#000;color:#fff;min-height:56px}
+.abtn svg{color:var(--tag)}
+.p{font-size:20px}
+.list li .addi,.list li:first-child .addi,.addall{width:44px;height:44px;border:0;border-radius:50%;background:var(--fred);color:#fff}
+.addi:active,.addall:active{background:var(--tag);color:#000}
+.pbar i{background:light-dark(#f4b6b1,#5c2b28)}
+/* lijstje */
+.addrow input{border-radius:999px;padding:0 18px}
+.addrow button{border-radius:50%;background:var(--tag);color:#000}
+#listTotal.tot:not(:empty){align-items:flex-end;margin:10px -16px 0;padding:24px 16px 12px;background:var(--tag);color:#000;font-size:20px;clip-path:polygon(0 12px,100% 0,100% 100%,0 100%)}
+#listTotal span:last-child{font-size:30px;line-height:1}
+.bigdone{border-radius:999px;background:var(--ink);color:var(--bg);font-style:italic;font-weight:900;font-size:19px}
+.pkbest{border-radius:18px}.pkbig{font-size:28px}
+.tip{background:var(--pale)}
+/* tabbalk: actieve tab rood */
+.tabbar{background:var(--bg);border-top:2px solid var(--line)}
+.tabbar button[aria-pressed=true],.tabbar button[aria-pressed=true] .ti{color:var(--red)}
+.tabbar button[aria-pressed=true] .ti{background:none}
+#listCount{background:var(--fred);color:#fff}
 </style>
 </head>
 <body>
@@ -728,6 +787,7 @@ details.fold[open]>summary::after,.oth[open] summary::after{transform:rotate(90d
       <li><a href="https://www.checkjebon.nl" target="_blank" rel="noopener">Checkjebon</a>: online supermarktprijzen onder de MIT-licentie.</li>
       <li><a href="https://github.com/7ucardie/folder_scraper" target="_blank" rel="noopener">folder_scraper</a>: aanbiedingen uit de weekfolders van Albert Heijn, Jumbo, Hoogvliet, Aldi en Nettorama, onder de MIT-licentie.</li>
       <li>ZXing (barcodelezer): Apache-licentie 2.0.</li>
+      <li>Letter Rubik: SIL Open Font License 1.1, zit in de app zelf (geen verbinding met een letterdienst).</li>
     </ul>
     <p class="mut">Versie <span id="appVersion">ontwikkelversie</span></p>
   </details>
@@ -1466,7 +1526,7 @@ function render(){
   current.best=best;current.dep=depOf(d,list,depCountry(best));
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",hasMine()&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
-  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="big">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
+  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="${bigCls(eur(best.price))}">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
   current.rows=list;drawBorder(allRows);
   const hide=priceScope==="home"&&abroad.length,hn=country==="de"?"Duitsland":"Nederland";$("scopeHint").hidden=!hide;
   $("scopeHint").textContent=!hide?"":abroad.length===1?`Alleen prijzen uit ${hn}: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.`:`Alleen prijzen uit ${hn}: ${abroad.length} prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.`;
@@ -1670,7 +1730,9 @@ function maybeA2HS(){
 $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsDone",true)});
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
-const NEWS={id:"2026-12-10b",items:[
+const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
+const NEWS={id:"2026-12-26",items:[
+  ["Nieuwe look:","rood en geel zoals een weekfolder, met de goedkoopste prijs in een sticker. Alles werkt nog hetzelfde."],
   ["Meer winkels per product:","hetzelfde product onder een andere naam (Goudberen en Goudbeertjes, Pils en Pilsener) wordt nu herkend, en folderprijzen van bijvoorbeeld Aldi en Nettorama tellen mee."],
   ["Alleen prijzen van nu:","het prijsverloop en de prijzen van een maand geleden zijn weg."],
   ["Lijstje is klaar:","maak eerst je lijstje. Tik daarna op Lijstje is klaar, dan staat alles op volgorde van de winkel en vink je af."],
@@ -2432,7 +2494,7 @@ function renderBasket(){
   if(!sum.hidden){
     const where=one?`Alles bij ${esc(one.shop)}`:rec.n===1?`Bij ${esc(rec.shops[0])}`:`Verdeeld: ${esc(andList(rec.shops))}`;
     const sub=one&&rec&&rec.n>1&&rec.total<one.total?`<div class="asub">Of verdeeld over ${esc(andList(rec.shops))}: ${eur(rec.total)}</div>`:!one&&rec.have<n?`<div class="asub">${rec.have} van ${n} producten</div>`:"";
-    sum.innerHTML=`<div class="alab">Waar haal je het?</div><div class="arow"><div class="where">${where}</div><div class="big">${eur(one?one.total:rec.total)}</div></div>${sub}<button class="abtn" data-act="pickopen">Kies je winkel</button>`}
+    sum.innerHTML=`<div class="alab">Waar haal je het?</div><div class="arow"><div class="where">${where}</div><div class="${bigCls(eur(one?one.total:rec.total))}">${eur(one?one.total:rec.total)}</div></div>${sub}<button class="abtn" data-act="pickopen">Kies je winkel</button>`}
   if(!pickOpen)return;
   if(!n){$("basket").innerHTML=`<p class="mut" style="margin:0">Nog geen prijzen om te vergelijken. Kies hieronder een winkel, of scan producten.</p>${undo}`;return}
   const near=nearInfo(),kk=x=>x.ean||x.name.toLowerCase();

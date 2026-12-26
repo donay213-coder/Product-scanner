@@ -18,4 +18,6 @@ open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
 for f in ('manifest.webmanifest', 'icon.svg', 'sw.js', 'enummers.json', 'allergenen.json'):
     shutil.copy(os.path.join(root, 'public', f), out)
 shutil.copytree(os.path.join(root, 'public', 'icons'), os.path.join(out, 'icons'))
+for d in ('fonts',):
+    shutil.copytree(os.path.join(root, 'public', d), os.path.join(out, d))
 print('dist/ klaar, versie', ver, sorted(os.listdir(out)))
