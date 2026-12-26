@@ -247,7 +247,7 @@ function cleanItem(x) {
   if (typeof x.img === 'string' && /^https:\/\//.test(x.img) && x.img.length <= 300) o.img = x.img;
   if (x.pin) o.pin = cut(x.pin, 40);
   if (o.done) { if (x.dw) o.dw = cut(x.dw, 20); if (x.dk) o.dk = cut(x.dk, 12); if (x.bon) o.bon = true; }
-  if (x.cs) { o.cs = cut(x.cs, 40); if (x.cw) o.cw = cut(x.cw, 20); if (x.ck) o.ck = cut(x.ck, 12); }
+  if (x.ck) { o.ck = cut(x.ck, 12); if (x.cw) o.cw = cut(x.cw, 20); if (x.cs) o.cs = cut(x.cs, 40); }
   for (const t of ['du', 'cu', 'pu']) if (time(x[t])) o[t] = time(x[t]);
   const pm = cleanPrices(x.pm);
   if (Object.keys(pm).length) o.pm = pm;

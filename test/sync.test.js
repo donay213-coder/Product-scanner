@@ -78,7 +78,7 @@ test('klein en netjes: grenzen, rare invoer, dubbele producten', () => {
   assert.deepEqual([f.name.length, f.qty, f.done, f.dw.length, f.img, f.su, f.du], [120, 999, true, 20, undefined, 12, 12]);
   assert.equal(Object.keys(f.pm).length, 20, 'hoogstens 20 winkels');
   assert.equal(Math.min(...Object.values(f.pm)), 1, 'de goedkoopste blijven');
-  assert.equal(f.cw, undefined, 'zonder winkel haalt niemand het');
+  assert.equal(f.cw, undefined, 'zonder code van een telefoon haalt niemand het');
   assert.equal(Y.norm({ items: [it('a', 'Melk'), it('a', 'Melk'), null, { name: 'zonder id' }] }).items.length, 1);
   const many = doc(Array.from({ length: 310 }, (_, i) => it('i' + String(i).padStart(3, '0'), 'P' + i, i < 15 ? { done: true, du: 100 - i } : {})));
   assert.equal(many.items.length, 300);
@@ -100,7 +100,7 @@ test('willekeurige wijzigingen op vijf telefoons: in elke volgorde samengevoegd 
       const items = [], tomb = {};
       for (const id of ['a', 'b', 'c', 'd']) {
         if (rnd(4) === 0) tomb[id] = 1 + rnd(12);
-        else if (rnd(4)) items.push(it(id, 'P' + rnd(2), { qty: 1 + rnd(3), su: 1 + rnd(12), du: 1 + rnd(12), done: !rnd(2), dk: 'k' + rnd(3), cu: rnd(9), cs: rnd(2) ? 'Lidl' : '', pm: { AH: 1 + rnd(3) }, pu: rnd(9) }));
+        else if (rnd(4)) items.push(it(id, 'P' + rnd(2), { qty: 1 + rnd(3), su: 1 + rnd(12), du: 1 + rnd(12), done: !rnd(2), dk: 'k' + rnd(3), cu: rnd(9), ck: rnd(2) ? 'k' + rnd(3) : '', cs: 'Lidl', pm: { AH: 1 + rnd(3) }, pu: rnd(9) }));
       }
       return doc(items, { tomb, mu: 1 + rnd(3), name: 'N' + rnd(3) });
     });
