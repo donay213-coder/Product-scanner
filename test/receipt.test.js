@@ -115,3 +115,49 @@ test('Duitse bonnen: SUMME / zu zahlen, Pfand en Leergut apart, "2 Stk x", winke
   assert.equal(l.ok, true);
   assert.equal(R.parse('ALDI SÜD\nMilch 0,99\nSumme 0,99').shop, 'Aldi Süd');
 });
+
+// Voor het samen-lijstje vinkt de bon vanzelf af: daarom alleen wat zeker klopt, en bij twijfel een vraag.
+const VOORBEELD = `JUMBO
+Voorbeeldstraat 1
+JUMBO KIPFILET          4,99
+ELSTAR APPELS           1,89
+BANANEN                 1,49
+PINDAKAAS NATUREL       2,79
+KNAKWORST               1,29
+Totaal                 12,45
+26-12-2026 12:31`;
+const lijst = (...names) => names.map((name, i) => ({ id: String(i), name, done: false }));
+const koppel = (bon, ...names) => R.link(bon.map((name) => ({ name })), lijst(...names)).map((x) => (x ? x.id + (x.sure ? '' : '?') : null));
+
+test('zeker of twijfel: de bon uit het voorbeeld', () => {
+  const r = R.parse(VOORBEELD);
+  assert.equal(r.ok, true);
+  const l = lijst('Halfvolle melk 1 l', 'Calvé pindakaas 650 g', 'Volkorenbrood', 'Kipfilet 500 g', 'Elstar appels 1 kg', 'Andrélon shampoo', 'Bananen');
+  assert.deepEqual(R.link(r.items, l).map((x) => x && [x.id, x.sure]), [['3', true], ['4', true], ['6', true], ['1', false], null]);
+});
+
+test('zeker: afkortingen naast een heel woord, enkelvoud en meervoud, merk en winkelnaam', () => {
+  assert.deepEqual(koppel(['AH halfv melk'], 'AH Halfvolle melk 1 l'), ['0']);
+  assert.deepEqual(koppel(['Andrelon shamp'], 'Andrélon shampoo'), ['0']);
+  assert.deepEqual(koppel(['Appel elstar'], 'Elstar appels'), ['0']);
+  assert.deepEqual(koppel(['Calve pindakaas'], 'Calvé Pindakaas 350 g'), ['0']);
+});
+
+test('twijfel: lijkt erop maar kan iets anders zijn', () => {
+  assert.deepEqual(koppel(['Tomaten'], 'Tomatenketchup'), ['0?']);
+  assert.deepEqual(koppel(['Volle melk'], 'Halfvolle melk 1 l'), ['0?']);
+  assert.deepEqual(koppel(['Melk'], 'Halfvolle melk'), ['0?']);
+  assert.deepEqual(koppel(['Vrije uitloop eieren'], 'Eieren 10 stuks'), ['0?']);
+  assert.deepEqual(koppel(['Melk chocolade'], 'Melk'), ['0?']);
+  assert.deepEqual(koppel(['Knakworst', 'Kaas', 'Zak'], 'Rookworst', 'Rode ui', 'Zakdoekjes'), [null, null, null]);
+});
+
+test('zeker gaat voor twijfel, en elk product hoort bij hoogstens één regel', () => {
+  assert.deepEqual(koppel(['Volle melk', 'Halfvolle melk'], 'Halfvolle melk'), [null, '0']);
+  assert.deepEqual(koppel(['Halfvolle melk', 'Halfvolle melk'], 'Halfvolle melk'), ['0', null]);
+});
+
+test('zelf al afgevinkt: gaat na wat nog gekocht moet worden, en geen vraag over iets wat al gekocht is', () => {
+  const l = [{ id: 'oud', name: 'Bananen', done: true }, { id: 'nieuw', name: 'Bananen', done: false }, { id: 'p', name: 'Calvé pindakaas', done: true }];
+  assert.deepEqual(R.link([{ name: 'Bananen' }, { name: 'Bananen' }, { name: 'Pindakaas naturel' }], l), [{ id: 'nieuw', sure: true }, { id: 'oud', sure: true }, null]);
+});
