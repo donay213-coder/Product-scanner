@@ -2127,7 +2127,7 @@ async function checkUpdate(){
     if(v&&v!==window.APP_VERSION){$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
   }catch(e){}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}else if(typeof liveFlush==="function")liveFlush()});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
@@ -3085,6 +3085,8 @@ async function liveSync(pull,list){
   if(liveAgain){const p=liveAgain===2;liveAgain=0;liveSync(p,p&&sNow()?[sNow(),...groups.filter(g=>g!==sNow())]:null)}
 }
 function livePushSoon(){if(!groups.length)return;clearTimeout(livePT);livePT=unref(setTimeout(()=>liveSync(false),1200))}
+// Scherm op slot of naar een andere app: wat nog niet verstuurd is, gaat meteen.
+function liveFlush(){if(groups.some(g=>g.seen!==Sync.sig(g.doc))){clearTimeout(livePT);liveSync(false)}}
 const sOpen=()=>sTab==="samen"&&!$("listView").hidden;
 function liveTick(){
   if(!groups.length)return;

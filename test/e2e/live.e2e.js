@@ -103,6 +103,10 @@ function vakken(Lijst) {
   B.ok(/Jumbo € 3,57/.test(B.box()) && /Vaste winkel/.test(B.box()), 'altijd bij Jumbo geldt ook voor Noor');
   await A.sh('close'); await A.act('n', { v: '1' }, 1500); await B.sync(); B.ok(B.g().doc.n === 1, 'aantal winkels geldt voor de hele groep');
 
+  // Meteen na een wijziging het scherm op slot: niet wachten, direct versturen
+  await A.add('Snel nog'); A.ctx.document.visibilityState = 'hidden'; await A.sync(60); A.ctx.document.visibilityState = 'visible';
+  await B.sync(); A.ok(/Snel nog/.test(B.names()), 'telefoon meteen op slot: de wijziging is toch al verstuurd');
+
   // Geen verbinding: gewoon doorgaan, later komt het goed
   s.uit = true; await B.add('Zonder bereik'); await B.wait(1500);
   B.ok(/Zonder bereik/.test(B.names()) && /Geen verbinding/.test(B.box()), 'zonder verbinding: staat erop, met een melding');
