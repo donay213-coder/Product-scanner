@@ -8,5 +8,9 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "keep_vars": true,
-  "kv_namespaces": [{ "binding": "OPSLAG" }]
+  "kv_namespaces": [{ "binding": "OPSLAG" }],
+  // Samen-lijstjes: elk lijstje een eigen opslagvak, zodat tegelijk opslaan elkaar niet overschrijft. Zit in het gratis plan.
+  // "migrations" niet wijzigen of weghalen: Cloudflare onthoudt welke stappen al gedaan zijn (een nieuwe stap komt eronder, met een nieuwe tag).
+  "durable_objects": { "bindings": [{ "name": "LIJSTEN", "class_name": "Lijst" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lijst"] }]
 }

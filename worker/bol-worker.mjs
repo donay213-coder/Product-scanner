@@ -16,7 +16,8 @@
 //   EBAY_CAMPAIGN_ID   campagne-ID uit eBay Partner Network (voor de vergoeding)          (Text, optioneel)
 //   EBAY_MARKETS       welke eBay-landen (standaard EBAY_NL,EBAY_DE,EBAY_BE; alleen euro-landen)  (Text, optioneel)
 //   ALLOWED_ORIGINS    websites die deze server mogen gebruiken (standaard https://donay213-coder.github.io)
-//   LISTS              KV-opslag (Storage & Databases → KV) gekoppeld onder de naam LISTS: lijstje samen bijhouden (optioneel)
+//   LIJSTEN            opslagvakken (Durable Object, class Lijst) voor samen-lijstjes; staat in wrangler.jsonc, Cloudflare maakt ze zelf
+//   LISTS of OPSLAG    KV-opslag (Storage & Databases → KV): gedeelde kassabonprijzen, en samen-lijstjes als LIJSTEN er niet is (optioneel)
 //
 // Adressen:
 //   /ean/<barcode>   product + prijs bij bol
@@ -25,7 +26,7 @@
 //   /mb/<barcode>    MusicBrainz-uitgaven met deze barcode (antwoord van MusicBrainz ongewijzigd)
 //   /upc/<barcode>   UPCitemdb (antwoord ongewijzigd; gratis 100 per dag, daarom lang bewaard)
 //   /ebay?q=<tekst>  eBay-aanbiedingen (Kopen-direct) in euro: prijs, verzendkosten, nieuw of gebruikt
-//   /lijst           POST: nieuw gedeeld lijstje; /lijst/<id> GET ophalen, PUT bijwerken (met versie). Alleen met LISTS.
+//   /lijst           POST: nieuw samen-lijstje; /lijst/<id> GET ophalen, PUT bijwerken (met versie), DELETE stoppen voor iedereen
 
 const API = 'https://api.bol.com/marketing/catalog/v1';
 const TOKEN_URL = 'https://login.bol.com/token?grant_type=client_credentials';
@@ -38,7 +39,7 @@ const hasBol = (env) => !!(env.BOL_CLIENT_ID && env.BOL_CLIENT_SECRET);
 let token = null, tokenUntil = 0;
 
 const origins = (env) => String(env.ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
-const cors = (origin) => ({ 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'Origin' });
+const cors = (origin) => ({ 'access-control-allow-origin': origin, 'access-control-allow-methods': 'GET, POST, PUT, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', vary: 'Origin' });
 function json(body, status, origin, extra = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -221,53 +222,137 @@ async function withCache(ctx, key, origin, build) {
   return res;
 }
 
-// ---------- Lijstje samen bijhouden (KV) ----------
-// Wie de link heeft (een willekeurige id van 128 bits), kan het lijstje zien en wijzigen. Geen accounts, geen namen.
+// ---------- Samen-lijstje ----------
+// Wie de link heeft (een willekeurige id van 128 bits), kan het lijstje zien en wijzigen. Geen accounts; een naam invullen hoeft niet.
 // Alleen de velden die de app nodig heeft worden bewaard; 90 dagen na de laatste wijziging verdwijnt het lijstje vanzelf.
-// KV is niet overal meteen gelijk (tot een minuut tussen verre locaties); de app voegt per product samen, dus er raakt niets kwijt.
-const LIST_TTL = 90 * DAY, MAX_ITEMS = 300, MAX_BODY = 96 * 1024;
+// Elk lijstje heeft een eigen opslagvak (Durable Object, class Lijst hieronder) dat verzoeken één voor één afhandelt: slaan tien
+// telefoons op hetzelfde moment iets op, dan krijgt er één gelijk en de rest de nieuwste stand om mee samen te voegen.
+// Zonder de koppeling LIJSTEN (code met de hand geplakt) wordt de oude KV-opslag gebruikt; daar kan tegelijk opslaan elkaar overschrijven,
+// de app merkt dat en stuurt opnieuw. Lijstjes die nog in KV staan, worden bij het eerste gebruik overgenomen.
+const LIST_TTL = 90 * DAY, MAX_ITEMS = 300, MAX_BODY = 96 * 1024, LIST_BODY = 512 * 1024;
 const listId = () => { const b = new Uint8Array(16); crypto.getRandomValues(b); return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const cut = (s, n) => String(s == null ? '' : s).slice(0, n);
-function cleanList(b) {
-  const items = (Array.isArray(b.items) ? b.items : []).slice(0, MAX_ITEMS).filter((x) => x && typeof x === 'object' && x.id).map((x) => {
-    const o = { id: cut(x.id, 40), name: cut(x.name, 120), qty: Math.max(1, Math.min(999, Math.round(Number(x.qty) || 1))), done: !!x.done, su: Number(x.su) || 0 };
-    if (x.ean) o.ean = cut(x.ean, 14);
-    if (x.q) o.q = cut(x.q, 160);
-    if (typeof x.price === 'number' && x.price > 0 && x.price < 10000) o.price = Math.round(x.price * 100) / 100;
-    if (typeof x.img === 'string' && /^https:\/\//.test(x.img) && x.img.length <= 300) o.img = x.img;
-    return o;
-  });
-  const tomb = {};
-  for (const [k, v] of Object.entries(b.tomb && typeof b.tomb === 'object' ? b.tomb : {}).slice(0, 1000)) if (Number(v)) tomb[cut(k, 40)] = Number(v);
-  return { shop: cut(b.shop, 60), items, tomb };
+const time = (t) => { const n = Math.floor(Number(t)); return n > 0 && Number.isFinite(n) ? n : 0; };
+const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+function cleanPrices(pm) {
+  const ok = Object.entries(pm && typeof pm === 'object' ? pm : {}).filter(([s, p]) => s && typeof p === 'number' && p >= 0.005 && p < 10000).map(([s, p]) => [cut(s, 40), Math.round(p * 100) / 100]);
+  return Object.fromEntries(ok.sort((a, b) => a[1] - b[1] || byText(a[0], b[0])).slice(0, 20));
 }
+// Precies zo klein als de app het maakt (zie fields in lib/sync.js; een test bewaakt dat). "price" is van oudere versies van de app.
+function cleanItem(x) {
+  const o = { id: cut(x.id, 40), name: cut(x.name, 120), qty: Math.max(1, Math.min(999, Math.round(Number(x.qty) || 1))), done: !!x.done, su: time(x.su) };
+  if (x.ean) o.ean = cut(x.ean, 14);
+  if (x.q) o.q = cut(x.q, 160);
+  if (typeof x.price === 'number' && x.price > 0 && x.price < 10000) o.price = Math.round(x.price * 100) / 100;
+  if (typeof x.img === 'string' && /^https:\/\//.test(x.img) && x.img.length <= 300) o.img = x.img;
+  if (x.pin) o.pin = cut(x.pin, 40);
+  if (o.done) { if (x.dw) o.dw = cut(x.dw, 20); if (x.dk) o.dk = cut(x.dk, 12); if (x.bon) o.bon = true; }
+  if (x.cs) { o.cs = cut(x.cs, 40); if (x.cw) o.cw = cut(x.cw, 20); if (x.ck) o.ck = cut(x.ck, 12); }
+  for (const t of ['du', 'cu', 'pu']) if (time(x[t])) o[t] = time(x[t]);
+  const pm = cleanPrices(x.pm);
+  if (Object.keys(pm).length) o.pm = pm;
+  return o;
+}
+function cleanList(b) {
+  const items = (Array.isArray(b.items) ? b.items : []).filter((x) => x && typeof x === 'object' && x.id && x.name).slice(0, MAX_ITEMS).map(cleanItem);
+  const tomb = Object.entries(b.tomb && typeof b.tomb === 'object' ? b.tomb : {}).filter(([k, v]) => k && time(v)).map(([k, v]) => [cut(k, 40), time(v)])
+    .sort((x, y) => y[1] - x[1] || byText(x[0], y[0])).slice(0, 1000);
+  // shop: oudere versies van de app hielden een lijstje per winkel bij en lezen dit als titel
+  return { ...(b.name ? { name: cut(b.name, 40) } : {}), shop: cut(b.shop || b.name, 60), n: [1, 2, 3].includes(b.n) ? b.n : 0, mu: time(b.mu), items, tomb: Object.fromEntries(tomb) };
+}
+
+// Eén lijstje. Alles tussen lezen en onthouden gebeurt in één stap (handle), dus twee verzoeken kunnen elkaar niet overschrijven.
+export class Lijst {
+  constructor(state) { this.state = state; this.doc = null; this.ready = null; }
+  open() {
+    this.ready = this.ready || this.state.storage.get('doc').then((d) => { this.doc = d || null; }, (e) => { this.ready = null; throw e; });
+    return this.ready;
+  }
+  handle({ op, base, doc }) {
+    const cur = this.doc;
+    if (op === 'neem' && !cur) { this.doc = doc; return { save: true, doc }; } // nieuw, of overgenomen uit de oude opslag
+    if (op === 'weg') { this.doc = { weg: true, t: Date.now() }; return { save: true }; } // onthouden: een oude kopie mag niet terugkomen
+    if (!cur) return { none: true };
+    if (cur.weg) return { gone: true };
+    if (op !== 'zet') return { doc: cur };
+    if (base !== cur.v) return { late: cur };
+    this.doc = { ...doc, v: cur.v + 1, t: Date.now() };
+    return { save: true, v: this.doc.v };
+  }
+  async fetch(request) {
+    const b = await request.json();
+    await this.open();
+    const { save, ...out } = this.handle(b);
+    if (save) {
+      try { await Promise.all([this.state.storage.put('doc', this.doc), this.state.storage.setAlarm(Date.now() + LIST_TTL * 1000)]); }
+      catch (e) { this.ready = null; throw e; } // niet bewaard: de volgende keer opnieuw lezen
+    }
+    return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json' } });
+  }
+  async alarm() { this.doc = null; await this.state.storage.deleteAll(); }
+}
+
+// Dezelfde vier handelingen op beide soorten opslag.
+function listStore(env) {
+  const kv = env.LISTS, key = (id) => 'l:' + id;
+  if (!env.LIJSTEN) {
+    if (!kv) return null;
+    const save = (id, doc) => kv.put(key(id), JSON.stringify(doc), { expirationTtl: LIST_TTL });
+    const get = (id) => kv.get(key(id), 'json');
+    return {
+      get, make: save, remove: (id) => kv.delete(key(id)),
+      async set(id, base, clean) {
+        const cur = await get(id);
+        if (!cur) return {};
+        if (base !== cur.v) return { late: cur };
+        const doc = { ...clean, v: cur.v + 1, t: Date.now() };
+        await save(id, doc);
+        return { v: doc.v };
+      },
+    };
+  }
+  const ask = async (id, body) => {
+    const r = await env.LIJSTEN.get(env.LIJSTEN.idFromName(id)).fetch('https://lijst/', { method: 'POST', body: JSON.stringify(body) });
+    if (!r.ok) throw new Fail('de opslag geeft een fout (' + r.status + ')');
+    return r.json();
+  };
+  const withOld = async (id, body) => {
+    const r = await ask(id, body);
+    const old = r.none && kv ? await kv.get(key(id), 'json') : null;
+    if (!old) return r;
+    await ask(id, { op: 'neem', doc: old });
+    return ask(id, body);
+  };
+  return {
+    get: async (id) => (await withOld(id, { op: 'haal' })).doc || null,
+    make: (id, doc) => ask(id, { op: 'neem', doc }),
+    set: (id, base, doc) => withOld(id, { op: 'zet', base, doc }),
+    remove: async (id) => { await ask(id, { op: 'weg' }); if (kv) await kv.delete(key(id)); },
+  };
+}
+
 async function listRoute(request, env, u, origin) {
-  const nostore = { 'cache-control': 'no-store' };
-  if (!env.LISTS) return json({ error: 'samen bijhouden staat niet aan op deze server', disabled: true }, 503, origin, nostore);
+  const nostore = { 'cache-control': 'no-store' }, box = listStore(env);
+  if (!box) return json({ error: 'samen bijhouden staat niet aan op deze server', disabled: true }, 503, origin, nostore);
   const m = /^\/lijst(?:\/([^/]+))?$/.exec(u.pathname), id = m && m[1];
   if (!m || (id != null && !/^[A-Za-z0-9_-]{22}$/.test(id))) return json({ error: 'ongeldig adres' }, 400, origin, nostore);
-  const method = request.method;
-  if (!((id == null && method === 'POST') || (id != null && (method === 'GET' || method === 'PUT')))) return json({ error: 'niet toegestaan' }, 405, origin, nostore);
-  if (method === 'GET') {
-    const cur = await env.LISTS.get('l:' + id, 'json');
-    return cur ? json(cur, 200, origin, nostore) : json({ error: 'lijstje niet gevonden (of verlopen)' }, 404, origin, nostore);
-  }
+  const method = request.method, gone = () => json({ error: 'lijstje niet gevonden (of verlopen)' }, 404, origin, nostore);
+  if (!(id == null ? method === 'POST' : ['GET', 'PUT', 'DELETE'].includes(method))) return json({ error: 'niet toegestaan' }, 405, origin, nostore);
+  if (method === 'GET') { const cur = await box.get(id); return cur ? json(cur, 200, origin, nostore) : gone(); }
+  if (method === 'DELETE') { await box.remove(id); return json({ ok: true }, 200, origin, nostore); } // nieuwe link gemaakt: de oude stopt voor iedereen
   const text = await request.text();
-  if (text.length > MAX_BODY) return json({ error: 'te groot' }, 413, origin, nostore);
+  if (text.length > LIST_BODY) return json({ error: 'te groot' }, 413, origin, nostore);
   let b; try { b = JSON.parse(text); } catch (e) { b = null; }
   if (!b || typeof b !== 'object' || Array.isArray(b)) return json({ error: 'ongeldige inhoud' }, 400, origin, nostore);
   const clean = cleanList(b);
   if (method === 'POST') {
-    const nid = listId(), doc = { v: 1, t: Date.now(), ...clean };
-    await env.LISTS.put('l:' + nid, JSON.stringify(doc), { expirationTtl: LIST_TTL });
+    const nid = listId();
+    await box.make(nid, { ...clean, v: 1, t: Date.now() });
     return json({ id: nid, v: 1 }, 200, origin, nostore);
   }
-  const cur = await env.LISTS.get('l:' + id, 'json');
-  if (!cur) return json({ error: 'lijstje niet gevonden (of verlopen)' }, 404, origin, nostore);
-  if (Number(b.base) !== cur.v) return json(cur, 409, origin, nostore); // iemand anders was eerder: app voegt samen en probeert opnieuw
-  const doc = { v: cur.v + 1, t: Date.now(), ...clean };
-  await env.LISTS.put('l:' + id, JSON.stringify(doc), { expirationTtl: LIST_TTL });
-  return json({ v: doc.v }, 200, origin, nostore);
+  const r = await box.set(id, Number(b.base), clean);
+  if (r.v) return json({ v: r.v }, 200, origin, nostore);
+  return r.late ? json(r.late, 409, origin, nostore) : gone(); // iemand anders was eerder: app voegt samen en probeert opnieuw
 }
 
 // ---- Kassabonprijzen delen (zonder account) ----
@@ -343,7 +428,10 @@ export default {
     if (!origin || !origins(env).includes(origin)) return json({ error: 'niet toegestaan' }, 403, null);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     const u = new URL(request.url);
-    if (u.pathname === '/lijst' || u.pathname.startsWith('/lijst/')) return await listRoute(request, env, u, origin);
+    if (u.pathname === '/lijst' || u.pathname.startsWith('/lijst/')) {
+      try { return await listRoute(request, env, u, origin); }
+      catch (e) { return json({ error: 'de opslag is nu niet bereikbaar' }, 502, origin); } // de app houdt de wijziging vast en probeert het later opnieuw
+    }
     if (u.pathname === '/prijzen') return await priceRoute(request, env, origin);
     if (request.method !== 'GET') return json({ error: 'alleen GET' }, 405, origin);
     try {
@@ -355,7 +443,8 @@ export default {
         out.ebay = false;
         if (hasEbay(env)) { try { await getEbayToken(env); out.ebay = true; } catch (e) { out.ebayError = e.message; } }
         out.tank = hasTank(env); // zonder opvraging: de bron staat maar 1 verzoek per minuut toe
-        out.lists = !!env.LISTS;
+        out.lists = !!(env.LIJSTEN || env.LISTS);
+        out.live = !!env.LIJSTEN; // elk samen-lijstje een eigen opslagvak
         out.prices = !!(env.PRICES || env.LISTS); // kassabonprijzen delen
         return json(out, 200, origin, { 'cache-control': 'no-store' });
       }

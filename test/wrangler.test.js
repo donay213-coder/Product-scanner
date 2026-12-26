@@ -22,6 +22,13 @@ test('wrangler: opslag OPSLAG zonder vast id (Cloudflare maakt hem aan), en geen
   assert.strictEqual(cfg.keep_vars, true, 'zelf ingevulde sleutels in Cloudflare blijven staan');
 });
 
+test('wrangler: elk samen-lijstje een eigen opslagvak (Durable Object, gratis plan)', async () => {
+  assert.deepStrictEqual(cfg.durable_objects, { bindings: [{ name: 'LIJSTEN', class_name: 'Lijst' }] });
+  assert.deepStrictEqual(cfg.migrations, [{ tag: 'v1', new_sqlite_classes: ['Lijst'] }], 'niet wijzigen: Cloudflare onthoudt welke stappen al gedaan zijn');
+  const mod = await import(require('url').pathToFileURL(path.join(root, cfg.main)).href);
+  assert.strictEqual(typeof mod.Lijst, 'function', 'de server levert dit vak');
+});
+
 test('publiceren: de app wijst naar de server die Cloudflare uit deze repository bouwt, in een vorm die de build aanneemt', () => {
   const wf = fs.readFileSync(path.join(root, '.github/workflows/app.yml'), 'utf8');
   const url = (wf.match(/vars\.BOL_BASE \|\| '([^']+)'/) || [])[1];
