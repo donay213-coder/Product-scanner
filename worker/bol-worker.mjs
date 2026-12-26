@@ -338,6 +338,7 @@ async function priceRoute(request, env, origin) {
 
 export default {
   async fetch(request, env = {}, ctx = { waitUntil() {} }) {
+    if (env.OPSLAG && !env.LISTS) env = { ...env, LISTS: env.OPSLAG }; // opslag uit wrangler.jsonc
     const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
     if (!origin || !origins(env).includes(origin)) return json({ error: 'niet toegestaan' }, 403, null);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });

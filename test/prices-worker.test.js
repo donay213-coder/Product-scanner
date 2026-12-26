@@ -78,3 +78,11 @@ test('prijzen ouder dan 30 dagen tellen niet meer', async () => {
   store.m.set('p:all', JSON.stringify(raw));
   assert.equal((await call('GET', '/prijzen')).json.items.length, 0);
 });
+
+test('opslag onder de naam OPSLAG (uit wrangler.jsonc) zet lijstjes en kassabonprijzen aan', async () => {
+  const store = kv(), call = await setup({ OPSLAG: store });
+  const st = (await call('GET', '/status')).json;
+  assert.equal(st.prices, true); assert.equal(st.lists, true);
+  assert.equal((await call('POST', '/prijzen', BON([{ n: 'Calvé Pindakaas 350 g', p: 2.89 }]))).status, 200);
+  assert.ok(store.puts.length > 0, 'bewaard in OPSLAG');
+});

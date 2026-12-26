@@ -168,10 +168,11 @@ als bol aangeeft (`cache-control`; zonder aanwijzing 10 minuten) en zet nooit sl
 
 Instellen:
 
-1. Makkelijkst, zonder kopiëren: *Workers & Pages → Create application → GitHub*, kies deze repository, vul als naam `prijsscanner-server` in
-   (moet gelijk zijn aan `name` in `wrangler.jsonc`) en kies *Save and Deploy*. Cloudflare leest `wrangler.jsonc`, maakt de opslag `LISTS`
+1. Makkelijkst, zonder kopiëren: *Workers & Pages → Create application → GitHub*, kies deze repository, laat de naam `product-scanner` staan
+   (moet gelijk zijn aan `name` in `wrangler.jsonc`) en kies *Save and Deploy*. Cloudflare leest `wrangler.jsonc`, maakt de opslag `OPSLAG`
    zelf aan (stap 4 is dan niet nodig) en zet de server na elke wijziging op `main` opnieuw online. Koppelingen (bindings) horen dan in
    `wrangler.jsonc`; sleutels vul je in Cloudflare zelf in en die blijven staan (`keep_vars`).
+   Een server weggooien laat de opslag staan: verwijder bij opnieuw beginnen ook `product-scanner-opslag` onder *KV*, anders stopt de build.
    Of met de hand: maak een Worker met *Start with Hello World* en plak de inhoud van `worker/bol-worker.mjs` erin. Upload het bestand niet
    als *static files*: dan wordt de code niet uitgevoerd en kun je geen opslag koppelen. Beide werken al zonder bol.
 2. Voor bol: meld je aan bij het bol-partnerprogramma en maak bij Account → Open API een Client ID en Client secret.
