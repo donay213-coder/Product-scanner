@@ -1,0 +1,11 @@
+// Eigen server van de Prijsscanner (Cloudflare Worker). Cloudflare leest dit bestand als de Worker aan deze GitHub-map gekoppeld is.
+// Hier staan geen sleutels: die vul je alleen in Cloudflare zelf in, en ze blijven daar staan (keep_vars).
+// De opslag LISTS heeft bewust geen id: Cloudflare maakt hem bij de eerste keer zelf aan.
+{
+  "name": "prijsscanner-server",
+  "main": "worker/bol-worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "keep_vars": true,
+  "kv_namespaces": [{ "binding": "LISTS" }]
+}

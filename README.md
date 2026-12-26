@@ -168,7 +168,12 @@ als bol aangeeft (`cache-control`; zonder aanwijzing 10 minuten) en zet nooit sl
 
 Instellen:
 
-1. Maak bij Cloudflare (gratis account) een Worker en plak de inhoud van `worker/bol-worker.mjs` erin. Dit werkt al zonder bol.
+1. Makkelijkst, zonder kopiëren: *Workers & Pages → Create application → GitHub*, kies deze repository, vul als naam `prijsscanner-server` in
+   (moet gelijk zijn aan `name` in `wrangler.jsonc`) en kies *Save and Deploy*. Cloudflare leest `wrangler.jsonc`, maakt de opslag `LISTS`
+   zelf aan (stap 4 is dan niet nodig) en zet de server na elke wijziging op `main` opnieuw online. Koppelingen (bindings) horen dan in
+   `wrangler.jsonc`; sleutels vul je in Cloudflare zelf in en die blijven staan (`keep_vars`).
+   Of met de hand: maak een Worker met *Start with Hello World* en plak de inhoud van `worker/bol-worker.mjs` erin. Upload het bestand niet
+   als *static files*: dan wordt de code niet uitgevoerd en kun je geen opslag koppelen. Beide werken al zonder bol.
 2. Voor bol: meld je aan bij het bol-partnerprogramma en maak bij Account → Open API een Client ID en Client secret.
    Zet bij Settings → Variables and Secrets `BOL_CLIENT_ID` en `BOL_CLIENT_SECRET` (als Secret) en `BOL_SITE_ID` (je site-ID, voor de vergoeding).
    Of zet in `BOL_LINK` één partnerlink die je in je bol-account voor een product hebt gemaakt; die wordt dan het patroon.
@@ -178,8 +183,8 @@ Instellen:
 4. Lijstje samen bijhouden (optioneel): maak bij Cloudflare onder *Storage & Databases → KV* een opslag (bijvoorbeeld `prijsscanner-lijstjes`)
    en koppel die bij de Worker onder *Settings → Bindings → KV namespace* met de naam `LISTS`. `/status` meldt dan `"lists": true`.
    Wie de link heeft, kan het lijstje zien en wijzigen (er zijn geen accounts); een lijstje verdwijnt 90 dagen na de laatste wijziging.
-   Gratis KV: 1000 wijzigingen per dag voor je hele account, ruim genoeg voor een paar huishoudens. Plak na een update van
-   `worker/bol-worker.mjs` de nieuwe inhoud opnieuw in de Worker.
+   Gratis KV: 1000 wijzigingen per dag voor je hele account, ruim genoeg voor een paar huishoudens. Heb je de code met de hand geplakt,
+   plak dan na een update van `worker/bol-worker.mjs` de nieuwe inhoud opnieuw in de Worker.
    Dezelfde opslag zet ook **kassabonprijzen delen** aan (`/prijzen`, `/status` meldt `"prices": true`; een aparte opslag `PRICES` mag ook):
    wie een kassabon opslaat, kan winkel, datum en per gekoppeld product naam, barcode en prijs per stuk delen (geen foto, naam of IP-adres;
    maximaal 5 bonnen per verbinding per dag, met een gehashte teller die binnen een dag vervalt). Per winkel en product bewaart de server
