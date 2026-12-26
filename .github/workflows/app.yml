@@ -1,7 +1,7 @@
 # Testen en publiceren: bij elke wijziging aan de broncode draait GitHub alle tests.
 # Alleen als alles slaagt, bouwt hij de app (index.html in de hoofdmap) en zet hem online.
 # Een fout gaat zo nooit live: bij een mislukte test blijft de vorige versie staan.
-# Adres van de eigen server (bol, eBay): Settings → Secrets and variables → Actions → Variables → BOL_BASE (optioneel).
+# Adres van de eigen server (bol, eBay): Settings → Secrets and variables → Actions → Variables → BOL_BASE (optioneel; zonder die variabele geldt het adres hieronder).
 name: Testen en publiceren
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
       - name: Bouwen voor GitHub Pages
         env:
           CATALOG_BASE: https://raw.githubusercontent.com/${{ github.repository }}/catalogus/
-          BOL_BASE: ${{ vars.BOL_BASE }}
+          BOL_BASE: ${{ vars.BOL_BASE || 'https://product-scanner.donay213.workers.dev/' }}
         run: python3 build-static.py
       - name: Publiceren (alleen als de app veranderd is)
         run: |

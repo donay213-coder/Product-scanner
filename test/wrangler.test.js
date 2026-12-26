@@ -21,3 +21,10 @@ test('wrangler: opslag OPSLAG zonder vast id (Cloudflare maakt hem aan), en geen
   assert.ok(!/key|secret|token|password|account_id/i.test(JSON.stringify(cfg)), 'geen sleutels of accountgegevens');
   assert.strictEqual(cfg.keep_vars, true, 'zelf ingevulde sleutels in Cloudflare blijven staan');
 });
+
+test('publiceren: de app wijst naar de server die Cloudflare uit deze repository bouwt, in een vorm die de build aanneemt', () => {
+  const wf = fs.readFileSync(path.join(root, '.github/workflows/app.yml'), 'utf8');
+  const url = (wf.match(/vars\.BOL_BASE \|\| '([^']+)'/) || [])[1];
+  assert.ok(url, 'standaardadres in app.yml');
+  assert.ok(url.startsWith(`https://${cfg.name}.`) && url.endsWith('.workers.dev/'), url);
+});
