@@ -124,6 +124,14 @@ function vakken(Lijst) {
   await A.add('Alleen nieuw'); await A.wait(1500);
   const D = await join(s, nid); D.ok(/Alleen nieuw/.test(D.names()) && /Zonder bereik/.test(D.names()), 'met de nieuwe link staat alles er: ' + D.names());
 
+  await B.add('Van Noor'); B.click('sSheet', { s: 'close' }); await B.act('new'); B.mk('sLinkIn').value = 'https://app.test/#samen=' + nid; await B.sh('join', {}, 1600); await A.sync();
+  B.ok(!JSON.parse(B.L.groups).some((g) => g.id === id) && /Van Noor/.test(A.names()), 'Noor plakt de nieuwe link: het oude lijstje gaat erin op, en wat Noor intussen toevoegde komt mee');
+  // 90 dagen niet gebruikt: zelf een nieuwe link maken kan
+  { const s4 = server(), Q = await phone(s4); await make(Q, 'Oud', false); await Q.sh('close'); await Q.add('Thee'); await Q.wait(1400); const was = Q.g().id;
+    await W.default.fetch(new Request(BOL + 'lijst/' + was, { method: 'DELETE', headers: { origin: 'https://donay213-coder.github.io' } }), s4, { waitUntil() {} }); await Q.sync();
+    await Q.act('set'); Q.ok(!/Link delen/.test(Q.sheet()), 'link werkt niet meer: niet meer te delen'); await Q.sh('newlink'); await Q.sh('newlink', {}, 150);
+    Q.ok(Q.g().id !== was && Q.g().err === '' && Q.names() === 'Thee' && /Link delen/.test(Q.sheet()), 'verlopen lijstje: met een nieuwe link gewoon verder'); }
+
   // Stoppen op deze telefoon
   await D.act('set'); await D.sh('stop'); D.ok(D.g(), 'stoppen: eerst nog een keer tikken'); await D.sh('stop');
   const c0 = s.log.length; await D.sync(); D.ok(!D.g() && s.log.length === c0, 'gestopt: deze telefoon vraagt en stuurt niets meer');

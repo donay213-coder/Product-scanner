@@ -161,3 +161,10 @@ test('zelf al afgevinkt: gaat na wat nog gekocht moet worden, en geen vraag over
   const l = [{ id: 'oud', name: 'Bananen', done: true }, { id: 'nieuw', name: 'Bananen', done: false }, { id: 'p', name: 'Calvé pindakaas', done: true }];
   assert.deepEqual(R.link([{ name: 'Bananen' }, { name: 'Bananen' }, { name: 'Pindakaas naturel' }], l), [{ id: 'nieuw', sure: true }, { id: 'oud', sure: true }, null]);
 });
+
+test('naam wel gelezen, prijs niet: apart teruggeven (genoeg om af te vinken), nooit als product met prijs', () => {
+  const r = R.parse('JUMBO\nMarktstraat 12\nJUMBO KIPFILET 4,99\nPINDAKAAS NATUREL IS\nKNAKWORST VZS\nBonuskaart 1234\nHALFV MELK\n0,512 kg x 2,99 eur/kg\nTOTAAL 12,45\nPINNEN 12A5');
+  assert.deepEqual(r.items.map((x) => x.name), ['Jumbo kipfilet']);
+  assert.deepEqual(r.loose, ['Jumbo', 'Marktstraat', 'Pindakaas naturel', 'Knakworst', 'Halfv melk']);
+  assert.equal(r.ok, false);
+});

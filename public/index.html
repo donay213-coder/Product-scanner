@@ -486,6 +486,7 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
 .s-big{width:100%;min-height:54px;justify-content:center;gap:10px;padding:8px 16px;border:0;border-radius:27px;background:light-dark(#000,#f2f2f2);color:light-dark(#fff,#000);font-size:18px;font-weight:900;font-style:italic;line-height:1.2}
 .s-big svg{flex:none;color:light-dark(#ffd60a,#c41a12)}
 .s-out{width:100%;min-height:50px;justify-content:center;border:2px solid var(--ink);border-radius:25px;background:var(--bg);font-weight:700}
+.s-f+.s-out{margin-top:20px}.s-out+.s-out{margin-top:10px}
 .s-text{width:100%;min-height:48px;justify-content:center;border:0;background:none;font-weight:700}.s-text.red{color:var(--red)}
 .s-t{margin:0 0 8px;font-size:20px;line-height:1.2;font-weight:900;font-style:italic}
 .s-empty p:not(.s-t){margin:0 0 16px}
@@ -493,12 +494,13 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
 .s-note{margin:8px 0 18px;font-size:14px;line-height:1.35;color:var(--mut)}.s-note.mid{margin:10px 0 0;text-align:center}
 .s-sup{margin:0;font-size:15px;color:var(--mut)}
 .s-lab{margin:14px 0 2px;font-size:15px;font-weight:700}
+#importBar{flex-wrap:wrap;margin:0 -16px;padding:10px 16px}#importBar>span:first-child{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
 /* venster onderin */
 html.s-lock{overflow:hidden}
 .toast{z-index:60}
 .sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .s-shade{position:absolute;inset:0;min-height:0;border:0;border-radius:0;background:rgba(0,0,0,.55)}
-.s-panel{position:relative;width:100%;max-width:640px;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;padding:20px 18px calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--bg)}
+.s-panel{position:relative;width:100%;max-width:640px;max-height:94vh;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;padding:20px 18px calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--bg)}
 .s-panel h2{margin:2px 44px 14px 0;font-size:26px;line-height:1.1;font-weight:900;font-style:italic;outline:0;overflow-wrap:anywhere}
 .s-x{position:absolute;top:10px;right:10px;width:44px;justify-content:center;padding:0;border:0;background:none}
 .s-f{display:block;font-size:15px;font-weight:700}
@@ -523,7 +525,7 @@ html.s-lock{overflow:hidden}
 .s-ask div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.s-ask button{min-height:48px;font-size:16px;font-style:normal;font-weight:700}
 .s-x1{margin:14px 0 0;font-size:15px;overflow-wrap:anywhere}.s-x1+.s-big{margin-top:16px}
 /* bon fotograferen: donker, het hele scherm */
-.sheet.full .s-panel{display:flex;flex-direction:column;height:100dvh;max-height:none;border-radius:0;background:#161616;color:#fff}
+.sheet.full .s-panel{display:flex;flex-direction:column;height:100vh;height:100dvh;max-height:none;border-radius:0;background:#161616;color:#fff}
 .sheet.full #sShBody{flex:1;display:flex;flex-direction:column}
 .sheet.full h2{font-size:28px;margin-bottom:0}.sheet.full p{margin:6px 0 0}.sheet.full .s-x{color:#fff}
 .s-frame{flex:1;display:grid;place-items:center;min-height:140px;margin:18px 0;border:3px solid #ffd60a;border-radius:22px;background:#2c2925;color:#fff}
@@ -3023,7 +3025,7 @@ $("tabMore").addEventListener("click",()=>showTab("more"));
 // elke 30 seconden); wat jij wijzigt gaat na ruim een seconde mee. We vergelijken de inhoud: mist de server iets, dan sturen we het opnieuw.
 const HAS_SYNC=typeof Sync!=="undefined"&&typeof Samen!=="undefined"&&!!BOL_BASE;
 let groups=HAS_SYNC?[].concat(store.get("groups",[])||[]).filter(g=>g&&Sync.validId(g.id)).map(g=>({...g,doc:Sync.norm(g.doc)})):[];
-let sTab=store.get("listTab","mine"),sGroup=store.get("sGroup",""),sView=null,sArm="",sAllDone=false,sFrom=null,sSugg=[],sSuggT=0,sSuggN=0;
+let sTab=store.get("listTab","mine"),sGroup=store.get("sGroup",""),sView=null,sArm="",sAllDone=false,sFrom=null,sSugg=[],sSuggT=0,sSuggN=0,sHand=false;
 let incomingLive=null,livePT=0,liveLoop=0,liveBusy=false,liveAgain=0;
 const saveGroups=()=>store.set("groups",groups);
 const unref=t=>{try{t&&t.unref&&t.unref()}catch(e){}return t};
@@ -3133,7 +3135,10 @@ async function sFetch(id){
   toast(r.status===404?"Deze link werkt niet (meer). Vraag om een nieuwe.":"Dit samen-lijstje is nu niet bereikbaar.");return null;
 }
 function liveJoin(id,doc){
-  if(!groups.some(g=>g.id===id)){groups.push({id,v:doc.v,doc:Sync.norm(doc),at:Date.now(),err:"",seen:Sync.sig(Sync.norm(doc))});saveGroups()}
+  if(!groups.some(g=>g.id===id)){
+    const d=Sync.norm(doc),ids=new Set(d.items.map(x=>x.id)),old=groups.find(g=>g.err==="gone"&&g.doc.items.some(x=>ids.has(x.id))); // zelfde lijstje met een oude link: samenvoegen
+    groups=groups.filter(g=>g!==old);groups.push({id,v:doc.v,doc:old?Sync.merge(d,old.doc,Date.now()):d,at:Date.now(),err:"",seen:Sync.sig(d)});saveGroups();
+  }
   sSheetClose();showTab("list");sShow(id);toast(`Je doet nu mee met ${sNow().doc.name}`);
 }
 async function liveIncoming(id){
@@ -3156,7 +3161,7 @@ async function sNewLink(){
   try{
     const sig=Sync.sig(g.doc),j=await sPost(g.doc);if(!j)return;
     let r=null;try{r=await liveReq("DELETE","lijst/"+g.id)}catch(e){}
-    if(!r||r.status!==200){liveReq("DELETE","lijst/"+j.id).catch(()=>{});toast("De oude link kon niet gestopt worden. Probeer het zo nog eens.");return}
+    if(!r||r.status!==200&&r.status!==404){liveReq("DELETE","lijst/"+j.id).catch(()=>{});toast("De oude link kon niet gestopt worden. Probeer het zo nog eens.");return}
     if(sGroup===g.id||sNow()===g){sGroup=j.id;store.set("sGroup",j.id)}
     g.id=j.id;g.v=j.v;g.seen=sig;g.err="";g.at=Date.now();saveGroups();if(sView)sView.linked=true;
   }finally{if(sView)sView.busy=false;drawSamen();drawSheet();livePushSoon()}
@@ -3194,8 +3199,8 @@ function drawSamen(){
   sGroup=g.id;$("sTabs").hidden=false;
   sDraw("sTabs",groups.map(x=>`<button type="button" data-s="group" data-v="${esc(x.id)}" aria-pressed="${x===g}" translate="no">${esc(x.doc.name)}</button>`).join("")+`<button type="button" class="s-new" data-s="new">${sIc(SI.plus,18,3)}Nieuw</button>`);
   const v=sData(),tm=g.at?new Date(g.at).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"}):"";
-  let h=`<div class="s-bar"><button type="button" data-s="sync">${sIc(SI.sync,20,2.6)}<span>${g.err==="net"?"Geen verbinding, tik om opnieuw te proberen":tm?`Bijgewerkt om ${tm}`:"Bijwerken"}</span></button><button type="button" data-s="set"><b>Delen</b>${sIc(SI.share)}</button></div>`;
-  if(g.err==="gone")h+=`<div class="s-warn"><p><b>Deze link werkt niet meer.</b> Iemand heeft een nieuwe link gemaakt, of het lijstje is 90 dagen niet gebruikt. Vraag de groep om de nieuwe link.</p><button type="button" data-s="stop">${sArm==="stop"?"Zeker weten? Tik nog een keer":"Weghalen van deze telefoon"}</button></div>`;
+  let h=`<div class="s-bar"><button type="button" data-s="sync">${sIc(SI.sync,20,2.6)}<span>${sHand?"Bijwerken…":g.err==="net"?"Geen verbinding, tik om opnieuw te proberen":tm?`Bijgewerkt om ${tm}`:"Bijwerken"}</span></button><button type="button" data-s="set"><b>Delen</b>${sIc(SI.share)}</button></div>`;
+  if(g.err==="gone")h+=`<div class="s-warn"><p><b>Deze link werkt niet meer.</b> Iemand heeft een nieuwe link gemaakt, of het lijstje is 90 dagen niet gebruikt. Vraag de groep om de nieuwe link, of maak er zelf een bij Delen.</p><button type="button" data-s="stop">${sArm==="stop"?"Zeker weten? Tik nog een keer":"Weghalen van deze telefoon"}</button></div>`;
   if(v.opts.some(o=>o.sum>0))h+=`<h3 class="s-q">${v.rest?"Hoeveel winkels voor de rest?":"Hoeveel winkels?"}</h3><div class="s-n">${v.opts.map(o=>`<button type="button" data-s="n" data-v="${o.n}" aria-pressed="${o.on}"><b>${o.n||"Alle"}</b><span>${o.miss?`mist ${o.miss}`:amt(o.sum)}</span></button>`).join("")}</div>`;
   const row=(i,sec)=>`<div class="s-row">${sTick(i.id,false,i.name)}<button type="button" class="s-it" data-s="item" data-id="${esc(i.id)}"><span class="s-nm"><span translate="no">${i.qty>1?`<b>${i.qty}×</b> `:""}${esc(i.name)}</span>${i.pinned?`<span class="s-tag">${sIc(SI.lock,13,3)}Vaste winkel</span>`:""}${i.claimed&&(sec.who==null||sec.kind!=="winkel")?`<span class="s-tag dark">${esc(sWho(i.mine,i.who))} haalt dit</span>`:""}${i.at?`<span class="s-tag">bij ${esc(i.at)}</span>`:""}</span><span class="s-p">${i.price==null?"prijs?":amt(i.price)}</span>${sIc(SI.chev,18,2.6)}</button></div>`;
   for(const c of v.sections){
@@ -3234,7 +3239,7 @@ function drawSheet(){
       +`<p class="s-or"><b>Link gekregen?</b> Plak hem hier om mee te doen.</p><div class="s-join"><input id="sLinkIn" aria-label="Link van een samen-lijstje" autocomplete="off" autocapitalize="off" placeholder="https://…"><button type="button" data-s="join">Doe mee</button></div>`;
   }else if(k==="set"&&g){
     const done=g.doc.items.filter(x=>x.done).length,sure="Zeker weten? Tik nog een keer";
-    h=`<p class="s-sup">Samen-lijstje</p>`+sH(esc(g.doc.name),true)+`<button type="button" class="s-big" data-s="share">${sIc(SI.share)}Link delen</button><p class="s-note">Iedereen met de link kan meedoen: toevoegen, afvinken en weghalen.</p>`
+    h=`<p class="s-sup">Samen-lijstje</p>`+sH(esc(g.doc.name),true)+(g.err==="gone"?`<p class="s-note">Deze link werkt niet meer.</p>`:`<button type="button" class="s-big" data-s="share">${sIc(SI.share)}Link delen</button><p class="s-note">Iedereen met de link kan meedoen: toevoegen, afvinken en weghalen.</p>`)
       +`<label class="s-f">Jouw naam<input data-s="me" maxlength="20" autocomplete="given-name" value="${esc(sMe.name)}"></label><p class="s-note">Staat bij wat jij haalt. Iedereen met de link ziet hem. Niet verplicht.</p>`
       +`<label class="s-f">Naam van het lijstje<input data-s="gname" maxlength="40" autocomplete="off" value="${esc(g.doc.name)}"></label>`
       +(done?`<button type="button" class="s-out" data-s="clear">${sArm==="clear"?sure:`Gekochte weghalen (${done})`}</button>`:"")
@@ -3259,10 +3264,9 @@ function drawSheet(){
 }
 /* -- scan je bon: afvinken wat zeker op het lijstje staat, vragen bij twijfel. Foto en tekst blijven op de telefoon; alleen het vinkje gaat naar de groep. -- */
 let sBon=null;
-const S_LANG=["Bon lezen…","De eerste keer haalt de app eenmalig de tekstherkenning op (enkele MB)."];
 function sCamHtml(){
   const v=sView,pick=(t,cls,cap)=>`<label class="${cls}">${t}<input type="file" class="vh" accept="image/*"${cap?' capture="environment"':""} data-s="foto"></label>`;
-  return sH("Scan je bon")+`<p>Leg de bon plat en zorg dat hij er helemaal op staat.</p><div class="s-frame" aria-hidden="true">${sIc(SI.bon,120,1.2)}</div><p class="s-stat" id="sStat" role="status">${v.busy?`${S_LANG[0]} ${S_LANG[1]}`:v.err||""}</p>`
+  return sH("Scan je bon")+`<p>Leg de bon plat en zorg dat hij er helemaal op staat.</p><div class="s-frame" aria-hidden="true">${sIc(SI.bon,120,1.2)}</div><p class="s-stat" id="sStat" role="status">${v.busy?"Bon lezen… De eerste keer haalt de app eenmalig de tekstherkenning op (enkele MB).":v.err||""}</p>`
     +(v.busy?`<button type="button" class="s-shoot" disabled>Bon lezen…</button>`:pick("Maak foto","s-shoot",true)+pick("Foto kiezen","s-pickf",false))+`<p class="s-note mid">De foto blijft op je telefoon.</p>`;
 }
 async function sPhoto(input){
@@ -3272,15 +3276,15 @@ async function sPhoto(input){
   catch(e){v.busy=false;if(sView===v){v.err="Lezen lukte niet. Controleer je verbinding en probeer het opnieuw.";drawSheet()}return}
   v.busy=false;if(sView!==v)return; // ondertussen gesloten: dan niets doen
   const r=Receipt.parse(text);
-  if(!r.items.length){v.err="We konden geen producten lezen. Maak de foto recht van boven, met goed licht en de hele bon in beeld.";drawSheet();return}
+  if(!r.items.length&&!Receipt.link(r.loose.map(name=>({name})),sNow().doc.items).some(l=>l&&l.sure)){v.err="We konden geen producten lezen. Maak de foto recht van boven, met goed licht en de hele bon in beeld.";drawSheet();return}
   sBonTake(r);
 }
 function sBonTake(r){
-  const g=sNow(),links=Receipt.link(r.items,g.doc.items),by=new Map(g.doc.items.map(x=>[x.id,x]));
+  const g=sNow(),all=[...r.items,...r.loose.map(name=>({name,paid:null}))],links=Receipt.link(all,g.doc.items),by=new Map(g.doc.items.map(x=>[x.id,x]));
   sBon={shop:r.shop||"",date:r.date||"",total:r.total,sum:r.sum,ok:r.ok,rows:[],asks:[],extra:[],undo:[]};
-  r.items.forEach((x,i)=>{
+  all.forEach((x,i)=>{ // zonder leesbare prijs (loose) telt alleen de naam; hoort die nergens bij, dan slaan we hem over
     const l=links[i],row={name:x.name,paid:x.paid,unit:Math.round(x.paid/(x.qty||1)*100)/100};
-    if(!l)sBon.extra.push(x.name);else if(l.sure)sBon.rows.push({...row,id:l.id,was:by.get(l.id).done});else sBon.asks.push({...row,id:l.id});
+    if(!l){if(x.paid!=null)sBon.extra.push(x.name)}else if(l.sure)sBon.rows.push({...row,id:l.id,was:by.get(l.id).done});else sBon.asks.push({...row,id:l.id});
   });
   sView={k:"bon"};sBonTick(sBon.rows.filter(x=>!x.was));$("sShBody").drawn="";drawSheet();$("sShH").focus({preventScroll:true});
 }
@@ -3296,8 +3300,8 @@ function sBonHtml(g){
   while(b.asks[0]&&(!it(b.asks[0].id)||it(b.asks[0].id).done))b.extra.push(b.asks.shift().name); // ondertussen door iemand anders afgevinkt
   const a=b.asks[0],day=b.date?new Date(b.date+"T12:00:00").toLocaleDateString(LOC,{day:"numeric",month:"long"}):"";
   return `<p class="s-sup">${b.shop&&day?`Bon van ${esc(b.shop)}, ${day}`:b.shop||day?`Bon van ${esc(b.shop||day)}`:"Je bon"}</p>`+sH(n?`${n} ${n===1?"product":"producten"} afgevinkt`:"Nog niets afgevinkt")
-    +rows.map(r=>{const x=it(r.id);return `<div class="s-row">${sTick(x.id,x.done,x.name,"btick")}<span class="s-nm"><span translate="no">${esc(x.name)}</span>${r.was?`<span class="s-tag">Was al afgevinkt</span>`:""}</span><span class="s-p">${amt(r.paid)}</span></div>`}).join("")
-    +(a?`<div class="s-ask"><p>Op de bon staat <b translate="no">${esc(a.name)}, ${eur(a.paid)}</b></p><p class="s-t">Is dat <span translate="no">${esc(it(a.id).name)}</span>?</p><div><button type="button" class="s-big" data-s="byes">Ja, afvinken</button><button type="button" class="s-out" data-s="bno">Nee</button></div></div>`:"")
+    +rows.map(r=>{const x=it(r.id);return `<div class="s-row">${sTick(x.id,x.done,x.name,"btick")}<span class="s-nm"><span translate="no">${esc(x.name)}</span>${r.was?`<span class="s-tag">Was al afgevinkt</span>`:""}</span><span class="s-p">${r.paid==null?"prijs?":amt(r.paid)}</span></div>`}).join("")
+    +(a?`<div class="s-ask"><p>Op de bon staat <b translate="no">${esc(a.name)}${a.paid==null?"":`, ${eur(a.paid)}`}</b></p><p class="s-t">Is dat <span translate="no">${esc(it(a.id).name)}</span>?</p><div><button type="button" class="s-big" data-s="byes">Ja, afvinken</button><button type="button" class="s-out" data-s="bno">Nee</button></div></div>`:"")
     +(b.extra.length?`<p class="s-x1"><b>Niet op het lijstje:</b> <span translate="no">${esc(b.extra.join(", "))}</span></p>`:"")
     +`<p class="s-x1">${b.total==null?"Geen totaal op de bon gevonden.":b.ok?`<b>Totaal ${eur(b.total)}:</b> klopt met de bon`:`Op de bon staat ${eur(b.total)}, wij lazen ${eur(b.sum)}. Kijk even of er iets mist.`}</p>`
     +`<button type="button" class="s-big" data-s="close">Klaar</button>`+(b.undo.length?`<button type="button" class="s-text red" data-s="bundo">Alles ongedaan maken</button>`:"");
@@ -3329,7 +3333,7 @@ async function sAct(d){
   const sec=v=>sData().sections.find(s=>s.kind==="winkel"&&s.shop===v);
   if(a==="group"){sShow(d.v);return}
   if(a==="set"){sSheetOpen({k:"set"});return}
-  if(a==="sync"){liveSync(true,[g]);sRefresh(g,true);return}
+  if(a==="sync"){sHand=true;drawSamen();try{await Promise.all([liveSync(true,[g]),sRefresh(g,true),new Promise(ok=>setTimeout(ok,400))])}finally{sHand=false;drawSamen()}return}
   if(a==="alldone"){sAllDone=!sAllDone;drawSamen();return}
   if(a==="n")sChange((doc,t)=>Samen.meta(doc,{n:Number(d.v)||0},t));
   else if(a==="tick"){const x=g.doc.items.find(y=>y.id===id);if(x)sChange((doc,t)=>Samen.tick(doc,id,!x.done,sMe,t))}

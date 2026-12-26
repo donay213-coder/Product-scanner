@@ -73,7 +73,13 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Goedkoper huismerk: bij een A-merk per winkel het eigen merk van hetzelfde soort product en dezelfde smaak, met besparing per liter of kilo. Huismerken: AH (ook Perla, Delicata, De Zaanse Hoeve, Care, Etos, Streeckgenoten), Jumbo (ook Jumbo's, La Place, HEMA, Kraakman, Wapenaer), PLUS (ook GIJS), SPAR (ook Bakkershart, FoodClub), Dirk (ook Vleeschmeesters), DekaMarkt (Dekavers), Hoogvliet (ook Koggelandse), Vomar, Poiesz, Coop, Jan Linders, de Superunie-merken bij al die ketens behalve AH en Jumbo (G'woon, 1 de Beste, Melkan, First Choice, Bonbébé, Daily Chef, Vismarine, Schuttersbier, Bon Appetit, Bakkers Weelde, TopVit, Bumblies), en de eigen merken van Lidl (Milbona, Solevita, Crownfield …) en Aldi (Milsani, Moser Roth, Tandil …). Is het gescande product zelf een huismerk, dan geen tip. Smaak telt mee, ook als "vanillesmaak" of "aardbeiensmaak" (naturel krijgt geen vanille als tip); "10% vet" telt niet als ander product.
 - Tip "beste koop": een andere grootte of verpakking die per liter of kilo minstens 10% goedkoper is
 - Lijstje delen als tekst met een link; wie de link opent, kan het lijstje in zijn eigen app zetten (het lijstje zit in de link zelf, er is geen server)
-- Lijstje samen bijhouden (alleen met de eigen server, zie hieronder): deel een link; wat de een toevoegt, afvinkt of weghaalt, ziet de ander binnen een paar seconden. Tegelijk wijzigen gaat niet verloren (per product wint de nieuwste wijziging). Op de server staan alleen naam, aantal, afgevinkt en prijs; alarmen blijven op je telefoon
+- Samen-lijstje (tabblad Samen bij Lijstje; alleen met de eigen server, zie hieronder), voor een huis, gezin of vereniging, los van je eigen lijstje:
+  - Maak een lijstje en deel de link, of plak een link die je kreeg. Je kunt aan meer lijstjes meedoen. Iedereen met de link ziet binnen een paar seconden wat er bijkomt, afgevinkt of weggehaald wordt; ook met tien mensen tegelijk gaat er niets verloren.
+  - Per product staat het bij de goedkoopste winkel (alleen jouw winkels als je Mijn winkels hebt gekozen), of altijd bij een winkel die je zelf kiest. Kies voor de groep 1, 2, 3 of alle winkels; per keuze zie je het totaal.
+  - "Ik haal dit" laat zien wie naar welke winkel gaat. Je naam invullen is niet verplicht.
+  - "Scan je bon": de telefoon leest de foto en vinkt af wat zeker op het lijstje staat. Bij twijfel vraagt de app het. De foto en de tekst van de bon blijven op je telefoon. Deze bon telt niet mee bij je eigen uitgaven.
+  - Link bij de verkeerde persoon? "Nieuwe link maken" stopt de oude voor iedereen. Een lijstje dat je in een oudere versie deelde, verhuist vanzelf naar Samen en houdt zijn link.
+  - Op de server staan naam van het lijstje, producten met aantal en prijzen per winkel, afgevinkt, en de namen die mensen zelf invullen. Alarmen en je eigen lijstje blijven op je telefoon
 - Meer winkels per product: hetzelfde product onder een andere naam bij een andere winkel wordt herkend (Goudberen = Goudbeertjes, Pilsener/Pilsner = Pils, Weißbier = Weiss, Chocolate = Chocolade, Caramel = Karamel; "0% suiker", "zonder toegevoegde suiker", "no/zero sugar", "suikervrij", "sugar free" en "Free" = zero), en omschrijvingen als "original", "bier", "ice tea", "sugar", "multipack" of "value pack" tellen niet mee. Wat wél een andere soort is, blijft apart: bij bier de soort (Pils ≠ Dubbelbock), 0.0, cafeïnevrij, Dark, Protein, Silver en edities als Ice of Watermelon. Gemeten op 200 bekende snoep- en drinkproducten (namen van AH, prijzen van 10 december): op de productpagina gemiddeld 2,95 → 3,23 winkels (99 → 108 producten in 3 of meer winkels), in zoekresultaten 1,94 → 2,19
 - Folderprijzen als prijs: een aanbieding uit de weekfolder (Aldi, Nettorama, Hoogvliet, AH) telt als prijs bij precies hetzelfde product (geen keuzes als "paprika of naturel", geen bereik als "300-400 gram", geen "2 voor"): bij een winkel zonder prijs erbij met "folderprijs t/m …", en is de folder goedkoper dan de gewone prijs, dan die prijs met "van €…"
 - Kassabonprijzen delen (met de eigen server): bij het opslaan van een kassabon kun je de prijzen anoniem delen; anderen zien die bij een winkel zonder andere prijs ("kassabon van gisteren"), niet als ze meer dan de helft afwijken, en alleen van de afgelopen 30 dagen. Zie "Eigen server" voor wat er gedeeld wordt
@@ -181,12 +187,14 @@ Instellen:
 3. Voor eBay: maak een gratis account op developer.ebay.com, maak bij *Application Keys* een **Production**-keyset en zet
    `EBAY_CLIENT_ID` (App ID) en `EBAY_CLIENT_SECRET` (Cert ID) als Secret. Voor een vergoeding: meld je aan bij eBay Partner Network
    en zet je campagne-ID in `EBAY_CAMPAIGN_ID`; de resultaten krijgen dan partnerlinks.
-4. Lijstje samen bijhouden (optioneel): maak bij Cloudflare onder *Storage & Databases → KV* een opslag (bijvoorbeeld `prijsscanner-lijstjes`)
-   en koppel die bij de Worker onder *Settings → Bindings → KV namespace* met de naam `LISTS`. `/status` meldt dan `"lists": true`.
+4. Samen-lijstjes: gekoppeld via GitHub (stap 1) gaat dit vanzelf. Elk lijstje krijgt een eigen opslagvak (Durable Object `LIJSTEN`, zie
+   `wrangler.jsonc`), zodat twee mensen die tegelijk opslaan elkaar niet overschrijven. `/status` meldt dan `"lists": true` en `"live": true`.
+   Lijstjes uit de oude opslag worden overgenomen zodra iemand ze opent. Laat `migrations` in `wrangler.jsonc` staan: Cloudflare onthoudt die stappen.
    Wie de link heeft, kan het lijstje zien en wijzigen (er zijn geen accounts); een lijstje verdwijnt 90 dagen na de laatste wijziging.
-   Gratis KV: 1000 wijzigingen per dag voor je hele account, ruim genoeg voor een paar huishoudens. Heb je de code met de hand geplakt,
-   plak dan na een update van `worker/bol-worker.mjs` de nieuwe inhoud opnieuw in de Worker.
-   Dezelfde opslag zet ook **kassabonprijzen delen** aan (`/prijzen`, `/status` meldt `"prices": true`; een aparte opslag `PRICES` mag ook):
+   Dit zit in het gratis plan van Cloudflare. Code met de hand geplakt? Maak dan onder *Storage & Databases → KV* een opslag en koppel die bij de
+   Worker onder *Settings → Bindings → KV namespace* met de naam `LISTS`. Dat werkt ook; de app herstelt het zelf als twee mensen precies tegelijk opslaan.
+   Plak na een update van `worker/bol-worker.mjs` de nieuwe inhoud opnieuw in de Worker.
+   De opslag `OPSLAG` (of `LISTS`) zet ook **kassabonprijzen delen** aan (`/prijzen`, `/status` meldt `"prices": true`; een aparte opslag `PRICES` mag ook):
    wie een kassabon opslaat, kan winkel, datum en per gekoppeld product naam, barcode en prijs per stuk delen (geen foto, naam of IP-adres;
    maximaal 5 bonnen per verbinding per dag, met een gehashte teller die binnen een dag vervalt). Per winkel en product bewaart de server
    de laatste 3 prijzen van de afgelopen 30 dagen; de app toont de middelste bij een winkel zonder andere prijs, en niet als die meer dan

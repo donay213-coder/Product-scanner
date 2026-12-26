@@ -47,6 +47,10 @@ const BON = 'JUMBO\nJUMBO KIPFILET 4,99\nELSTAR APPELS 1,89\nBANANEN 1,49\nPINDA
   C.ok(C.item('Bananen').done && !C.item('Bananen').pm, 'winkel niet herkend: wel afvinken, geen prijs bewaren');
   C.ok(/Niet op het lijstje:.*pindakaas naturel/i.test(C.sheet()) && !C.item('Calvé pindakaas 650 g').done, 'Nee: blijft op het lijstje staan');
 
+  const H = await maak(BON.replace('KIPFILET 4,99', 'KIPFILET A,G9 B').replace('NATUREL 2,79', 'NATUREL IS').replace('KNAKWORST 1,29', 'KNAKWORST VZS'), LIJST); await H.foto();
+  H.ok(H.on() === 'Bananen,Elstar appels 1 kg,Kipfilet 500 g' && /Kipfilet 500 g prijs\?/.test(H.sheet()) && /NATUREL Is dat Calvé/i.test(H.sheet()) && !/Knakworst/i.test(H.sheet()), 'prijs niet te lezen: de naam is genoeg om af te vinken');
+  H.ok(H.item('Kipfilet 500 g').pm.Jumbo === 5.29, 'en er komt geen verkeerde prijs bij');
+
   const D = await maak('wazig', LIJST); await D.foto(); D.ok(/konden geen producten lezen/.test(D.sheet()) && /Maak foto/.test(D.sheet()) && D.on() === '', 'niets te lezen: uitleg en opnieuw');
   const E = await maak(null, LIJST); await E.foto(); E.ok(/Lezen lukte niet/.test(E.sheet()) && /Maak foto/.test(E.sheet()), 'lezen mislukt: melding en opnieuw');
   const F = await maak(BON, LIJST); F.click('samenView', { s: 'scan' }); const p = F.fire('sSheet', 'change', { target: { dataset: { s: 'foto' }, files: [{}] } }); await F.sh('close'); await p; await F.wait(60);
