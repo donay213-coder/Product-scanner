@@ -133,6 +133,19 @@ test('toevoegen: hetzelfde product twee keer is een stuk meer; al gekocht komt t
   assert.equal(S.add(doc, { name: '  ' }, 2005), null);
 });
 
+test('naam ingevuld: ook bij wat je al haalt of kocht; van een ander blijft de naam', () => {
+  const { doc, id } = huis();
+  S.claim(doc, [id.melk], 'Lidl', STIL, 2000); S.claim(doc, [id.brood], 'Lidl', NOOR, 2000); S.tick(doc, id.kip, true, STIL, 2000);
+  S.rename(doc, { k: STIL.k, name: 'Daan' }, 2001);
+  assert.deepEqual([x(doc, id.melk).cw, x(doc, id.brood).cw, x(doc, id.kip).dw], ['Daan', 'Noor', 'Daan']);
+});
+
+test('alleen een naam op het lijstje: product erbij kiezen geeft prijzen', () => {
+  const { doc, id } = huis(['banaan']);
+  S.product(doc, id.banaan, { name: 'Bananen los 1 kg', q: 'Bananen los 1 kg', pm: { Lidl: 1.29 } }, 2000);
+  assert.deepEqual([x(doc, id.banaan).name, x(doc, id.banaan).pm, S.view(doc, IK, []).total], ['Bananen los 1 kg', { Lidl: 1.29 }, 1.29]);
+});
+
 test('weghalen en gekochte weghalen: de rest van de groep ziet het ook', () => {
   const { doc, id } = huis(), other = Sync.norm(JSON.parse(JSON.stringify(doc)));
   S.tick(doc, id.kip, true, IK, 2000); S.remove(doc, id.banaan, 2001); assert.equal(S.clearDone(doc, 2002), 1);

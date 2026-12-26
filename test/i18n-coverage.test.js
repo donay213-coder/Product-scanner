@@ -39,7 +39,7 @@ function staticTexts() {
 function codeTexts() {
   const segs = new Set();
   const add = (body) => { for (const t of pieces(unesc(body))) if (NL.test(t) && /[a-z]{3}/.test(t)) segs.add(t); };
-  const tpl = (b) => b.replace(/\$\{[A-Z_]+SVG\}/g, '<svg>').replace(/\$\{eur\(/g, '€${eur(').replace(EXPR, '⟨x⟩'); // ${PLUSSVG} e.d. is een plaatje
+  const tpl = (b) => b.replace(/\$\{(?:[A-Z_]+SVG|sIc\([^{}]*\))\}/g, '<svg>').replace(/\$\{eur\(/g, '€${eur(').replace(EXPR, '⟨x⟩'); // ${PLUSSVG} en ${sIc(…)} zijn plaatjes
   const code = [...HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
   // Een template binnen ${…} van een andere template telt ook mee.
   const templates = (c) => { for (const m of c.matchAll(/`((?:\\.|\$\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^`\\])*)`/g)) { add(tpl(m[1])); for (const e of m[1].matchAll(EXPR)) templates(e[0].slice(2, -1)); } };

@@ -107,7 +107,6 @@ details.fold>:not(summary){margin-left:16px;margin-right:16px}details.fold[open]
 .recrow{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;color:inherit;font:inherit;min-height:0}
 .recrow .rc{flex:none;width:26px;height:26px;border:2px solid var(--ink);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:800}
 .recrow[aria-pressed="true"] .rc{background:var(--ink);color:var(--bg)}.recrow[aria-pressed="false"] b{color:var(--mut);font-weight:600}.recrow .sub{display:block;color:var(--mut);font-size:14px;margin-top:2px}
-.live .lt1{margin:0 0 4px;font-weight:800;font-size:18px}.live .mut{margin:0 0 10px}
 .planalt{margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:15px}.planalt .morerows{margin-top:4px}.planmin{margin:10px 0 0}.planmin select{min-height:36px;font:inherit;font-size:16px;margin-left:4px}
 .zoomrow{display:flex;align-items:center;gap:8px;flex:1;min-width:160px;font-size:15px}.zoomrow input{flex:1;min-height:0}#torchBtn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .lhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 4px}#listN{font-weight:600}.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
@@ -171,7 +170,7 @@ h1{font-size:24px;letter-spacing:-.5px}
 .vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 12px}.vhead h2{margin:0;font-size:26px}
 button.sq{width:48px;min-width:48px;padding:0;justify-content:center;flex:none}
 button.ghost{border:0;background:none;color:var(--ink)}
-#result>*+*,#listView>*+*,#moreView>*+*{margin-top:12px}
+#result>*+*,#moreView>*+*{margin-top:12px}
 /* tabbalk */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:7;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:640px;margin:0 auto;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
 .tabbar button{flex-direction:column;justify-content:center;gap:2px;border:0;background:none;min-height:56px;padding:0;font-size:13px;font-weight:600;color:var(--mut)}
@@ -442,6 +441,98 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
 .tabbar button[aria-pressed=true],.tabbar button[aria-pressed=true] .ti{color:var(--red)}
 .tabbar button[aria-pressed=true] .ti{background:none}
 #listCount{background:var(--fred);color:#fff}
+/* ---------- samen-lijstje ---------- */
+#listView .vhead{flex-wrap:wrap}
+.ltabs{flex:none;width:calc(100% - 8px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:26px;background:#a8140d}
+.ltabs button{justify-content:center;border:0;border-radius:22px;background:none;color:#fff;font-size:17px;font-weight:700}
+.ltabs button[aria-pressed=true]{background:#fff;color:#000}
+.vhead .addrow{flex:none;width:calc(100% - 8px)}.vhead .addrow input{border:0;font-size:17px}
+#mineView>*+*{margin-top:12px}
+#samenView{display:flex;flex-direction:column;gap:6px}
+#sTabs{display:flex;flex-wrap:wrap;gap:8px}
+#sTabs button{max-width:100%;padding:0 18px;border:2px solid var(--ink);background:var(--bg);font-size:17px;font-weight:700;overflow-wrap:anywhere}
+#sTabs button[aria-pressed=true],.s-n button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#sTabs .s-new{padding:0 16px 0 12px;border:2px dashed var(--mut);font-size:16px}
+.s-bar{display:flex;justify-content:space-between;gap:12px}
+.s-bar button{padding:0;border:0;background:none;border-radius:8px;font-size:15px;font-weight:500;gap:8px;text-align:left}.s-bar svg{flex:none;color:var(--red)}
+.s-bar button:last-child{flex-direction:row-reverse}
+.s-q{margin:8px 0;font-size:19px;line-height:1.2;font-weight:900;font-style:italic}
+.s-n{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.s-n button{flex-direction:column;justify-content:center;gap:0;height:58px;padding:0;border:2px solid var(--ink);border-radius:16px;background:var(--bg);line-height:1.15;font-size:14px;font-weight:500}
+.s-n b{font-size:19px;font-weight:900;font-style:italic}
+.s-sec{display:flex;align-items:center;gap:4px 10px;min-height:56px;padding:10px 0 6px;border-bottom:3px solid var(--ink)}
+.s-sec h3{min-width:0;margin:0;font-size:22px;line-height:1.1;font-weight:900;font-style:italic;overflow-wrap:anywhere}
+.s-sum{flex:1;font-size:15px;font-weight:500;white-space:nowrap}
+.s-claim{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:22px;background:var(--bg);font-size:15px;font-weight:700;line-height:1.15}
+.s-claim.on{background:var(--tag);color:#000;border-color:#000}
+.s-claim.other{flex:0 1 auto;min-height:36px;background:var(--ink);color:var(--bg);overflow-wrap:anywhere}
+.s-row{display:flex;align-items:center;border-bottom:2px solid var(--line)}.s-row.done{border:0}
+.s-tick{flex:none;width:48px;min-height:52px;padding:0;border:0;border-radius:12px;background:none}
+.s-tick span{display:grid;place-items:center;width:34px;height:34px;border:2.5px solid var(--ink);border-radius:50%;background:var(--bg);color:light-dark(#b5b5b5,#6a6a6a)}
+.s-tick[aria-pressed=true] span{background:var(--fred);border-color:var(--fred);color:#fff}
+.s-it{flex:1;min-width:0;min-height:52px;padding:7px 0;border:0;border-radius:8px;background:none;text-align:left;font-weight:500;gap:8px}.s-it>svg{flex:none;color:var(--mut)}
+.s-nm{flex:1;min-width:0;font-size:17px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}.s-nm>span:first-child{display:block}
+.s-tag{display:inline-flex;align-items:center;gap:5px;margin:2px 6px 0 0;padding:2px 9px;border-radius:11px;background:var(--card);font-size:14px;font-weight:700}
+.s-tag.dark{background:var(--ink);color:var(--bg)}
+.s-p{flex:none;font-size:20px;font-weight:900;font-style:italic}
+.s-dh{margin:16px 0 0;font-size:15px;font-weight:700;color:var(--mut)}
+.s-row.done .s-nm{color:var(--mut);text-decoration:line-through}
+.s-by{flex:none;display:flex;align-items:center;gap:6px;max-width:40%;padding-left:8px;font-size:14px;font-weight:500;overflow-wrap:anywhere}.s-by svg{flex:none;color:var(--red)}
+.s-none{margin:18px 0;color:var(--mut)}
+.s-tot{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:14px -16px 0;padding:28px 16px 16px;background:var(--tag);color:#000;clip-path:polygon(0 14px,100% 0,100% 100%,0 100%)}
+.s-tot div{flex:1;min-width:0}.s-tot b{display:block;font-size:21px;line-height:1.15;font-weight:900;font-style:italic}.s-tot span{display:block;margin-top:4px;font-size:14px;line-height:1.3}
+.s-tot strong{font-size:42px;line-height:1;font-weight:900;font-style:italic}
+#sScan{position:sticky;bottom:calc(72px + env(safe-area-inset-bottom));z-index:6;margin:-6px -16px 0;padding:10px 16px;background:var(--bg)}
+.s-big{width:100%;min-height:54px;justify-content:center;gap:10px;padding:8px 16px;border:0;border-radius:27px;background:light-dark(#000,#f2f2f2);color:light-dark(#fff,#000);font-size:18px;font-weight:900;font-style:italic;line-height:1.2}
+.s-big svg{flex:none;color:light-dark(#ffd60a,#c41a12)}
+.s-out{width:100%;min-height:50px;justify-content:center;border:2px solid var(--ink);border-radius:25px;background:var(--bg);font-weight:700}
+.s-text{width:100%;min-height:48px;justify-content:center;border:0;background:none;font-weight:700}.s-text.red{color:var(--red)}
+.s-t{margin:0 0 8px;font-size:20px;line-height:1.2;font-weight:900;font-style:italic}
+.s-empty p:not(.s-t){margin:0 0 16px}
+.s-warn{padding:14px 16px;border-radius:18px;background:var(--pale)}.s-warn p{margin:0 0 10px}.s-warn button{background:var(--bg)}
+.s-note{margin:8px 0 18px;font-size:14px;line-height:1.35;color:var(--mut)}.s-note.mid{margin:10px 0 0;text-align:center}
+.s-sup{margin:0;font-size:15px;color:var(--mut)}
+.s-lab{margin:14px 0 2px;font-size:15px;font-weight:700}
+/* venster onderin */
+html.s-lock{overflow:hidden}
+.toast{z-index:60}
+.sheet{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.s-shade{position:absolute;inset:0;min-height:0;border:0;border-radius:0;background:rgba(0,0,0,.55)}
+.s-panel{position:relative;width:100%;max-width:640px;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;padding:20px 18px calc(24px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--bg)}
+.s-panel h2{margin:2px 44px 14px 0;font-size:26px;line-height:1.1;font-weight:900;font-style:italic;outline:0;overflow-wrap:anywhere}
+.s-x{position:absolute;top:10px;right:10px;width:44px;justify-content:center;padding:0;border:0;background:none}
+.s-f{display:block;font-size:15px;font-weight:700}
+.s-f input,.s-join input{display:block;width:100%;height:50px;margin-top:6px;padding:0 16px;border:2px solid light-dark(#767676,#8a8a8a);border-radius:16px;font-size:17px;font-weight:500}
+.s-f+.s-big{margin-top:18px}
+.s-rad{margin:12px 0 18px}.s-rad label{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:2px solid var(--line);font-size:17px;font-weight:500}
+.s-rad input{flex:none;width:24px;height:24px;min-height:0;margin:0;accent-color:var(--fred)}
+.s-rad[hidden]+.s-big{margin-top:18px}
+.s-or{margin:20px 0 0}.s-join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.s-join button{height:50px;border:2px solid var(--ink);background:var(--bg);font-weight:700}
+.s-who{display:flex;align-items:center;gap:10px;min-height:56px;margin-bottom:10px;padding:6px 8px 6px 16px;border-radius:18px;background:var(--card);font-weight:500}.s-who>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.s-who button{border:2px solid var(--ink);background:var(--bg);font-size:15px;font-weight:700}
+.s-qty{display:flex;align-items:center;gap:6px}.s-qty b{min-width:32px;text-align:center;font-size:19px}.s-qty button{width:44px;justify-content:center;padding:0;font-size:22px}.s-qty button:disabled{opacity:.35}
+.s-auto{width:100%;margin-top:4px;padding:12px 14px;gap:12px;border:3px solid var(--line);border-radius:18px;background:var(--bg);text-align:left;line-height:1.3;font-weight:400}
+.s-auto>span{flex:1}.s-auto b{display:block;font-size:18px;font-weight:800}.s-auto small{font-size:14px}.s-auto strong,.s-shops strong{font-size:19px;font-weight:900;font-style:italic}
+.s-auto[aria-pressed=true]{border-color:light-dark(#000,#ffd60a);background:var(--tag);color:#000}
+.s-shops{margin-bottom:16px}
+.s-shops button{width:100%;min-height:48px;padding:4px 14px;gap:10px;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;text-align:left}
+.s-shops span{flex:1;min-width:0;font-size:17px;font-weight:700}.s-shops small{font-size:14px;font-weight:400}.s-shops strong{min-width:52px;text-align:right}
+.s-shops button[aria-pressed=true]{border-radius:14px;background:var(--ink);color:var(--bg)}
+.s-panel .lsugg{margin-bottom:12px}
+.s-ask{margin-top:16px;padding:14px 16px 16px;border-radius:18px;background:var(--pale)}.s-ask p{margin:0}.s-ask .s-t{margin:4px 0 12px;font-size:18px;font-style:normal;font-weight:800}
+.s-ask div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.s-ask button{min-height:48px;font-size:16px;font-style:normal;font-weight:700}
+.s-x1{margin:14px 0 0;font-size:15px;overflow-wrap:anywhere}.s-x1+.s-big{margin-top:16px}
+/* bon fotograferen: donker, het hele scherm */
+.sheet.full .s-panel{display:flex;flex-direction:column;height:100dvh;max-height:none;border-radius:0;background:#161616;color:#fff}
+.sheet.full #sShBody{flex:1;display:flex;flex-direction:column}
+.sheet.full h2{font-size:28px;margin-bottom:0}.sheet.full p{margin:6px 0 0}.sheet.full .s-x{color:#fff}
+.s-frame{flex:1;display:grid;place-items:center;min-height:140px;margin:18px 0;border:3px solid #ffd60a;border-radius:22px;background:#2c2925;color:#fff}
+.sheet.full .s-stat{margin:0 0 12px;min-height:1.4em}
+.s-shoot,.s-pickf{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;border:0;border-radius:29px;background:#ffd60a;color:#000;font-size:20px;font-weight:900;font-style:italic;cursor:pointer}
+.s-shoot:disabled{opacity:.75}
+.s-pickf{min-height:48px;margin-top:6px;background:none;color:#fff;font-size:16px;font-style:normal;font-weight:700}
+.s-shoot:focus-within,.s-pickf:focus-within{outline:3px solid #fff;outline-offset:2px}
+.sheet.full .s-note{color:#d0d0d0}
 </style>
 </head>
 <body>
@@ -592,7 +683,11 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
   <details class="srcinfo" id="zoekNoteBox" hidden><summary>Waar zochten we?</summary><p class="mut" id="zoekNote"></p></details>
 </section>
 <section id="listView" hidden>
-  <div class="vhead"><h2>Lijstje</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="ghost sq" id="listMenuBtn" type="button" aria-label="Meer voor je lijstje" aria-expanded="false" aria-controls="listMenu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+  <div class="vhead"><h2>Lijstje</h2><button class="ghost sq" id="listShare" type="button" aria-label="Deel lijstje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button><button class="ghost sq" id="listMenuBtn" type="button" aria-label="Meer voor je lijstje" aria-expanded="false" aria-controls="listMenu"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><button class="ghost sq" id="sMenu" type="button" aria-label="Instellingen van dit lijstje" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+    <div class="ltabs" id="ltabs" role="group" aria-label="Welk lijstje" hidden><button type="button" id="ltMine" aria-pressed="true">Van mij</button><button type="button" id="ltSamen" aria-pressed="false">Samen</button></div>
+    <form class="addrow" id="sAdd" hidden><input id="sName" placeholder="Wat moet je nog halen?" aria-label="Product voor het samen-lijstje" autocomplete="off" maxlength="120" aria-controls="sSuggs"><button class="sq" type="submit" aria-label="Toevoegen"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></form>
+  </div>
+  <div id="mineView">
   <div class="card lmenu" id="listMenu" hidden>
     <button type="button" class="mi" id="recBtn" aria-expanded="false" aria-controls="recPanel">Recept plakken</button>
     <label class="mi" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden>
@@ -655,10 +750,16 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
   <div class="answer pksum" id="pickSum" hidden></div>
   <div id="listDoneWrap" hidden><button type="button" class="bigdone" id="listDone">Lijstje is klaar ✓</button><p class="hint">Daarna zet de app alles op volgorde van de winkel (per afdeling) en kun je afvinken.</p></div>
 
-  <div class="card live" id="liveCard" hidden style="margin-top:12px" aria-live="polite"></div>
   <div id="orderCard" hidden>
     <button class="foldrow" id="orderBtn" type="button" aria-expanded="false"><span>Bestellen<small>Zet je lijstje klaar bij de webshops</small></span><svg class="schev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="card" id="orderOut" aria-live="polite" hidden></div>
+  </div>
+  </div>
+  <div id="samenView" hidden>
+    <div class="lsugg" id="sSuggs" hidden aria-live="polite"></div>
+    <div id="sTabs" role="group" aria-label="Je samen-lijstjes" hidden></div>
+    <div id="sBox"></div>
+    <div id="sScan" hidden><button type="button" class="s-big" data-s="scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg>Scan je bon</button></div>
   </div>
 </section>
 <section id="moreView" hidden>
@@ -807,6 +908,10 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
   <button id="tabMore" aria-pressed="false"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg></span>Meer</button>
 </nav>
 </section>
+<div class="sheet" id="sSheet" role="dialog" aria-modal="true" aria-labelledby="sShH" hidden>
+  <button type="button" class="s-shade" data-s="close" tabindex="-1" aria-label="Sluiten"></button>
+  <div class="s-panel" id="sPanel"><div id="sShBody"></div><button type="button" class="s-x" data-s="close" aria-label="Sluiten"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
@@ -1731,7 +1836,9 @@ $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsD
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
 const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
-const NEWS={id:"2026-12-26",items:[
+const NEWS={id:"2026-12-26b",items:[
+  ...(BOL_BASE?[["Samen-lijstje:","bij Lijstje zit nu een knop Samen, voor je huis, gezin of vereniging. Per product zie je de goedkoopste winkel. Deelde je al een lijstje, dan staat dat daar nu."],
+  ["Scan je bon:","maak bij Samen een foto van je kassabon, dan vinkt de app af wat je gehaald hebt."]]:[]),
   ["Nieuwe look:","rood en geel zoals een weekfolder, met de goedkoopste prijs in een sticker. Alles werkt nog hetzelfde."],
   ["Meer winkels per product:","hetzelfde product onder een andere naam (Goudberen en Goudbeertjes, Pils en Pilsener) wordt nu herkend, en folderprijzen van bijvoorbeeld Aldi en Nettorama tellen mee."],
   ["Alleen prijzen van nu:","het prijsverloop en de prijzen van een maand geleden zijn weg."],
@@ -2364,7 +2471,7 @@ let shopFinds=store.get("shopFinds",{}),shopFoundAll=false;const shopFinding=new
 const HAS_MATCH=typeof Match!=="undefined";
 const parseEur=t=>{const v=parseFloat(String(t||"").replace(/[€\s]/g,"").replace(",","."));return v>0?Math.round(v*100)/100:null};
 const alarmText=a=>`🔔 Richtprijs gehaald: ${a.name} ${eur(a.price)} bij ${a.shop}`;
-const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800);if(typeof livePushSoon==="function")livePushSoon()};
+const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800)};
 /* ---------- Aanbiedingen voor jouw boodschappen (folders van deze week) ---------- */
 let dealsFor=[],dealT=0;
 const listKey=x=>x.ean?"c:"+x.ean:"n:"+String(x.name||"").toLowerCase();
@@ -2665,6 +2772,14 @@ async function shrink(file){
     return await new Promise(r=>c.toBlob(x=>r(x||file),"image/jpeg",0.9));
   }catch(e){return file}
 }
+// De tekst op een foto van een bon, gelezen op de telefoon zelf. say krijgt het percentage.
+async function readBon(f,say){
+  const T=await loadTess(),img=await shrink(f);
+  // Duitse winkels in gebruik: ook Duits lezen (bonnen van REWE, Aldi, Lidl in Duitsland).
+  const lang=country==="de"||typeof Shops!=="undefined"&&Shops.isDe&&[...myShops,...Object.keys(lists)].some(x=>Shops.isDe(x))?"deu+nld":"nld";
+  const w=await T.createWorker(lang,1,{logger:m=>{if(m&&m.status==="recognizing text")say(Math.round((m.progress||0)*100))}});
+  try{return (await w.recognize(img)).data.text||""}finally{try{await w.terminate()}catch(e){}}
+}
 function rcShops(sel){
   const all=[...new Set([sel,...BASESHOPS,...DE_NAMES,...customShops,...Object.keys(lists)].filter(Boolean))];
   return all.map(n=>`<option${n===sel?" selected":""}>${esc(n)}</option>`).join("");
@@ -2689,11 +2804,7 @@ $("rcFile").addEventListener("change",async e=>{
   $("rcStatus").textContent="Bon lezen… De eerste keer haalt de app eenmalig de tekstherkenning op (enkele MB).";
   let text="";
   try{
-    const T=await loadTess(),img=await shrink(f);
-    // Duitse winkels in gebruik: ook Duits lezen (bonnen van REWE, Aldi, Lidl in Duitsland).
-    const lang=country==="de"||typeof Shops!=="undefined"&&Shops.isDe&&[...myShops,...Object.keys(lists)].some(x=>Shops.isDe(x))?"deu+nld":"nld";
-    const w=await T.createWorker(lang,1,{logger:m=>{if(m&&m.status==="recognizing text")$("rcStatus").textContent=`Bon lezen… ${Math.round((m.progress||0)*100)}%`}});
-    try{text=(await w.recognize(img)).data.text||""}finally{try{await w.terminate()}catch(e){}}
+    text=await readBon(f,p=>{$("rcStatus").textContent=`Bon lezen… ${p}%`});
   }catch(err){$("rcStatus").textContent=`Lezen lukte niet (${err.message}). Controleer je verbinding en probeer het opnieuw.`;return}
   finally{try{$("rcFile").value=""}catch(e){}}
   const r=Receipt.parse(text);
@@ -2776,7 +2887,7 @@ $("listItems").addEventListener("change",e=>{
   it.ai=k;aisleFix[Aisles.fixKey(it.name)]=k;store.set("aisleFix",aisleFix);saveLists();renderLists();toast(`${it.name}: ${Aisles.label(k)}`);
 });
 function renderLists(){
-  drawSpend();if(typeof drawLive==="function")drawLive();
+  drawSpend();if(typeof drawSamen==="function")drawSamen();
   const st=oneState(),cnt=n=>(lists[n]||[]).filter(x=>!x.done).length;
   // listShop: de winkel waar je het haalt (bij verdeeld de grootste); gebruikt door winkel zoeken, recept, kassabon en samen bijhouden
   listShop=st.mode==="one"?st.shops[0]:st.shops.includes(listShop)?listShop:(st.shops[0]||listShop||"");store.set("listShop",listShop);
@@ -2843,6 +2954,14 @@ function refreshUI(busy,done,total){
   const b=$("refreshBtn");b.disabled=busy;
   b.textContent=busy?`Verversen… ${done}/${total}`:"↻ Prijzen verversen";
 }
+// Eén product opnieuw opzoeken; een fout als een bron ontbrak of het product niet zeker is (dan blijven de oude prijzen staan).
+async function freshData(job){
+  const d=await fetchData(job.ean,job.ean?(names[job.ean]||""):job.q,true,job.mq);
+  if(!Match.freshOk(d.sources))throw new Error("bron niet volledig");
+  if(d.others&&!(d.sources.checkjebon&&d.sources.checkjebon.gevonden)&&!Match.buildQuery(d.qa||{}).size)throw new Error("grootte onbekend");
+  if(job.ean&&!(d.product&&d.product.name)&&!names[job.ean])throw new Error("productgegevens ontbreken");
+  return d;
+}
 async function refreshPrices(manual){
   if(refreshing||typeof Match==="undefined")return;
   const jobs=new Map();
@@ -2857,10 +2976,7 @@ async function refreshPrices(manual){
   const now=Date.now();
   const run=async job=>{
     try{
-      const d=await fetchData(job.ean,job.ean?(names[job.ean]||""):job.q,true,job.mq);
-      if(!Match.freshOk(d.sources))throw new Error("bron niet volledig");
-      if(d.others&&!(d.sources.checkjebon&&d.sources.checkjebon.gevonden)&&!Match.buildQuery(d.qa||{}).size)throw new Error("grootte onbekend");
-      if(job.ean&&!(d.product&&d.product.name)&&!names[job.ean])throw new Error("productgegevens ontbreken");
+      const d=await freshData(job);
       const mine=store.get("mine:"+(job.ean||job.q),[]).map(m=>({...m,cur:"EUR"}));
       const pm=Match.minByShop([...(d.prices||[]),...mine]);
       if(!Object.keys(pm).length)throw new Error("geen prijzen gevonden");
@@ -2890,7 +3006,7 @@ $("autoRefresh").addEventListener("change",()=>store.set("autoRefresh",$("autoRe
 $("refreshBtn").addEventListener("click",()=>{lastTry=Date.now();refreshPrices(true)});
 function showTab(t){
   for(const [k,v,b] of [["scan","scanView","tabScan"],["zoek","zoekView","tabZoek"],["list","listView","tabList"],["more","moreView","tabMore"]]){$(v).hidden=k!==t;$(b).setAttribute("aria-pressed",String(k===t))}
-  if(t==="list"){renderLists();autoRefresh()}
+  if(t==="list"){renderLists();autoRefresh();if(sTab==="samen")sShow()}
   setLogo();toTop();
 }
 // Het logo alleen op het beginscherm van Scannen; elders telt de ruimte bovenin voor het scherm zelf.
@@ -2900,14 +3016,21 @@ $("tabScan").addEventListener("click",()=>showTab("scan"));
 $("tabZoek").addEventListener("click",()=>{showTab("zoek");prefetchCjb(true)});
 $("tabList").addEventListener("click",()=>showTab("list"));
 $("tabMore").addEventListener("click",()=>showTab("more"));
-/* ---------- Lijstje samen bijhouden (eigen server) ---------- */
-// Werkt alleen met een eigen server (BOL_BASE) waarop KV-opslag LISTS staat. Op de server staan alleen namen, aantallen,
-// afgevinkt en een prijs; wie de link heeft kan meekijken en wijzigen. Elke 8 seconden kijken we of er iets veranderd is
-// (alleen als de app open is en Lijstjes zichtbaar; anders elke 30 seconden), en wat jij wijzigt gaat na ruim een seconde mee.
-const HAS_SYNC=typeof Sync!=="undefined"&&!!BOL_BASE;
-let live=store.get("live",{}),incomingLive=null,livePT=0,liveLoop=0,liveBusy=false,liveAgain=false;
-const saveLive=()=>store.set("live",live);
+/* ---------- Samen-lijstje (eigen server) ---------- */
+// Lijstjes voor een huis, gezin of vereniging, los van het gewone lijstje. Werkt alleen met een eigen server (BOL_BASE) met opslag.
+// Wie de link heeft, doet mee. Elke telefoon heeft een eigen kopie (groups) die zich laat samenvoegen (lib/sync.js); wat je ermee kunt
+// en de verdeling over de winkels staat in lib/samen.js. Elke 8 seconden kijken we of er iets veranderd is (als Samen open staat, anders
+// elke 30 seconden); wat jij wijzigt gaat na ruim een seconde mee. We vergelijken de inhoud: mist de server iets, dan sturen we het opnieuw.
+const HAS_SYNC=typeof Sync!=="undefined"&&typeof Samen!=="undefined"&&!!BOL_BASE;
+let groups=HAS_SYNC?[].concat(store.get("groups",[])||[]).filter(g=>g&&Sync.validId(g.id)).map(g=>({...g,doc:Sync.norm(g.doc)})):[];
+let sTab=store.get("listTab","mine"),sGroup=store.get("sGroup",""),sView=null,sArm="",sAllDone=false,sFrom=null,sSugg=[],sSuggT=0,sSuggN=0;
+let incomingLive=null,livePT=0,liveLoop=0,liveBusy=false,liveAgain=0;
+const saveGroups=()=>store.set("groups",groups);
 const unref=t=>{try{t&&t.unref&&t.unref()}catch(e){}return t};
+// Deze telefoon: een willekeurige code (zodat "jij" klopt) en een naam als je die invult.
+const sMe=(()=>{const m=store.get("samenMe",null);if(m&&m.k)return {k:String(m.k).slice(0,12),name:String(m.name||"").slice(0,20)};return {k:Math.random().toString(36).slice(2,10).padEnd(8,"0"),name:""}})();
+const samenOn=()=>HAS_SYNC&&(groups.length>0||(store.get("liveSrv",null)||{ok:true}).ok!==false);
+const sNow=()=>groups.find(g=>g.id===sGroup)||groups[0]||null;
 async function liveReq(method,path,body){
   const r=await withTimeout(fetch(BOL_BASE+path,body?{method,headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{method}),10000);
   let j=null;try{j=await r.json()}catch(e){}
@@ -2931,99 +3054,349 @@ function sharedRows(items,q,code){
   }
   return out.map(o=>({...o,chain:key(o.x.s)}));
 }
-const liveLink=id=>`${location.origin||""}${location.pathname||"/"}#samen=${id}`;
-async function liveShare(shop){
-  const st=live[shop];if(!st)return;
-  const link=liveLink(st.id),text=tr(`Houd samen met mij het boodschappenlijstje van ${shop} bij: ${link}`);
-  try{if(navigator.share){await navigator.share({title:tr(`Boodschappen ${shop}`),text});return}}catch(e){if(e&&e.name==="AbortError")return}
-  try{await navigator.clipboard.writeText(link);toast("Link gekopieerd: stuur hem naar wie meedoet")}catch(e){toast("Kopiëren lukt niet op dit apparaat")}
-}
-function drawLive(){
-  if(!HAS_SYNC){$("liveCard").hidden=true;return}
-  const st=live[listShop],arr=lists[listShop]||[],srv=store.get("liveSrv",null);
-  $("liveCard").hidden=!st&&(!arr.length||(srv&&srv.ok===false));
-  if(!st){$("liveCard").innerHTML=`<p class="lt1">Samen bijhouden</p><p class="mut">Deel dit lijstje met een link. Wat jij of de ander toevoegt of afvinkt, zie je allebei binnen een paar seconden. Iedereen met de link kan het lijstje zien en wijzigen.</p><button type="button" data-act="liveStart">Samen bijhouden</button>`;return}
-  const tm=st.at?new Date(st.at).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"}):"";
-  const when=st.err==="gone"?"Het gedeelde lijstje bestaat niet meer op de server (90 dagen niet gebruikt?). Stop en start opnieuw.":st.err?"Even geen verbinding met je server; wordt bijgewerkt zodra het weer kan.":tm?`Bijgewerkt om ${tm}.`:"";
-  $("liveCard").innerHTML=`<p class="lt1">Samen bijgehouden</p><p class="mut">${when}</p><div class="row"><button type="button" data-act="liveLink">Link delen</button><button type="button" data-act="liveStop">Stoppen op deze telefoon</button></div>`;
-}
-// Wat er op de telefoon veranderd is naar de server; bij een botsing samenvoegen en opnieuw (zie lib/sync.js).
-async function livePush(shop){
-  const st=live[shop];if(!st||st.err==="gone")return;
-  let mine=Sync.mark(st.base,lists[shop]||[],Date.now());
-  if(Sync.same(mine,st.base))return;
-  for(let i=0;i<4;i++){
-    const r=await liveReq("PUT","lijst/"+st.id,{base:st.v,shop,items:mine.items,tomb:mine.tomb});
-    if(r.status===200&&r.j){st.v=r.j.v;st.base=mine;st.at=Date.now();st.err="";saveLive();return}
-    if(r.status===404){st.err="gone";saveLive();return}
-    if(r.status!==409||!r.j)throw new Error(String(r.status));
-    liveTake(shop,r.j);mine=Sync.mark(st.base,lists[shop]||[],Date.now());
-    if(Sync.same(mine,st.base)){st.at=Date.now();saveLive();return}
+/* -- heen en weer met de server -- */
+function sTake(g,doc){const server=Sync.norm(doc);g.doc=Sync.merge(g.doc,server,Date.now());g.v=doc.v;g.seen=Sync.sig(server)}
+async function sSync(g,pull){
+  if(g.err==="gone")return;
+  for(let i=0;i<15;i++){
+    const s=Sync.sig(g.doc),dirty=s!==g.seen&&!(g.sent===s&&g.rep>=3); // hetzelfde blijven sturen heeft geen zin (server ouder dan de app)
+    if(dirty){
+      const r=await liveReq("PUT","lijst/"+g.id,{base:g.v,...g.doc,shop:g.doc.name});
+      if(r.status===200&&r.j){g.v=r.j.v;g.seen=s;g.rep=g.sent===s?(g.rep||0)+1:0;g.sent=s;pull=false;continue}
+      if(r.status===404){g.err="gone";return}
+      if(r.status!==409||!r.j)throw new Error(String(r.status));
+      sTake(g,r.j);await new Promise(ok=>setTimeout(ok,Math.random()*60*i)); // iemand anders was eerder: samengevoegd, opnieuw
+    }else if(pull){
+      const r=await liveReq("GET","lijst/"+g.id);
+      if(r.status===404){g.err="gone";return}
+      if(r.status!==200||!r.j)throw new Error(String(r.status));
+      sTake(g,r.j);pull=false;
+    }else break;
   }
+  g.at=Date.now();g.err="";
 }
-// Stand van de server verwerken: samenvoegen met wat hier (nog) anders is.
-function liveTake(shop,doc){
-  const st=live[shop],server={items:doc.items||[],tomb:doc.tomb||{}};
-  const mine=Sync.mark(st.base,lists[shop]||[],Date.now());
-  lists[shop]=Sync.apply(lists[shop]||[],Sync.merge(mine,server,Date.now()));
-  st.v=doc.v;st.base=server;st.at=Date.now();st.err="";
-  store.set("lists",lists);saveLive();
-}
-async function livePull(shop){
-  const st=live[shop];if(!st)return;
-  const r=await liveReq("GET","lijst/"+st.id);
-  if(r.status===404){st.err="gone";saveLive();return}
-  if(r.status!==200||!r.j)throw new Error(String(r.status));
-  if(r.j.v===st.v){st.at=Date.now();st.err="";saveLive();return}
-  liveTake(shop,r.j);
-}
-async function liveSync(pull){
-  if(liveBusy){liveAgain=true;return}
+async function liveSync(pull,list){
+  if(liveBusy){liveAgain=Math.max(liveAgain,pull?2:1);return}
   liveBusy=true;
-  try{
-    for(const shop of Object.keys(live)){
-      try{await livePush(shop);if(pull)await livePull(shop);await livePush(shop)}catch(e){live[shop].err="net";saveLive()}
-    }
-  }finally{liveBusy=false;renderLists()}
-  if(liveAgain){liveAgain=false;liveSync(false)}
+  try{for(const g of list||groups.slice()){try{await sSync(g,pull)}catch(e){if(g.err!=="gone")g.err="net"}}}
+  finally{liveBusy=false;saveGroups();drawSamen()}
+  if(liveAgain){const p=liveAgain===2;liveAgain=0;liveSync(p,p&&sNow()?[sNow(),...groups.filter(g=>g!==sNow())]:null)}
 }
-function livePushSoon(){if(!HAS_SYNC||!Object.keys(live).length)return;clearTimeout(livePT);livePT=unref(setTimeout(()=>liveSync(false),1200))}
+function livePushSoon(){if(!groups.length)return;clearTimeout(livePT);livePT=unref(setTimeout(()=>liveSync(false),1200))}
+const sOpen=()=>sTab==="samen"&&!$("listView").hidden;
 function liveTick(){
-  if(!HAS_SYNC||!Object.keys(live).length)return;
+  if(!groups.length)return;
   clearTimeout(liveLoop);
-  if(document.visibilityState!=="hidden")liveSync(true);
-  liveLoop=unref(setTimeout(liveTick,$("listView").hidden?30000:8000));
+  if(document.visibilityState!=="hidden")liveSync(true,sOpen()&&sNow()?[sNow(),...groups.filter(g=>g!==sNow()&&g.seen!==Sync.sig(g.doc))]:null);
+  liveLoop=unref(setTimeout(liveTick,sOpen()?8000:30000));
 }
-async function liveStart(shop){
-  const mine=Sync.mark({items:[],tomb:{}},lists[shop]||[],Date.now());
-  let r;try{r=await liveReq("POST","lijst",{shop,items:mine.items,tomb:mine.tomb})}catch(e){toast("Je server is niet bereikbaar. Probeer het zo nog eens.");return}
-  if(r.status===503){toast("Samen bijhouden staat nog niet aan op je eigen server (KV-opslag LISTS, zie de uitleg).");return}
-  if(r.status!==200||!r.j||!Sync.validId(r.j.id)){toast("Dat lukte niet. Probeer het zo nog eens.");return}
-  live[shop]={id:r.j.id,v:r.j.v,base:mine,at:Date.now(),err:""};saveLive();drawLive();liveTick();
-  await liveShare(shop);
+// Iets wijzigen: meteen op het scherm, daarna naar de rest.
+function sChange(fn){const g=sNow();if(!g)return;const out=fn(g.doc,Date.now());saveGroups();drawSamen();livePushSoon();return out}
+// Prijzen van 12 uur of ouder verversen; wie het eerst is doet het voor de hele groep. Eigen prijzen en richtprijzen gaan niet mee.
+const sTried=new Map();
+async function sRefresh(g,hand){
+  if(!g||g.err==="gone"||typeof Match==="undefined"||(!hand&&!$("autoRefresh").checked))return;
+  const now=Date.now(),old=hand?3600e3:MAXAGE;
+  const jobs=g.doc.items.filter(x=>!x.done&&(x.ean||x.q)&&now-(x.pu||0)>old&&(hand||now-(sTried.get(x.id)||0)>30*60e3));
+  for(const x of jobs)sTried.set(x.id,now);
+  let i=0,n=0;
+  await Promise.all(Array.from({length:Math.min(3,jobs.length)},async()=>{while(i<jobs.length){const x=jobs[i++];
+    try{const d=await freshData({ean:x.ean||"",q:x.q||"",mq:null}),pm=Match.minByShop(splitHome((d.prices||[]).filter(p=>p&&p.cur==="EUR")).home);if(Object.keys(pm).length&&Samen.prices(g.doc,x.id,pm,Date.now()))n++}catch(e){}}}));
+  if(n){saveGroups();drawSamen();livePushSoon()}
+}
+/* -- link delen en meedoen -- */
+const liveLink=id=>`${location.origin||""}${location.pathname||"/"}#samen=${id}`;
+async function sShare(g,quiet){
+  const link=liveLink(g.id),text=tr(`Doe mee met ons boodschappenlijstje ${g.doc.name}: ${link}`);
+  try{if(navigator.share){await navigator.share({title:g.doc.name,text});return}}catch(e){if(quiet||e&&e.name==="AbortError")return}
+  try{await navigator.clipboard.writeText(link);toast("Link gekopieerd: stuur hem naar wie meedoet")}catch(e){if(!quiet)toast("Kopiëren lukt niet op dit apparaat")}
+}
+function sShow(id){sTab="samen";store.set("listTab",sTab);if(id){sGroup=id;store.set("sGroup",id)}sAllDone=false;drawSamen();const g=sNow();if(g&&sOpen()){liveTick();sRefresh(g)}}
+const sFail=r=>toast(r&&r.status===503?"Samen bijhouden staat nog niet aan op je eigen server.":r&&r.status===413?"Dit lijstje is te groot om te delen.":"Je server is niet bereikbaar. Probeer het zo nog eens.");
+async function sPost(doc){
+  let r=null;try{r=await liveReq("POST","lijst",{...doc,shop:doc.name})}catch(e){}
+  if(r&&r.status===200&&r.j&&Sync.validId(r.j.id))return r.j;
+  sFail(r);return null;
+}
+const myTodo=()=>Object.entries(lists).flatMap(([shop,a])=>(a||[]).filter(x=>x&&!x.done).map(x=>({...x,shop,pm:x.pm||null})));
+async function sCreate(){
+  const name=$("sNewName").value.trim();if(!name){toast("Geef het lijstje een naam");$("sNewName").focus();return}
+  if(sView&&sView.busy)return;if(sView)sView.busy=true;
+  const doc=Samen.create(name,$("sFromMine").checked?myTodo():[],Date.now()),j=await sPost(doc);
+  if(sView)sView.busy=false;if(!j)return;
+  groups.push({id:j.id,v:j.v,doc,at:Date.now(),err:"",seen:Sync.sig(doc)});saveGroups();sShow(j.id);sSheetOpen({k:"set"});
+  await sShare(sNow(),true);
+}
+async function sFetch(id){
+  let r;try{r=await liveReq("GET","lijst/"+id)}catch(e){toast("Dit samen-lijstje is nu niet bereikbaar.");return null}
+  if(r.status===200&&r.j)return r.j;
+  toast(r.status===404?"Deze link werkt niet (meer). Vraag om een nieuwe.":"Dit samen-lijstje is nu niet bereikbaar.");return null;
+}
+function liveJoin(id,doc){
+  if(!groups.some(g=>g.id===id)){groups.push({id,v:doc.v,doc:Sync.norm(doc),at:Date.now(),err:"",seen:Sync.sig(Sync.norm(doc))});saveGroups()}
+  sSheetClose();showTab("list");sShow(id);toast(`Je doet nu mee met ${sNow().doc.name}`);
 }
 async function liveIncoming(id){
   if(!HAS_SYNC||!Sync.validId(id)){clearHash();return}
-  let r;try{r=await liveReq("GET","lijst/"+id)}catch(e){toast("Het gedeelde lijstje is nu niet bereikbaar.");return}
-  if(r.status!==200||!r.j){toast(r.status===404?"Dit gedeelde lijstje bestaat niet (meer).":"Het gedeelde lijstje is nu niet bereikbaar.");clearHash();return}
-  incomingLive={id,doc:r.j};
-  const shop=r.j.shop||"Gedeeld lijstje",n=(r.j.items||[]).length;
-  $("importBar").innerHTML=`<span>Gedeeld lijstje van ${esc(shop)} (${n} ${n===1?"product":"producten"}): samen bijhouden?</span><span style="display:flex;gap:6px"><button data-act="join">Doe mee</button><button data-act="skip">Negeren</button></span>`;
+  if(groups.some(g=>g.id===id)){clearHash();showTab("list");sShow(id);return}
+  const doc=await sFetch(id);if(!doc){clearHash();return}
+  incomingLive={id,doc};const d=Sync.norm(doc),n=d.items.filter(x=>!x.done).length;
+  $("importBar").innerHTML=`<span>Samen-lijstje ${esc(d.name)} (${n} ${n===1?"product":"producten"}): meedoen?</span><span style="display:flex;gap:6px"><button data-act="join">Doe mee</button><button data-act="skip">Negeren</button></span>`;
   $("importBar").hidden=false;
 }
-function liveJoin(id,doc){
-  const shop=doc.shop||"Gedeeld lijstje";
-  live[shop]={id,v:0,base:{items:[],tomb:{}},at:0,err:""};
-  liveTake(shop,doc);
-  listShop=shop;store.set("listShop",listShop);renderLists();showTab("list");liveTick();
-  toast(`Je houdt nu samen het lijstje van ${shop} bij`);
+async function sPaste(){
+  const m=/(?:samen=|^\s*)([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/.exec($("sLinkIn").value||"");
+  if(!m){toast("Dat is geen link van een samen-lijstje");return}
+  if(groups.some(g=>g.id===m[1])){sSheetClose();sShow(m[1]);return}
+  const doc=await sFetch(m[1]);if(doc)liveJoin(m[1],doc);
 }
-$("liveCard").addEventListener("click",e=>{
-  const t=(e.target.closest&&e.target.closest("[data-act]"))||e.target,a=(t.dataset||{}).act;if(!a)return;
-  if(a==="liveStart")liveStart(listShop);
-  else if(a==="liveLink")liveShare(listShop);
-  else if(a==="liveStop"){delete live[listShop];saveLive();drawLive();toast("Deze telefoon houdt dit lijstje niet meer samen bij")}
+// Nieuwe link: eerst een nieuwe maken, dan de oude stoppen. Lukt dat niet, dan blijft alles zoals het was.
+async function sNewLink(){
+  const g=sNow();if(!g||sView&&sView.busy)return;if(sView)sView.busy=true;
+  try{
+    const sig=Sync.sig(g.doc),j=await sPost(g.doc);if(!j)return;
+    let r=null;try{r=await liveReq("DELETE","lijst/"+g.id)}catch(e){}
+    if(!r||r.status!==200){liveReq("DELETE","lijst/"+j.id).catch(()=>{});toast("De oude link kon niet gestopt worden. Probeer het zo nog eens.");return}
+    if(sGroup===g.id||sNow()===g){sGroup=j.id;store.set("sGroup",j.id)}
+    g.id=j.id;g.v=j.v;g.seen=sig;g.err="";g.at=Date.now();saveGroups();if(sView)sView.linked=true;
+  }finally{if(sView)sView.busy=false;drawSamen();drawSheet();livePushSoon()}
+}
+function sSetName(name){
+  name=String(name||"").replace(/\s+/g," ").trim().slice(0,20);sMe.name=name;store.set("samenMe",sMe);
+  for(const g of groups)Samen.rename(g.doc,sMe,Date.now());saveGroups();drawSamen();livePushSoon();
+}
+/* -- tekenen -- */
+const sIc=(p,s=20,w=2.4)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const SI={check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 6l6 6-6 6"/>',lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  sync:'<path d="M20 11a8 8 0 1 0-2.3 6.2M20 5v6h-6"/>',share:'<path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',bon:'<path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const amt=n=>n.toLocaleString(LOC,{minimumFractionDigits:2,maximumFractionDigits:2});
+const sWho=(mine,who)=>mine?"Jij":who||"Iemand";
+const sTick=(id,on,name,act="tick")=>`<button type="button" class="s-tick" data-s="${act}" data-id="${esc(id)}" aria-pressed="${on}" aria-label="${on?"Toch niet gehaald":"Afvinken"}: ${esc(name)}"><span>${sIc(SI.check,18,3.6)}</span></button>`;
+// Alleen opnieuw tekenen als er iets veranderd is, en de knop waar je was houdt de focus.
+function sDraw(id,h){
+  const el=$(id);if(el.drawn===h)return;
+  const a=document.activeElement,k=a&&a.dataset&&a.dataset.s&&el.contains&&el.contains(a)?JSON.stringify({...a.dataset}):"";
+  el.innerHTML=h;el.drawn=h;
+  if(k){const b=[...el.querySelectorAll("[data-s]")].find(x=>JSON.stringify({...x.dataset})===k);if(b)b.focus({preventScroll:true})}
+}
+const sData=()=>Samen.view(sNow().doc,sMe,mineShops(),Date.now());
+function drawSamen(){
+  const on=samenOn();if(!on)sTab="mine";
+  const s=on&&sTab==="samen",g=s?sNow():null;
+  $("ltabs").hidden=!on;$("ltMine").setAttribute("aria-pressed",String(!s));$("ltSamen").setAttribute("aria-pressed",String(s));
+  $("mineView").hidden=s;$("samenView").hidden=!s;$("listShare").hidden=s;$("listMenuBtn").hidden=s;$("sMenu").hidden=!g;$("sAdd").hidden=!g;$("sScan").hidden=!g||!HAS_RECEIPT||!g.doc.items.length;
+  if(!s)return;
+  if(!g){
+    $("sTabs").hidden=true;$("sSuggs").hidden=true;
+    sDraw("sBox",`<div class="card s-empty"><p class="s-t">Samen boodschappen doen</p><p>Maak een lijstje voor je huis, gezin of vereniging en stuur de link rond. Iedereen kan iets toevoegen en afvinken, en ziet binnen een paar seconden wat er al gehaald is.</p><button type="button" class="s-big" data-s="new">${sIc(SI.plus,20,3)}Nieuw samen-lijstje</button><button type="button" class="s-text" data-s="new">Ik heb een link gekregen</button></div>`);
+    return;
+  }
+  sGroup=g.id;$("sTabs").hidden=false;
+  sDraw("sTabs",groups.map(x=>`<button type="button" data-s="group" data-v="${esc(x.id)}" aria-pressed="${x===g}" translate="no">${esc(x.doc.name)}</button>`).join("")+`<button type="button" class="s-new" data-s="new">${sIc(SI.plus,18,3)}Nieuw</button>`);
+  const v=sData(),tm=g.at?new Date(g.at).toLocaleTimeString(LOC,{hour:"2-digit",minute:"2-digit"}):"";
+  let h=`<div class="s-bar"><button type="button" data-s="sync">${sIc(SI.sync,20,2.6)}<span>${g.err==="net"?"Geen verbinding, tik om opnieuw te proberen":tm?`Bijgewerkt om ${tm}`:"Bijwerken"}</span></button><button type="button" data-s="set"><b>Delen</b>${sIc(SI.share)}</button></div>`;
+  if(g.err==="gone")h+=`<div class="s-warn"><p><b>Deze link werkt niet meer.</b> Iemand heeft een nieuwe link gemaakt, of het lijstje is 90 dagen niet gebruikt. Vraag de groep om de nieuwe link.</p><button type="button" data-s="stop">${sArm==="stop"?"Zeker weten? Tik nog een keer":"Weghalen van deze telefoon"}</button></div>`;
+  if(v.opts.some(o=>o.sum>0))h+=`<h3 class="s-q">${v.rest?"Hoeveel winkels voor de rest?":"Hoeveel winkels?"}</h3><div class="s-n">${v.opts.map(o=>`<button type="button" data-s="n" data-v="${o.n}" aria-pressed="${o.on}"><b>${o.n||"Alle"}</b><span>${o.miss?`mist ${o.miss}`:amt(o.sum)}</span></button>`).join("")}</div>`;
+  const row=(i,sec)=>`<div class="s-row">${sTick(i.id,false,i.name)}<button type="button" class="s-it" data-s="item" data-id="${esc(i.id)}"><span class="s-nm"><span translate="no">${i.qty>1?`<b>${i.qty}×</b> `:""}${esc(i.name)}</span>${i.pinned?`<span class="s-tag">${sIc(SI.lock,13,3)}Vaste winkel</span>`:""}${i.claimed&&(sec.who==null||sec.kind!=="winkel")?`<span class="s-tag dark">${esc(sWho(i.mine,i.who))} haalt dit</span>`:""}${i.at?`<span class="s-tag">bij ${esc(i.at)}</span>`:""}</span><span class="s-p">${i.price==null?"prijs?":amt(i.price)}</span>${sIc(SI.chev,18,2.6)}</button></div>`;
+  for(const c of v.sections){
+    const title=c.kind==="winkel"?`<span translate="no">${esc(c.shop)}</span>`:c.kind==="elders"?(g.doc.n===1?"Niet bij deze winkel":"Niet bij deze winkels"):"Nog geen prijs";
+    const btn=c.kind!=="winkel"?"":c.free.length?`<button type="button" class="s-claim" data-s="claim" data-v="${esc(c.shop)}" aria-label="Ik haal dit bij ${esc(c.shop)}">Ik haal dit</button>`:c.mine?`<button type="button" class="s-claim on" data-s="drop" data-v="${esc(c.shop)}" aria-pressed="true">${sIc(SI.check,16,3.4)}Jij haalt dit</button>`:c.who!=null?`<span class="s-claim other">${esc(sWho(false,c.who))} haalt dit</span>`:"";
+    h+=`<div class="s-sec"><h3>${title}</h3><span class="s-sum">${c.sum?eur(c.sum):""}</span>${btn}</div>${c.items.map(i=>row(i,c)).join("")}`;
+  }
+  if(!v.todo)h+=`<p class="s-none">${v.done.length?"Alles is gehaald. Typ hierboven wat er weer nodig is.":"Nog niets op dit lijstje. Typ hierboven wat jullie nodig hebben."}</p>`;
+  if(v.done.length){
+    const show=sAllDone?v.done:v.done.slice(0,6);
+    h+=`<h3 class="s-dh">Gekocht</h3>${show.map(d=>`<div class="s-row done">${sTick(d.id,true,d.name)}<span class="s-nm" translate="no">${d.qty>1?`${d.qty}× `:""}${esc(d.name)}</span><span class="s-by">${d.bon?`${sIc(SI.bon,17)}<span class="vh">Van de bon:</span>`:""}<span>${esc(sWho(d.mine,d.who))}</span></span></div>`).join("")}`
+      +(v.done.length>6?`<button type="button" class="s-text" data-s="alldone">${sAllDone?"Minder tonen":`Alle ${v.done.length} tonen`}</button>`:"");
+  }
+  if(v.shops.length)h+=`<div class="s-tot"><div><b>Nog te kopen</b><span>${v.shops.length===1?`Alles bij ${esc(v.shops[0])}.`:`Bij ${v.shops.length} winkels.`}${v.extra?` Alles bij ${esc(v.extra.shop)} kost ${eur(v.extra.more)} meer.`:""}</span></div><strong>${amt(v.total)}</strong></div>`;
+  sDraw("sBox",h);
+  if(sView&&(sView.k==="item"||sView.k==="bon"))drawSheet();
+}
+/* -- vensters onderin -- */
+function sSheetOpen(v){
+  if(!sView)sFrom=document.activeElement||null;
+  sView=v;sArm="";$("sShBody").drawn="";drawSheet();$("sSheet").hidden=false;$("listView").inert=true;
+  document.documentElement?.classList?.add("s-lock");$("sSheet").scrollTop=0;if($("sShH")&&$("sShH").focus)$("sShH").focus({preventScroll:true});
+}
+function sSheetClose(){
+  if(!sView)return;sView=null;sArm="";$("sSheet").hidden=true;$("sShBody").innerHTML="";$("sShBody").drawn="";$("listView").inert=false;
+  document.documentElement?.classList?.remove("s-lock");if(sFrom&&sFrom.focus&&sFrom.isConnected)sFrom.focus({preventScroll:true});sFrom=null;
+}
+const sH=(t,no)=>`<h2 id="sShH" tabindex="-1"${no?' translate="no"':""}>${t}</h2>`;
+function drawSheet(){
+  if(!sView)return;const g=sNow(),k=sView.k;let h="";
+  $("sSheet").className="sheet"+(k==="cam"?" full":"");
+  if(k==="new"){
+    h=sH("Nieuw samen-lijstje")+`<label class="s-f">Naam<input id="sNewName" maxlength="40" autocomplete="off" placeholder="Bijvoorbeeld Huis of Vereniging"></label>`
+      +`<div class="s-rad"${myTodo().length?"":" hidden"}><label><input type="radio" name="sStart" checked>Leeg beginnen</label><label><input type="radio" name="sStart" id="sFromMine">Beginnen met wat op mijn lijstje staat</label></div>`
+      +`<button type="button" class="s-big" data-s="create">Maken en link delen</button>`
+      +`<p class="s-or"><b>Link gekregen?</b> Plak hem hier om mee te doen.</p><div class="s-join"><input id="sLinkIn" aria-label="Link van een samen-lijstje" autocomplete="off" autocapitalize="off" placeholder="https://…"><button type="button" data-s="join">Doe mee</button></div>`;
+  }else if(k==="set"&&g){
+    const done=g.doc.items.filter(x=>x.done).length,sure="Zeker weten? Tik nog een keer";
+    h=`<p class="s-sup">Samen-lijstje</p>`+sH(esc(g.doc.name),true)+`<button type="button" class="s-big" data-s="share">${sIc(SI.share)}Link delen</button><p class="s-note">Iedereen met de link kan meedoen: toevoegen, afvinken en weghalen.</p>`
+      +`<label class="s-f">Jouw naam<input data-s="me" maxlength="20" autocomplete="given-name" value="${esc(sMe.name)}"></label><p class="s-note">Staat bij wat jij haalt. Iedereen met de link ziet hem. Niet verplicht.</p>`
+      +`<label class="s-f">Naam van het lijstje<input data-s="gname" maxlength="40" autocomplete="off" value="${esc(g.doc.name)}"></label>`
+      +(done?`<button type="button" class="s-out" data-s="clear">${sArm==="clear"?sure:`Gekochte weghalen (${done})`}</button>`:"")
+      +`<button type="button" class="s-out" data-s="newlink">${sArm==="newlink"?sure:sView.linked?"Nieuwe link gemaakt ✓":"Nieuwe link maken"}</button><p class="s-note">${sView.linked?"De oude link werkt niet meer. Deel de nieuwe link met wie mag blijven meedoen.":"Voor als de link bij de verkeerde persoon is. De oude link werkt dan voor niemand meer."}</p>`
+      +`<button type="button" class="s-text red" data-s="stop">${sArm==="stop"?"Zeker? Zonder de link kun je niet terug":"Stoppen op deze telefoon"}</button>`;
+  }else if(k==="naam"){
+    h=sH("Hoe heet je?")+`<p class="s-note">Dan ziet de rest wie het haalt. Een voornaam is genoeg.</p><label class="s-f">Jouw naam<input id="sNaam" maxlength="20" autocomplete="given-name"></label><button type="button" class="s-big" data-s="naam">Opslaan</button><button type="button" class="s-text" data-s="close">Overslaan</button>`;
+  }else if(k==="item"&&g){
+    const x=g.doc.items.find(y=>y.id===sView.id);if(!x||x.done){sSheetClose();return}
+    const pm=x.pm||{},has=Object.keys(pm).length>0,b=Samen.best(x,mineShops()),mine=x.ck===sMe.k,own=mineShops();
+    const shops=(has?[...new Set([...Object.keys(pm),...(x.pin?[x.pin]:[])])]:[...new Set([...(x.pin?[x.pin]:[]),...(own.length?own:BASESHOPS)])]).sort((p,q)=>(pm[p]??1e6)-(pm[q]??1e6));
+    h=sH(esc(x.name),true)
+      +`<div class="s-who"><span>${!x.ck?"Nog niemand haalt dit":mine?"Jij haalt dit":`${esc(sWho(false,x.cw))} haalt dit`}</span><button type="button" data-s="${mine?"drop1":"claim1"}">${!x.ck?"Ik haal dit":mine?"Toch niet":"Overnemen"}</button></div>`
+      +`<div class="s-who"><span>Aantal</span><span class="s-qty"><button type="button" data-s="less" aria-label="Minder"${x.qty<2?" disabled":""}>−</button><b aria-live="polite">${x.qty}</b><button type="button" data-s="more" aria-label="Meer">+</button></span></div>`
+      +(!has&&sView.sugg&&sView.sugg.length?`<p class="s-lab">Welk product is het? Dan weten we de prijs:</p><div class="lsugg">${suggHtml(sView.sugg,"","pick")}</div>`:"")
+      +`<button type="button" class="s-auto" data-s="pin" data-v="" aria-pressed="${!x.pin}"><span><b>Altijd het goedkoopst</b><small>${b?`Nu ${esc(b)}. Wisselt vanzelf als een andere winkel goedkoper wordt.`:"Zodra er een prijs bekend is."}</small></span>${b?`<strong>${amt(pm[b])}</strong>`:""}</button>`
+      +`<p class="s-lab">Of altijd bij één winkel:</p><div class="s-shops">${shops.map(s=>`<button type="button" data-s="pin" data-v="${esc(s)}" aria-pressed="${x.pin===s}"><span translate="no">${esc(s)}</span><small>${b&&pm[s]!=null&&pm[s]>pm[b]?`+ ${amt(pm[s]-pm[b])}`:""}</small><strong>${pm[s]!=null?amt(pm[s]):""}</strong></button>`).join("")}</div>`
+      +`<button type="button" class="s-big" data-s="close">Klaar</button><p class="s-note mid">Geldt voor iedereen die meedoet.</p><button type="button" class="s-text red" data-s="rm">Weghalen van het lijstje</button>`;
+  }else if(k==="cam")h=sCamHtml();
+  else if(k==="bon"&&g)h=sBonHtml(g);
+  sDraw("sShBody",h);
+}
+/* -- scan je bon: afvinken wat zeker op het lijstje staat, vragen bij twijfel. Foto en tekst blijven op de telefoon; alleen het vinkje gaat naar de groep. -- */
+let sBon=null;
+const S_LANG=["Bon lezen…","De eerste keer haalt de app eenmalig de tekstherkenning op (enkele MB)."];
+function sCamHtml(){
+  const v=sView,pick=(t,cls,cap)=>`<label class="${cls}">${t}<input type="file" class="vh" accept="image/*"${cap?' capture="environment"':""} data-s="foto"></label>`;
+  return sH("Scan je bon")+`<p>Leg de bon plat en zorg dat hij er helemaal op staat.</p><div class="s-frame" aria-hidden="true">${sIc(SI.bon,120,1.2)}</div><p class="s-stat" id="sStat" role="status">${v.busy?`${S_LANG[0]} ${S_LANG[1]}`:v.err||""}</p>`
+    +(v.busy?`<button type="button" class="s-shoot" disabled>Bon lezen…</button>`:pick("Maak foto","s-shoot",true)+pick("Foto kiezen","s-pickf",false))+`<p class="s-note mid">De foto blijft op je telefoon.</p>`;
+}
+async function sPhoto(input){
+  const f=input.files&&input.files[0],v=sView;if(!f||!v||v.busy)return;
+  v.busy=true;v.err="";drawSheet();let text="";
+  try{text=await readBon(f,p=>{if(sView===v)$("sStat").textContent=`Bon lezen… ${p}%`})}
+  catch(e){v.busy=false;if(sView===v){v.err="Lezen lukte niet. Controleer je verbinding en probeer het opnieuw.";drawSheet()}return}
+  v.busy=false;if(sView!==v)return; // ondertussen gesloten: dan niets doen
+  const r=Receipt.parse(text);
+  if(!r.items.length){v.err="We konden geen producten lezen. Maak de foto recht van boven, met goed licht en de hele bon in beeld.";drawSheet();return}
+  sBonTake(r);
+}
+function sBonTake(r){
+  const g=sNow(),links=Receipt.link(r.items,g.doc.items),by=new Map(g.doc.items.map(x=>[x.id,x]));
+  sBon={shop:r.shop||"",date:r.date||"",total:r.total,sum:r.sum,ok:r.ok,rows:[],asks:[],extra:[],undo:[]};
+  r.items.forEach((x,i)=>{
+    const l=links[i],row={name:x.name,paid:x.paid,unit:Math.round(x.paid/(x.qty||1)*100)/100};
+    if(!l)sBon.extra.push(x.name);else if(l.sure)sBon.rows.push({...row,id:l.id,was:by.get(l.id).done});else sBon.asks.push({...row,id:l.id});
+  });
+  sView={k:"bon"};sBonTick(sBon.rows.filter(x=>!x.was));$("sShBody").drawn="";drawSheet();$("sShH").focus({preventScroll:true});
+}
+function sBonTick(rows){
+  sChange((doc,t)=>{for(const r of rows){
+    const x=doc.items.find(y=>y.id===r.id);if(!x||x.done)continue;
+    const pm=x.pm||{};sBon.undo.push({id:x.id,pm});Samen.tick(doc,x.id,true,sMe,t,{bon:true});
+    if(sBon.shop&&r.unit>0&&pm[sBon.shop]==null)Samen.prices(doc,x.id,{...pm,[sBon.shop]:r.unit},t); // hier wisten we nog geen prijs
+  }});
+}
+function sBonHtml(g){
+  const b=sBon,it=id=>g.doc.items.find(x=>x.id===id),rows=b.rows.filter(r=>it(r.id)),n=rows.filter(r=>!r.was&&it(r.id).done).length;
+  while(b.asks[0]&&(!it(b.asks[0].id)||it(b.asks[0].id).done))b.extra.push(b.asks.shift().name); // ondertussen door iemand anders afgevinkt
+  const a=b.asks[0],day=b.date?new Date(b.date+"T12:00:00").toLocaleDateString(LOC,{day:"numeric",month:"long"}):"";
+  return `<p class="s-sup">${b.shop&&day?`Bon van ${esc(b.shop)}, ${day}`:b.shop||day?`Bon van ${esc(b.shop||day)}`:"Je bon"}</p>`+sH(n?`${n} ${n===1?"product":"producten"} afgevinkt`:"Nog niets afgevinkt")
+    +rows.map(r=>{const x=it(r.id);return `<div class="s-row">${sTick(x.id,x.done,x.name,"btick")}<span class="s-nm"><span translate="no">${esc(x.name)}</span>${r.was?`<span class="s-tag">Was al afgevinkt</span>`:""}</span><span class="s-p">${amt(r.paid)}</span></div>`}).join("")
+    +(a?`<div class="s-ask"><p>Op de bon staat <b translate="no">${esc(a.name)}, ${eur(a.paid)}</b></p><p class="s-t">Is dat <span translate="no">${esc(it(a.id).name)}</span>?</p><div><button type="button" class="s-big" data-s="byes">Ja, afvinken</button><button type="button" class="s-out" data-s="bno">Nee</button></div></div>`:"")
+    +(b.extra.length?`<p class="s-x1"><b>Niet op het lijstje:</b> <span translate="no">${esc(b.extra.join(", "))}</span></p>`:"")
+    +`<p class="s-x1">${b.total==null?"Geen totaal op de bon gevonden.":b.ok?`<b>Totaal ${eur(b.total)}:</b> klopt met de bon`:`Op de bon staat ${eur(b.total)}, wij lazen ${eur(b.sum)}. Kijk even of er iets mist.`}</p>`
+    +`<button type="button" class="s-big" data-s="close">Klaar</button>`+(b.undo.length?`<button type="button" class="s-text red" data-s="bundo">Alles ongedaan maken</button>`:"");
+}
+function sBonAct(a,d,id){
+  if(a==="scan"){sSheetOpen({k:"cam"});return}
+  if(!sBon||!sView||sView.k!=="bon")return;
+  if(a==="btick"){const x=sNow().doc.items.find(y=>y.id===id);if(x)sChange((doc,t)=>Samen.tick(doc,id,!x.done,sMe,t,{bon:true}))}
+  else if(a==="byes"){const r=sBon.asks.shift();if(r){sBon.rows.push({...r,was:false});sBonTick([r])}}
+  else if(a==="bno"){const r=sBon.asks.shift();if(r){sBon.extra.push(r.name);drawSheet()}}
+  else if(a==="bundo"){
+    const list=sBon.undo;sSheetClose();
+    sChange((doc,t)=>{for(const u of list){const x=doc.items.find(y=>y.id===u.id);if(!x)continue;if(x.done&&x.dk===sMe.k)Samen.tick(doc,u.id,false,sMe,t);if(JSON.stringify(x.pm||{})!==JSON.stringify(u.pm))Samen.prices(doc,u.id,u.pm,t)}});
+    toast("Alles van de bon is teruggezet");
+  }
+}
+/* -- knoppen -- */
+async function sAct(d){
+  const a=d.s,g=sNow(),id=d.id||(sView&&sView.id)||"",arm=sArm;if(!a)return;
+  if(a==="new"){sSheetOpen({k:"new"});return}
+  if(a==="close"){sSheetClose();return}
+  if(a==="create")return sCreate();
+  if(a==="join")return sPaste();
+  if(a==="naam"){sSetName($("sNaam").value);sSheetClose();return}
+  if(!g)return;
+  // Wat niet zomaar terug te draaien is: twee keer tikken.
+  if(["newlink","stop","clear"].includes(a)&&arm!==a){sArm=a;drawSheet();drawSamen();return}
+  sArm="";
+  const sec=v=>sData().sections.find(s=>s.kind==="winkel"&&s.shop===v);
+  if(a==="group"){sShow(d.v);return}
+  if(a==="set"){sSheetOpen({k:"set"});return}
+  if(a==="sync"){liveSync(true,[g]);sRefresh(g,true);return}
+  if(a==="alldone"){sAllDone=!sAllDone;drawSamen();return}
+  if(a==="n")sChange((doc,t)=>Samen.meta(doc,{n:Number(d.v)||0},t));
+  else if(a==="tick"){const x=g.doc.items.find(y=>y.id===id);if(x)sChange((doc,t)=>Samen.tick(doc,id,!x.done,sMe,t))}
+  else if(a==="claim"){const s=sec(d.v);if(s)sChange((doc,t)=>Samen.claim(doc,s.free,s.shop,sMe,t));sAskName()}
+  else if(a==="drop"){const s=sec(d.v);if(s)sChange((doc,t)=>Samen.claim(doc,s.items.filter(i=>i.mine).map(i=>i.id),null,sMe,t))}
+  else if(a==="claim1"){const s=sData().sections.find(x=>x.items.some(i=>i.id===id));sChange((doc,t)=>Samen.claim(doc,[id],s?s.shop:"",sMe,t));sAskName()}
+  else if(a==="drop1")sChange((doc,t)=>Samen.claim(doc,[id],null,sMe,t));
+  else if(a==="item"){const x=g.doc.items.find(y=>y.id===id);if(!x)return;sSheetOpen({k:"item",id});if(!x.pm){const v=sView,{res}=await localSearch(x.name,5);if(sView===v){v.sugg=homeSugg(res||[]);drawSheet()}}}
+  else if(a==="pick"){const r=sView&&sView.sugg&&sView.sugg[+d.si];if(r)sChange((doc,t)=>Samen.product(doc,id,{name:suggName(r),q:r.q||"",pm:offPm(r)},t))}
+  else if(a==="pin")sChange((doc,t)=>Samen.pin(doc,id,d.v||"",t));
+  else if(a==="more"||a==="less")sChange((doc,t)=>Samen.qty(doc,id,a==="more"?1:-1,t));
+  else if(a==="rm"){sSheetClose();sChange((doc,t)=>Samen.remove(doc,id,t))}
+  else if(a==="clear"){sChange((doc,t)=>Samen.clearDone(doc,t));drawSheet()}
+  else if(a==="share")return sShare(g);
+  else if(a==="newlink")return sNewLink();
+  else if(a==="stop"){const name=g.doc.name;groups=groups.filter(x=>x!==g);saveGroups();sGroup=groups[0]?groups[0].id:"";store.set("sGroup",sGroup);sSheetClose();drawSamen();toast(`Deze telefoon doet niet meer mee met ${name}`)}
+  else sBonAct(a,d,id);
+}
+// De eerste keer dat je iets haalt: één keer naar je naam vragen.
+function sAskName(){if(sMe.name||store.get("samenNaam",false))return;store.set("samenNaam",true);sSheetOpen({k:"naam"})}
+const sHit=e=>{const t=(e.target.closest&&e.target.closest("[data-s]"))||e.target;return t.dataset||{}};
+$("samenView").addEventListener("click",e=>sAct(sHit(e)));
+$("sSheet").addEventListener("click",e=>{const d=sHit(e);if(["me","gname","foto"].includes(d.s))return;sAct(d)});
+$("sSheet").addEventListener("change",e=>{
+  const d=e.target.dataset||{};
+  if(d.s==="me")sSetName(e.target.value);
+  else if(d.s==="gname"){const v=String(e.target.value||"").trim();if(v){sChange((doc,t)=>Samen.meta(doc,{name:v},t));$("sShH").textContent=sNow().doc.name}}
+  else if(d.s==="foto")sPhoto(e.target);
 });
+$("sSheet").addEventListener("keydown",e=>{
+  if(e.key==="Escape"){sSheetClose();return}
+  if(e.key==="Enter"&&e.target&&e.target.tagName==="INPUT"){const a={sNewName:"create",sLinkIn:"join",sNaam:"naam"}[e.target.id];if(a){e.preventDefault();sAct({s:a})}else if(e.target.blur)e.target.blur();return}
+  if(e.key!=="Tab"||!$("sSheet").querySelectorAll)return;
+  const f=[...$("sSheet").querySelectorAll("button,input")].filter(x=>x.offsetParent&&!x.disabled);if(!f.length)return;
+  if(e.shiftKey&&(e.target===f[0]||e.target.id==="sShH")){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&e.target===f[f.length-1]){e.preventDefault();f[0].focus()}
+});
+$("sMenu").addEventListener("click",()=>sAct({s:"set"}));
+$("ltMine").addEventListener("click",()=>{sTab="mine";store.set("listTab",sTab);renderLists()});
+$("ltSamen").addEventListener("click",()=>sShow());
+/* -- toevoegen -- */
+const offPm=r=>{const pm={};for(const o of r.offers||[])if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;return pm};
+function sAddItem(p){
+  const g=sNow();if(!g)return;
+  const had=new Set(g.doc.items.filter(x=>!x.done).map(x=>x.id)),id=sChange((doc,t)=>Samen.add(doc,p,t));
+  if(id===null){toast("Er passen 300 producten op een samen-lijstje. Haal eerst iets weg.");return}
+  const x=g.doc.items.find(y=>y.id===id);if(x&&had.has(id))toast(`${x.name} stond er al op: nu ${x.qty}×`);
+  $("sName").value="";sSugg=[];++sSuggN;$("sSuggs").hidden=true;$("sSuggs").innerHTML="";
+}
+$("sAdd").addEventListener("submit",e=>{e.preventDefault();const name=$("sName").value.trim();if(name)sAddItem({name})});
+$("sName").addEventListener("input",()=>{clearTimeout(sSuggT);sSuggT=setTimeout(async()=>{
+  const q=$("sName").value.trim(),my=++sSuggN,box=$("sSuggs");
+  if(q.length<2||typeof Search==="undefined"){sSugg=[];box.hidden=true;box.innerHTML="";return}
+  const {res}=await localSearch(q,5);if(my!==sSuggN)return;
+  sSugg=homeSugg(res||[]);box.hidden=!sSugg.length;box.innerHTML=suggHtml(sSugg,"","sugg");
+},180)});
+$("sSuggs").addEventListener("click",e=>{const r=sSugg[+sHit(e).si];if(r)sAddItem({name:suggName(r),q:r.q||"",pm:offPm(r)})});
+/* -- een gedeeld lijstje uit de vorige versie (vast aan een winkel) verhuist hierheen, met dezelfde link -- */
+(function(){
+  const old=store.get("live",{});if(!HAS_SYNC||!old||typeof old!=="object"||!Object.keys(old).length)return;
+  for(const [shop,st] of Object.entries(old)){
+    if(!st||!Sync.validId(st.id)||st.err==="gone"||groups.some(g=>g.id===st.id))continue;
+    groups.push({id:st.id,v:st.v||0,doc:Sync.fromOld(st,lists[shop]||[],shop,Date.now()),at:st.at||0,err:""});
+    delete lists[shop];sGroup=st.id;sTab="samen";
+  }
+  store.set("live",{});store.set("listTab",sTab);store.set("sGroup",sGroup);saveGroups();store.set("lists",lists);
+})();
+if(HAS_SYNC)store.set("samenMe",sMe);
 /* ---------- Gedeeld lijstje ontvangen (via een link met #lijst=...) ---------- */
 let incoming=null;
 function clearHash(){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
@@ -3048,17 +3421,17 @@ $("importBar").addEventListener("click",e=>{
       if(ex)ex.qty=Math.max(ex.qty,it.qty);
       else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:it.ean,name:it.name,price:it.price,qty:it.qty,done:false,upd:0,...(it.mq?{mq:it.mq}:{})});
     }
-    listShop=incoming.shop;store.set("listShop",listShop);saveLists();renderLists();showTab("list");
+    listShop=incoming.shop;store.set("listShop",listShop);sTab="mine";saveLists();showTab("list");
     toast(`${incoming.items.length} ${incoming.items.length===1?"product":"producten"} op het lijstje van ${incoming.shop}`);
   }
   incoming=null;$("importBar").hidden=true;$("importBar").innerHTML="";clearHash();
 });
 checkIncoming();window.addEventListener?.("hashchange",checkIncoming);
 liveTick();drawFavAuto();favAutoRun();
-// Eén keer per dag vragen of de eigen server samen bijhouden kan (KV-opslag gekoppeld); zo niet, dan geen knop.
+// Eén keer per dag vragen of de eigen server samen-lijstjes kan bewaren; zo niet, dan geen knop Samen.
 (async()=>{
   if(!BOL_BASE)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5&&"prices" in c)return;
-  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,prices:r.j.prices===true,at:Date.now()});drawLive()}}catch(e){}
+  try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,prices:r.j.prices===true,at:Date.now()});drawSamen()}}catch(e){}
 })();
 $("basketAll").checked=!!store.get("basketAll",false);
 $("basketAll").addEventListener("change",()=>{store.set("basketAll",$("basketAll").checked);renderBasket()});
@@ -3165,10 +3538,11 @@ async function drawSugg(){
   if(q.length<2||typeof Search==="undefined"){sugg=[];box.hidden=true;box.innerHTML="";return}
   const {res}=await localSearch(q,5);if(my!==suggSeq)return;
   sugg=homeSugg(res||[]);box.hidden=!sugg.length;
-  const tg=listTarget();
-  box.innerHTML=sugg.map((r,i)=>{const at=tg&&r.offers.find(o=>o.shop===tg),n=r.offers.length;
-    return `<button type="button" class="sr" data-si="${i}"><span><strong>${esc(suggName(r))}</strong><span class="sub">${at?esc(tg):`${esc(r.offers[0].shop)}${n>1?` · ${n} winkels`:""}`}</span></span><span class="r">${at?eur(at.price):`${n>1?"vanaf ":""}${eur(r.offers[0].price)}`}</span></button>`}).join("");
+  box.innerHTML=suggHtml(sugg,listTarget());
 }
+// tg: de winkel waarvan je de prijs wilt zien (leeg: de goedkoopste); act: knop in het samen-lijstje
+const suggHtml=(list,tg,act)=>list.map((r,i)=>{const at=tg&&r.offers.find(o=>o.shop===tg),n=r.offers.length,min=r.offers.reduce((a,o)=>o.price<a.price?o:a);
+    return `<button type="button" class="sr"${act?` data-s="${act}"`:""} data-si="${i}"><span><strong>${esc(suggName(r))}</strong><span class="sub">${at?esc(tg):`${esc(min.shop)}${n>1?` · ${n} winkels`:""}`}</span></span><span class="r">${at?eur(at.price):`${n>1?"vanaf ":""}${eur(min.price)}`}</span></button>`}).join("");
 const suggName=r=>typeof Match!=="undefined"?recName(r):[r.name,r.size].filter(Boolean).join(" ");
 const homeSugg=res=>res.map(r=>({...r,offers:(r.offers||[]).filter(o=>o&&o.price>0)})).filter(r=>r.offers.length);
 $("liSugg").addEventListener("click",e=>{
