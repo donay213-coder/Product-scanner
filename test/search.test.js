@@ -368,3 +368,16 @@ test('kindOf: past een aanbieding bij wat iemand intikte? Het gewoonste product 
     assert.strictEqual(k(q, n), null, `${q} ≠ ${n}`);
   assert.ok(k('cola', 'First Choice cola', 'First Choice') < k('cola', 'Coca-Cola Lemon'), 'hoe gewoner, hoe beter');
 });
+
+test('los of aan elkaar: redbull vindt Red Bull en kip filet vindt Kipfilet', () => {
+  const it = (n, p) => M.prepareItem({ n, p, s: '' });
+  const ix = S.buildIndex([{ key: 'dirk', items: [it('Red Bull Energy drink', 1.69), it('Grand Mama Appeltaart', 2), it('Kipfilet naturel', 3), it('Kip filetreepjes', 4), it('Pindakaas', 1)] }], () => 'Dirk');
+  const names = (q) => S.searchLocal(ix, q, { max: 9 }).map((x) => x.name);
+  assert.deepEqual(names('redbull'), ['Red Bull Energy drink']);
+  assert.deepEqual(names('grandmama'), ['Grand Mama Appeltaart']);
+  assert.ok(names('kip filet').includes('Kipfilet naturel'));
+  assert.deepEqual(names('pinda kaas'), ['Pindakaas']);
+  assert.equal(S.respace(ix, 'redbull'), 'red bull');
+  assert.equal(S.respace(ix, 'Pindakaas'), 'pindakaas');
+  assert.equal(S.respace(ix, 'kipfilet'), 'kipfilet');
+});

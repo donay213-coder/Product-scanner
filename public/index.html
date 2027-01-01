@@ -2332,9 +2332,12 @@ async function fixQuery(q,exact,kw){
   if(exact||!kw||typeof Search==="undefined"||!Search.correct)return {text:q,fixes:[]};
   try{
     const has=async t=>realSort(Search.searchLocal(await searchIndex(),t,{max:5000}),t).real.length;
-    if(await has(q))return {text:q,fixes:[]};
+    // "redbull" heet in de winkels Red Bull: zo vragen we het ook aan de andere bronnen.
+    const sp=Search.respace(await searchIndex(),q);if(sp!==Match.norm(q)&&await has(sp))return {text:sp,fixes:[]};
+    const n=await has(q);if(n>3)return {text:q,fixes:[]};
     // Anders geschreven dan in de winkel: "spek koek" is spekkoek, "eiersalade" heet Ei salade.
-    for(const s of typeof Real!=="undefined"?Real.spellings(q):[]){if(HAS_KW&&kwLim.room(Date.now())<10)break;await kwAsk(kwTextOf(s));if(await has(s))return {text:s,fixes:[s]}}
+    for(const s of typeof Real!=="undefined"?Real.spellings(q):[]){if(HAS_KW&&kwLim.room(Date.now())<(n?25:10))break;await kwAsk(kwTextOf(s));if(await has(s)>n)return {text:s,fixes:n?[]:[s]}}
+    if(n)return {text:q,fixes:[]};
     const ix=await searchIndex();return Search.searchLocal(ix,q,{max:1}).length?{text:q,fixes:[]}:Search.correct(ix,q);
   }catch(e){return {text:q,fixes:[]}}
 }

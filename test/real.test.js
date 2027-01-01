@@ -94,3 +94,12 @@ test('een bijvoeglijk woord mag erachter staan: Paprika rood is rode paprika', (
   for (const [q, n] of [['rode paprika', 'Paprika rood'], ['groene pesto', 'Pesto Groen'], ['kruimige aardappelen', 'Aardappelen kruimig los'], ['halfvolle melk', 'Melk halfvol'], ['tortellini', 'Tortellini kaas']]) assert.ok(Real.isIt(q, n), `${n} is ${q}`);
   for (const [q, n] of [['rode kool', 'Witte kool'], ['rode paprika', 'Paprika groen'], ['honing', 'Honing ringen']]) assert.ok(!Real.isIt(q, n), `${n} is geen ${q}`);
 });
+
+test('los of aan elkaar is hetzelfde: redbull is Red Bull', () => {
+  const pairs = [['redbull', 'Red Bull', 'energy drink'], ['Redbull', 'Red Bull', 'energy drink suikervrij'], ['red bull', 'Red Bull', 'energy drink'], ['cocacola', 'Coca-Cola', 'zero sugar'], ['dubbel frisss', 'DubbelFrisss', 'appel perzik'], ['chocomel', 'Chocomel', 'chocolademelk vol'], ['drpepper', 'Dr. Pepper', 'regular'], ['dr pepper', 'Dr. Pepper', 'regular'],
+    ['benjerrys', "Ben & Jerry's", 'ijs cookie dough'], ['tictac', 'Tic Tac', '100 mint'], ['hertogjan', 'Hertog Jan', 'natuurzuiver pils'], ['oralb', 'Oral-B', 'tandpasta'], ['kit kat', 'Kitkat', 'melkchocoladereep'], ['headandshoulders', 'Head & Shoulders', 'classic shampoo'],
+    ['grandmama', 'Grand Mama', 'appeltaart'], ['grand mama', 'Grandmama', 'appeltaart']]; // de laatste twee staan in geen enkele lijst
+  for (const [q, brand, own] of pairs) assert.ok(Real.isIt(q, `${brand} ${own}`, { brand, own }), `${brand} is ${q}`);
+  assert.ok(Real.isIt('kip filet', 'Hoogvliet Kipfilet')); assert.ok(Real.isIt('7 up', '7UP Regular 6-pack'));
+  for (const [q, n] of [['redbull', 'Bullit Energy drink'], ['redbull', 'Red Band winegums'], ['kit kat', 'Kattenvoer kitten met verse kip']]) assert.ok(!Real.isIt(q, n), `${n} is geen ${q}`);
+});
