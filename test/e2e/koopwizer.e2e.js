@@ -38,7 +38,7 @@ const rowsOf = (t) => t.strip(t.els.prices.innerHTML);
   const best = t.strip(t.els.best.innerHTML);
   ok(best.includes('Plus') && best.includes('P' + oud.slice(1)) && /Goedkoopst met een nieuwe prijs: Dirk € 4,35/.test(best), 'bovenaan: oude prijs met datum, en de goedkoopste met een nieuwe prijs: ' + best);
   ok(/href="https:\/\/www\.koopwizer\.com\/search\?q=[^"]*"[^>]*>Bron: KoopWizer</.test(t.els.kwSrc.innerHTML) && t.els.kwSrc.hidden === false, 'Bron: KoopWizer, met link');
-  ok(/KoopWizer/.test(t.els.pricesNote.textContent) && t.els.pricesNote.textContent.includes(`Checkjebon (bijgewerkt ${nl(OLD.bestand)})`), 'bronvermelding met de echte datum van Checkjebon: ' + t.els.pricesNote.textContent);
+  ok(/KoopWizer/.test(t.els.pricesNote.textContent) && /Checkjebon/.test(t.els.pricesNote.textContent) && !t.els.pricesNote.textContent.includes(nl(OLD.bestand)), 'beide bronnen genoemd, zonder de datum van het hele bestand (die is nieuwer dan de prijzen zelf): ' + t.els.pricesNote.textContent);
   ok(KWCALL(t).length === 1 && KWCALL(t)[0].endsWith('q=' + encodeURIComponent('Calvé Pindakaas')), 'één vraag aan KoopWizer, met merk en naam: ' + KWCALL(t)[0]);
   ok(/href="https:\/\/www\.dirk\.nl\/boodschappen[^"]*44287"/.test(t.els.prices.innerHTML), 'link naar het product bij de winkel');
 

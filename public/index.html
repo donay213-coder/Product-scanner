@@ -1598,7 +1598,7 @@ function sourceNote(s){
     const t=[],c=s.checkjebon,k=s.koopwizer,kn=k&&k.gevonden||0;
   if(s.product)t.push("Productnaam uit "+s.product.bron);
   if(kn)t.push("Supermarktprijzen van KoopWizer (kunnen een dag oud zijn)");else if(k&&k.status!=="ok")t.push("KoopWizer niet bereikbaar");
-  if(c&&c.producten){if(!kn||c.gevonden>kn)t.push(`${kn?"Andere winkels":"Supermarktprijzen"} uit Checkjebon${c.bijgewerkt?` (bijgewerkt ${fmtD(c.bijgewerkt)})`:""}`)}
+  if(c&&c.producten){if(!kn||c.gevonden>kn)t.push(`${kn?"Andere winkels":"Supermarktprijzen"} uit Checkjebon`)}
   else if(c&&!kn)t.push(`Supermarktprijzen niet beschikbaar (${c.status}${c.fout?": "+c.fout:""})`);
   if(s.webshops)t.push(s.webshops.status==="ok"?`Webshops (bijgewerkt ${s.webshops.bijgewerkt}; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)`:"Webshops niet bereikbaar");
   if(s.bol)t.push(s.bol.status==="niet bereikbaar"?"bol niet bereikbaar":"bol (live opgevraagd; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)");

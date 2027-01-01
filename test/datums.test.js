@@ -38,3 +38,16 @@ test('datums: de volgorde van de producten maakt niet uit, een prijs wel; de app
   assert.notStrictEqual(hashes([a]).x, hashes([c]).x);
   assert.strictEqual(K.readDates(await resolve(commits, loader().load, null)).plus, Date.parse(day(25)));
 });
+
+test('datums: tien winkels die op verschillende dagen stilvielen, ver terug: allemaal een datum binnen de grens', async () => {
+  const lang = Array.from({ length: 1500 }, (_, i) => ({ sha: 's' + i, date: day(i) })), sinds = [0, 3, 30, 134, 390, 410, 595, 700, 1100, 1499];
+  const seen = [], r = await resolve(lang, async (sha) => { const i = +sha.slice(1); seen.push(i); return sinds.map((v, k) => ({ n: 'w' + k, d: [{ n: 'Melk', p: i <= v ? 1 : 2 }] })); }, null);
+  assert.deepStrictEqual(sinds.map((_, k) => r.winkels['w' + k] && r.winkels['w' + k].d), sinds.map(day));
+  assert.ok(seen.length <= 90, 'downloads: ' + seen.length);
+});
+
+test('datums: een bestand van de vorige versie (te kort teruggekeken) wordt helemaal opnieuw uitgezocht', async () => {
+  const goed = await resolve(commits, loader().load, null), fout = { bestand: goed.bestand, winkels: { ...goed.winkels, plus: { h: goed.winkels.plus.h, d: '2026-12-01' } } };
+  assert.strictEqual((await resolve(commits, loader().load, fout)).winkels.plus.d, day(25));
+  assert.strictEqual((await resolve(commits, loader().load, { ...fout, v: goed.v })).winkels.plus.d, '2026-12-01');
+});
