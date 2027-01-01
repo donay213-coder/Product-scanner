@@ -119,7 +119,7 @@ mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underli
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .alg{margin-top:10px;font-size:15px}.alg .hit{color:var(--red);font-weight:800}
 .linkbtn{background:none;border:0;padding:0 4px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;color:inherit;font:inherit;cursor:pointer}
-.warnx{color:var(--red);font-weight:700}.oudp{color:var(--mut);white-space:nowrap}#prices .sub.oudr{white-space:normal;overflow:visible;font-weight:700}.ksrc{margin:10px 0 0;font-size:13px}.ksrc a{color:inherit;display:inline-block;padding:13px 0;margin:-13px 0}.osec{padding:10px 0 4px;border-top:1px solid var(--line);margin-top:10px}.osec h3{font-size:17px;margin:2px 0 6px}
+.warnx{color:var(--red);font-weight:700}.oudp{color:var(--mut);white-space:nowrap}#prices .sub.oudr{white-space:normal;overflow:visible;font-weight:700}.fd{white-space:normal!important;width:max-content;max-width:132px;justify-self:end;text-align:right}.fd .sub{display:block;font-weight:400}.ksrc{margin:10px 0 0;font-size:13px}.ksrc a{color:inherit;display:inline-block;padding:13px 0;margin:-13px 0}.osec{padding:10px 0 4px;border-top:1px solid var(--line);margin-top:10px}.osec h3{font-size:17px;margin:2px 0 6px}
 .olist{margin:4px 0;padding-left:20px}.olist li{margin:8px 0}.olist a{color:inherit}
 a.btn{text-decoration:none}a.btn.pri{background:var(--ink);color:var(--bg)}
 .tip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#f3f1ea,#2a2926);line-height:1.45}.tip .lnk{margin-left:4px}
@@ -657,7 +657,7 @@ html.s-lock{overflow:hidden}
 <section id="dealWrap" hidden>
   <h2>Deze week in de aanbieding</h2>
   <div class="hl" id="deals"></div>
-  <p class="mut" style="margin:6px 0 0" id="dealSrc">Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstje staat.</p>
+  <p class="mut ksrc" id="dealSrc">Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstje staat.</p>
 </section>
 
 <section id="favWrap" hidden>
@@ -2306,10 +2306,11 @@ function loadFolders(){
   return folderP;
 }
 const dmy=d=>d?d.slice(8,10)+"-"+d.slice(5,7):"";
+const nbEur=t=>LANG==="en"?esc(t).replace(/€ (\d+),(\d\d)/g,"€$1.$2"):esc(t).replace(/€ (?=\d)/g,"€&nbsp;"); // bedrag niet over twee regels
 function folderRow(o){
   const when=o.until?(o.guessed?`t/m ±${dmy(o.until)}`:`t/m ${dmy(o.until)}`):"";
   const sub=[o.size,o.note,when].filter(Boolean).join(" · ");
-  return `<a class="sr" href="${esc(safeUrl(o.url))}" target="_blank" rel="noopener"><span><strong>${shopChip(o.shop)}${esc(o.product)}</strong><span class="sub">${esc(o.shop)}${sub?" · "+esc(sub):""}</span></span><span class="r">${esc(Folders.label(o))}</span></a>`;
+  return `<a class="sr" href="${esc(safeUrl(o.url))}" target="_blank" rel="noopener"><span><strong>${shopChip(o.shop)}${esc(o.product)}</strong><span class="sub">${esc(o.shop)}${sub?" · "+esc(sub):""}</span></span><span class="r fd">${nbEur(Folders.label({...o,normal:null}))}${o.normal?`<span class="sub">normaal ${eur(o.normal)}</span>`:""}</span></a>`;
 }
 async function renderFolderDeals(d){
   const box=$("folderDeals");if(!box)return;box.innerHTML="";
@@ -2320,7 +2321,7 @@ async function renderFolderDeals(d){
   const hits=Folders.forProduct(list,{name:p.name,brand:p.brand,links,ean:current.code||"",q:pq}),act=hits.some(o=>o.pp);
   const ex=hits.filter(o=>o.exact),sim=hits.filter(o=>!o.exact);
   if(ex.length)$("promoHint").innerHTML=act?"<b>Dit product is in de aanbieding</b>":"<b>Dit product staat in de folder</b>";else if(sim.length)$("promoHint").textContent=act?"Vergelijkbaar product in de aanbieding":"Vergelijkbaar product in de folder";
-  box.innerHTML=hits.length?(ex.length?`<h3>${act?"Dit product in de aanbieding":"Dit product in de folder"}</h3>${ex.map(folderRow).join("")}`:"")+(sim.length?`<h3>${act?(ex.length?"Ook in de aanbieding":"Vergelijkbaar in de aanbieding"):ex.length?"Ook in de folder":"Vergelijkbaar in de folder"}</h3>${sim.map(folderRow).join("")}`:"")+(act?`<p class="mut" style="margin:6px 0 0">${PP_SRC}. <span>Controleer bij de winkel of jouw variant meedoet.</span></p>`:`<p class="mut" style="margin:6px 0 0">Uit de weekfolders van deze week. Controleer in de folder of jouw variant meedoet.</p>`):"";
+  box.innerHTML=hits.length?(ex.length?`<h3>${act?"Dit product in de aanbieding":"Dit product in de folder"}</h3>${ex.map(folderRow).join("")}`:"")+(sim.length?`<h3>${act?(ex.length?"Ook in de aanbieding":"Vergelijkbaar in de aanbieding"):ex.length?"Ook in de folder":"Vergelijkbaar in de folder"}</h3>${sim.map(folderRow).join("")}`:"")+(act?`<p class="mut ksrc">${PP_SRC}. <span>Controleer bij de winkel of jouw variant meedoet.</span></p>`:`<p class="mut" style="margin:6px 0 0">Uit de weekfolders van deze week. Controleer in de folder of jouw variant meedoet.</p>`):"";
 }
 // Tikfout verbeteren (alleen naar woorden die vaak in de supermarktdata staan), tenzij je "toch op eigen woord" koos.
 let exactQ="",lastFull=false;
@@ -2614,14 +2615,15 @@ async function refreshDeals(){
   for(const t of [...new Set(items.map(x=>KoopWizer.queryText({q:x.name})))].slice(0,30)){await ppAsk(t,true);if(my!==dealN)return}
   const nu=ppLive(PrijsProfeet.all(ppDb,Date.now()));if(nu.length!==pp.length){pp=nu;show()}
 }
-function dealText(o){return `${esc(o.shop)}: ${esc(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`}
+const dealWhat=o=>o.pp&&!o.exact?esc(o.product+(o.size&&!o.product.includes(o.size)?" "+o.size:""))+" · ":""; // niet precies dit product: zeg dan welk product het wel is
+function dealText(o){return `${esc(o.shop)}: ${dealWhat(o)}${nbEur(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`}
 function drawDeals(){
   $("dealWrap").hidden=!dealsFor.length;const pp=dealsFor.some(x=>x.offers.some(o=>o.pp));
   $("dealSrc").innerHTML=pp?`<span>Voor je vaste boodschappen en wat op je lijstje staat.</span> ${PP_SRC}`:"Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstje staat.";
   $("deals").innerHTML=dealsFor.slice(0,8).map(x=>`<button type="button" class="hrow" data-dk="${esc(x.key)}">${thumb((favs.find(f=>keyOf(f)===x.key)||{}).img,"")}<span><strong>${esc(x.name)}</strong><span class="sub">${x.offers.map(dealText).join("<br>")}</span></span></button>`).join("");
 }
 $("deals").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-dk]"))||e.target,k=(t.dataset||{}).dk;if(!k)return;const x=dealsFor.find(y=>y.key===k);if(!x)return;if(x.code)lookup(x.code);else lookup("",x.q||x.name)});
-const dealLine=x=>{const h=dealsFor.find(y=>y.key===listKey(x));if(!h)return "";const o=h.offers[0];const t=`${esc(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`;return o.pp?`<div class="sub dealline">Aanbieding bij ${esc(o.shop)}: ${t}</div>`:`<div class="sub dealline">In de folder bij ${esc(o.shop)}: ${t}</div>`};
+const dealLine=x=>{const h=dealsFor.find(y=>y.key===listKey(x));if(!h)return "";const o=h.offers[0];const t=`${dealWhat(o)}${nbEur(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`;return o.pp?(o.exact?`<div class="sub dealline">Aanbieding bij ${esc(o.shop)}: ${t}</div>`:`<div class="sub dealline">Lijkt erop, bij ${esc(o.shop)}: ${t}</div>`):`<div class="sub dealline">In de folder bij ${esc(o.shop)}: ${t}</div>`};
 let toastT=0;
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},2200)}
 // Op het lijstje. to: waar het heen moet (hoofdknop: de gekozen winkel, "" = nog zonder winkel); zonder to de winkel van de rij (plusknop).

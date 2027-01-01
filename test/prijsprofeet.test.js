@@ -16,7 +16,7 @@ test('gewone korting: prijs, van-prijs, geldigheid, winkelnaam en link', () => {
 });
 
 test('wat niet voor één stuk geldt, telt niet als prijs maar staat er wel bij', () => {
-  for (const x of [{ t: 'one_plus_one', d: ['1+1 gratis'], p: 2.5, mq: 2, mp: 4.99 }, { t: 'percentage', d: ['2e halve prijs'] }, { t: null, d: ['2e halve prijs'] }, { t: 'volume', d: ['10% volumevoordeel'] }, { t: 'starting', d: ['vanaf 1.99'] }, { t: null, d: ['3 stuks 5.00'] }, { t: null, d: [], mq: 2, mp: 5 }]) {
+  for (const x of [{ t: 'one_plus_one', d: ['1+1 gratis'], p: 2.5, mq: 2, mp: 4.99 }, { t: 'percentage', d: ['2e halve prijs'] }, { t: null, d: ['2e halve prijs'] }, { t: 'volume', d: ['10% volumevoordeel'] }, { t: 'starting', d: ['vanaf 1.99'] }, { t: null, d: ['3 stuks 5.00'] }, { t: 'multi_buy', d: [] }, { t: 'one_plus_one', d: [] }, { t: null, d: [], mq: 2, mp: 5 }]) {
     const o = one(x);
     assert.strictEqual(o.price, null, JSON.stringify(x)); assert.ok(o.deal, JSON.stringify(x)); assert.strictEqual(o.normal, 4.99);
   }
@@ -81,4 +81,41 @@ test('bij het product: "dit product" ook bij 1+1 gratis; een andere grootte of v
   assert.deepStrictEqual([by.plus, by.jumbo, by.vomar, by.spar], [true, true, true, false]);
   const it = F.forItems(list, [{ key: 'n:x', name: 'Calvé Pindakaas 650 g' }, { key: 'n:y', name: 'Halfvolle melk' }]);
   assert.deepStrictEqual(it.map((x) => x.key), ['n:x']); assert.strictEqual(it[0].offers[0].shop, 'Plus');
+});
+
+// Echte antwoorden van 1-1-2027
+test('echte gevallen: lege actietekst, tegenstrijdige bedragen, dubbele en schreeuwende teksten', () => {
+  const d = (o) => { const r = one(o); return [r.price, r.deal]; };
+  assert.deepStrictEqual(d({ p: 8.32, o: 16.65, t: 'one_plus_one', mq: 2, mp: 16.65, d: [] }), [null, '1+1 gratis'], 'Hoogvliet, Page');
+  assert.deepStrictEqual(d({ p: 2.99, o: 3.99, t: 'one_plus_one', mq: 2, mp: 5.99, d: [] }), [null, '2e halve prijs'], 'Plus, Rosewood');
+  assert.deepStrictEqual(d({ p: 1.19, o: 1.79, t: 'one_plus_one', mq: 6, mp: 7.16, d: [] }), [null, '4+2 gratis'], 'Plus, Sheba');
+  assert.deepStrictEqual(d({ p: 2, o: 2.09, t: 'multi_buy', mq: 2, mp: 4, d: [] }), [null, '2 voor € 4,00'], 'Plus, kipfilet');
+  assert.deepStrictEqual(d({ p: 9.99, o: 13.49, t: 'multi_buy', d: [] }), [null, 'korting bij meer stuks'], 'Plus, Ariel');
+  assert.deepStrictEqual(d({ p: 4.95, o: null, t: 'one_plus_one', d: [] }), [null, 'korting bij meer stuks'], 'Coop, Page');
+  assert.deepStrictEqual(d({ p: 5.89, o: null, t: null, d: ['per stuk 3,99'] }), [null, 'per stuk € 3,99'], 'DekaMarkt, Magnum: de tekst noemt een ander bedrag');
+  assert.deepStrictEqual(d({ p: 0.67, o: 0.84, d: ['12-pack 7,99'] }), [null, '12-pack € 7,99'], 'DekaMarkt: één blikje');
+  assert.deepStrictEqual(d({ p: 7.99, o: 9.79, d: ['12-pack 7,99'] }), [7.99, ''], 'DekaMarkt: het hele pak');
+  assert.deepStrictEqual(d({ p: 2.63, o: 3.49, d: ['100 GRAM VOOR 2.39'] }), [null, '100 gram voor € 2,39'], 'AH, per gewicht');
+  assert.deepStrictEqual(d({ p: 0.99, o: 2.29, d: ['VOOR 0.99'] }), [0.99, '']);
+  assert.deepStrictEqual(d({ p: 2.99, o: 4.49, d: ['per stuk 2,99'] }), [2.99, '']);
+  assert.deepStrictEqual(d({ p: 2.99, o: 5.49, d: ['Actie'] }), [2.99, '']);
+  assert.deepStrictEqual(d({ p: 3.49, d: ['50% korting', '50% KORTING'] }), [3.49, '50% korting']);
+  assert.deepStrictEqual(d({ t: 'one_plus_one', mq: 3, mp: 4.99, d: ['1 + 2 GRATIS'] }), [null, '1+2 gratis']);
+  assert.deepStrictEqual(d({ t: 'one_plus_one', mq: 2, mp: 4.99, d: ['1 + 1 gratis', '1 + 1 GRATIS'] }), [null, '1+1 gratis']);
+  assert.deepStrictEqual(d({ t: 'multi_buy', mq: 2, mp: 12, d: ['2 VOOR 12.00'] }), [null, '2 voor € 12,00']);
+  assert.deepStrictEqual(d({ t: 'limited', p: 11.99, o: null, d: ['OP=OP'] }), [11.99, 'OP=OP']);
+  assert.strictEqual(d({ t: 'one_plus_one', mq: 2, mp: 7.49, o: 4.99, d: ['2e Halve Prijs', '2E HALVE PRIJS'] })[1], '2e halve prijs');
+});
+
+test('lijstje: geen aanbieding van een duidelijk andere grootte, per winkel de beste, en precies dit product eerst', () => {
+  const list = P.parse({ source: 'PrijsProfeet', items: [
+    { r: 'dirk', n: 'Coca-Cola Zero', b: 'Coca-Cola', q: '330 ml', p: 0.59, o: 0.77, t: 'percentage', d: ['Actie'] },
+    { r: 'jumbo', n: 'Coca-Cola Zero Sugar 6 x 1,5 L', b: 'Coca-Cola', q: '6 x 1.5 L', p: 12.46, o: 15, t: 'percentage', d: [] },
+    { r: 'albert_heijn', n: 'Coca-Cola Zero sugar', b: 'Coca-Cola', q: '1,5 l', p: 1.99, o: 2.69, t: 'percentage', d: ['25% korting'] },
+    { r: 'albert_heijn', n: 'Coca-Cola Zero sugar lemon', b: 'Coca-Cola', q: '1,5 l', p: 1.89, o: 2.69, t: 'percentage', d: ['25% korting'] },
+    { r: 'coop', n: 'Coca-Cola Zero', b: 'Coca-Cola', q: 'fles', p: 2.29, o: 2.69, t: 'percentage', d: [] },
+  ] });
+  const r = F.forItems(list, [{ key: 'a', name: 'Coca-Cola Zero 1,5 l' }])[0].offers.map((o) => [o.shop, o.price, o.exact]);
+  assert.deepStrictEqual(r, [['Albert Heijn', 1.99, true], ['Coop', 2.29, false]]);
+  assert.strictEqual(F.forItems(list, [{ key: 'a', name: 'Coca-Cola Zero' }])[0].offers.length, 3, 'zonder grootte op het lijstje: alles wat erop lijkt');
 });
