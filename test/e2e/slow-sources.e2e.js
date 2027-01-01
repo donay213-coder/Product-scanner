@@ -14,7 +14,7 @@ const run = (hang) => setup({
   const a = run('op');
   await a.scan('5449000000996'); await a.wait(400);
   a.ok(/Plus/.test(a.strip(a.mk('prices').innerHTML)) && /€ 0,89/.test(a.strip(a.mk('prices').innerHTML)), 'Open Prices hangt: supermarktprijzen staan er toch');
-  a.ok(/Open Prices.*niet bereikbaar|Open Prices.*traag/i.test(a.strip(a.mk('pricesNote').textContent)), 'en de app zegt dat Open Prices niet antwoordde: ' + a.mk('pricesNote').textContent);
+  a.ok(/Gebruikersprijzen nu niet bereikbaar/i.test(a.strip(a.mk('pricesNote').textContent)), 'en de app zegt dat Open Prices niet antwoordde: ' + a.mk('pricesNote').textContent);
   const b = run('off');
   await b.scan('5449000000996'); await b.wait(400);
   b.ok(b.mk('pricesNote').textContent.length > 0, 'Open Food Facts hangt: de scan loopt niet vast: ' + b.mk('pricesNote').textContent);

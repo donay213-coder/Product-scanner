@@ -87,7 +87,7 @@ const n = (s) => calls.filter((u) => u.includes(s)).length;
   // limiet
   f.sal = '429'; f.old = '429';
   mk('eanInput').value = 'hagelslag'; submit('eanForm'); await wait(450);
-  ok(/10 zoekopdrachten per minuut/.test(out()), 'limietmelding: ' + out().slice(-120));
+  ok(/even druk.*over een minuut/.test(out()), 'limietmelding: ' + out().slice(-120));
   f.sal = 'ok'; f.old = 'ok';
   mk('eanInput').value = 'hagelslag'; submit('eanForm'); await wait(450);
   ok(/Pindakaas oude zoekfunctie/.test(out()), 'na de limiet opnieuw proberen werkt (mislukking niet bewaard)');

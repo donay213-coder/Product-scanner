@@ -95,3 +95,32 @@ test('met de namen van KoopWizer: één ei, rode uien, winterpeen, tarwebloem en
   assert.deepEqual(names('bloem'), ['Tarwebloem']);
   assert.deepEqual(names('gehakt'), ['Half-om-half gehakt']);
 });
+
+test('recept: winkelnamen, blikjes en verpakkingswoorden', () => {
+  assert.deepEqual(short(R.parseLine('1 stukje gember')), { qty: 1, unit: 'stuk', name: 'gember', pantry: false });
+  assert.deepEqual(short(R.parseLine('8 stronken witlof')), { qty: 8, unit: 'stronk', name: 'witlof', pantry: false });
+  assert.equal(R.parseLine('300 ml lauw water').pantry, true);
+  assert.equal(R.askText('ham'), 'achterham');
+  assert.equal(R.askText('preien'), 'prei');
+  assert.equal(R.askText('geraspte Parmezaanse kaas'), 'parmigiano reggiano');
+  const it = (n, p, s, aisle) => ({ ...M.prepareItem({ n, l: n, p, s }), aisle });
+  const index = S.buildIndex([{ key: 'dirk', items: [it('Tonijn in zonnebloemolie', 1.79, '145 g', 'conserven'), it('Tonijnsalade', 1.69, '175 g', 'kaas'), it('Kattenvoer tonijn', 0.49, '85 g', 'dieren'), it('Elstar appels', 1.99, '1 kg', 'groente'),
+    it('Appel kaneelcake', 0.99, '400 g', 'ontbijt'), it('Achterham', 1.55, '80 g', 'kaas'), it('Ham kaas croissant', 0.88, '', 'brood')] }], (k) => k);
+  const opt = (line) => { const p = R.parseLine(line); return R.options(S.searchLocal(index, R.searchQuery(p.name), { max: 300 }), p.name, '', p).map((x) => x.name); };
+  assert.deepEqual(opt('2 blikken tonijn'), ['Tonijn in zonnebloemolie']);
+  assert.deepEqual(opt('1 appel'), ['Elstar appels']);
+  assert.deepEqual(opt('200 g ham'), ['Achterham']);
+});
+
+test('recept: het merk telt niet als extra woord, en saus in ml mag in gram verkocht worden', () => {
+  const it = (n, own, p, s, aisle) => ({ ...M.prepareItem({ n, l: n, p, s }), own, aisle });
+  const index = S.buildIndex([{ key: 'dirk', items: [it('Hoogland Remouladesaus', 'remouladesaus', 0.99, '150 g', 'vlees'), it("G'woon Frambozen", 'frambozen', 2.95, '250 g', 'diepvries'), it('Wicky Framboos', 'framboos', 0.99, '1,5 l', 'dranken'),
+    it('Altijd Handig Avocado Snijder', 'avocado snijder', 1.25, '', 'huishouden'), it('Eat me Avocado', 'avocado', 1.49, '', 'groente'), it('Sum & Sam Kokosmelk', 'kokosmelk', 1.29, '25 cl', 'pasta'),
+    it('Zoete uien 3 stuks', 'zoete uien 3 stuks', 1.95, '3 stuks', 'groente'), it('Gele uien', 'gele uien', 0.89, '', 'groente')] }], (k) => k);
+  const opt = (line) => { const p = R.parseLine(line); return R.options(S.searchLocal(index, R.searchQuery(p.name), { max: 300 }), p.name, '', p).map((x) => x.name); };
+  assert.deepEqual(opt('200 ml remouladesaus'), ['Hoogland Remouladesaus']);
+  assert.deepEqual(opt('250 g frambozen'), ["G'woon Frambozen"]);
+  assert.deepEqual(opt('2 rijpe avocado\'s'), ['Eat me Avocado']);
+  assert.deepEqual(opt('400 ml kokosmelk'), ['Sum & Sam Kokosmelk']);
+  assert.deepEqual(opt('½ ui'), ['Gele uien', 'Zoete uien 3 stuks']);
+});

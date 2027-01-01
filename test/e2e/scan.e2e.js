@@ -32,7 +32,7 @@ for(const s of scripts)vm.runInContext(s,ctx);
   ok(/Jumbo/.test(strip(els.best.innerHTML))&&/€ 3,09/.test(strip(els.best.innerHTML)),'goedkoopste: Jumbo € 3,09');
   ok(/Spar Centrum/.test(strip(els.prices.innerHTML)),'Open Prices-prijs staat in de lijst');
   ok(/g-c on/.test(els.grades.innerHTML)&&/NOVA/.test(els.grades.innerHTML)&&/Eco-Score/.test(els.grades.innerHTML),'Nutri-Score C, NOVA en Eco-Score getoond');
-  ok(/Supermarktprijzen van KoopWizer/.test(els.pricesNote.textContent)&&/Bron: KoopWizer/.test(els.kwSrc.innerHTML)&&els.kwSrc.hidden===false,'bronvermelding onder de prijzen, met link');
+  ok(/Supermarktprijzen kunnen een dag oud zijn/.test(els.pricesNote.textContent)&&!/KoopWizer/.test(els.pricesNote.textContent),'onder de prijzen staat hoe oud ze kunnen zijn, zonder bron');
   ok((els.promos.innerHTML.match(/<a /g)||[]).length>0&&(els.chips.innerHTML.match(/<a /g)||[]).length>0&&(els.webshops.innerHTML.match(/<a /g)||[]).length>0,'links naar acties, supermarkten en webshops');
   mk('nameInput').value='halfvolle melk 1 l';
   handlers.nameForm.submit({preventDefault(){}});

@@ -116,7 +116,7 @@ const pos=(t,s)=>t.indexOf(s);
   await scan('8710000000066'); // categorie die nog niet in het geheugen staat
   fire('altBtn','click',{});await wait(500);
   t=alt();
-  ok(/10 zoekopdrachten per minuut/.test(t),'limietmelding: '+t.slice(0,160));
+  ok(/even druk.*over een minuut/.test(t),'limietmelding: '+t.slice(0,160));
   ok(!/Bekijk/.test(t),'geen resultaten bij limiet');
   flags.rate429=false;
   fire('altBtn','click',{});await wait(700);
@@ -134,7 +134,7 @@ const pos=(t,s)=>t.indexOf(s);
   // 9. voorkeurenpaneel
   ok(els.prefAlg&&els.prefAlg.innerHTML.includes('data-alg="en:milk"')&&els.prefAlg.innerHTML.includes('Melk')&&els.prefAlg.innerHTML.includes('Pinda'),'allergenenlijst bevat Melk en Pinda\'s');
   const note=(html.match(/<p class="mut" id="prefsNote">([\s\S]*?)<\/p>/)||[])[1]||'';
-  ok(/Open Food Facts/.test(note)&&/controleer altijd de verpakking/i.test(note)&&/geen medisch advies/.test(note),'voorkeurenpaneel: bron, "geen medisch advies" en "controleer altijd de verpakking"');
+  ok(/ingevuld door vrijwilligers/.test(note)&&/controleer altijd de verpakking/i.test(note)&&/geen medisch advies/.test(note),'voorkeurenpaneel: door vrijwilligers, "geen medisch advies" en "controleer altijd de verpakking"');
   // 10. oude zoekfunctie weigert (Load failed, zoals op de iPhone): de nieuwe zoekdienst gaat eerst
   flags.sal='ok';flags.v2throw=true;
   fire('prefAlg','change',{target:{dataset:{alg:'en:milk'},checked:true}}); // melk-allergie: test dat de nieuwe veldnamen (allergens, states) gelezen worden

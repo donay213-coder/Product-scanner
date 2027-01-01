@@ -94,7 +94,7 @@ const out = () => mk('foodOut').innerHTML, txt = () => strip(out()).replace(/ /g
   flags.down = false; await open(false); await open(true);
   ok(/nog geen ingrediënten/.test(txt()), 'opnieuw openklappen probeert het opnieuw');
   await scan('8710000000077'); await wait(300); await open();
-  ok(/Open Food Facts is even druk/.test(txt()), 'te veel verzoeken (429): zeggen dat het zo weer lukt: ' + txt());
+  ok(/Het is even druk/.test(txt()), 'te veel verzoeken (429): zeggen dat het zo weer lukt: ' + txt());
   flags.busy = false; await open(false); await open(true);
   ok(/nog geen ingrediënten/.test(txt()), 'daarna lukt het wel');
 

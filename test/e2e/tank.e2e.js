@@ -21,7 +21,7 @@ const routes = (u, r) => { if (u.startsWith('https://srv.test/tank?')) return r(
   t.ok(/lat=52\.52&lng=13\.40&type=e5/.test(q), 'locatie afgerond op ~1 km, Super E5: ' + q);
   const out = t.strip(t.mk('tankOut').innerHTML);
   t.ok(out.indexOf('ARAL') < out.indexOf('JET') && /€ 1,729/.test(out) && /1,2 km · Hauptstr/.test(out) && /dicht/.test(out), 'goedkoopste eerst, prijs met 3 decimalen, afstand, dicht gemeld: ' + out);
-  t.ok(t.mk('tankSrc').hidden === false, 'bronvermelding zichtbaar');
+  t.ok(t.mk('srcTank').hidden === false, 'bron staat erbij in de regel onderaan');
   t.click('tankType', { tt: 'diesel' }); t.click('tankBtn'); await t.wait(100);
   t.ok(t.calls.filter((u) => String(u).includes('/tank?')).pop().includes('type=diesel') && t.ls.tankType === '"diesel"', 'diesel gekozen en onthouden');
   reply = () => ({ stations: [], disabled: true }); t.click('tankBtn'); await t.wait(100);

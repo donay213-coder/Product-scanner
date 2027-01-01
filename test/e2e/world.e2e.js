@@ -86,7 +86,7 @@ const part = (h, a, b) => { const i = h.indexOf(a); if (i < 0) return ''; const 
   t2.ok(/Het pindakaas kookboek/.test(p3) && h3.includes('https://covers.openlibrary.org/b/id/5-M.jpg'), 'boek uit Open Library met omslag');
   t2.ok(!/Hagelslag/.test(p3), 'wat niet past niet');
   t2.ok(p3.indexOf('Pindakaas naturel') < p3.indexOf('lippenbalsem'), 'met prijs eerst');
-  t2.ok(/Open Library/.test(t2.mk('zoekNote').textContent), 'onderin: ook de productdatabases');
+  t2.ok(/open productdatabases/.test(t2.mk('zoekNote').textContent), 'onderin: ook de productdatabases');
   t2.click('zoekOut', { code: '9789031234567' }); await t2.wait(400);
   t2.ok(t2.mk('scanView').hidden === false, 'tikken op een product opent de prijsvergelijking');
 })();

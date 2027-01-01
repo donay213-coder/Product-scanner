@@ -25,7 +25,7 @@ const A = () => strip(els.allergens && els.allergens.innerHTML);
   ok(/Bevat: pinda's/.test(a), 'bevat pinda\'s');
   ok(/Kan sporen bevatten: noten/.test(a), 'kan sporen bevatten: noten');
   ok(/vegan/.test(a), 'vegan getoond');
-  ok(/Open Food Facts/.test(a) && /controleer altijd de verpakking/i.test(a), 'bron en "controleer altijd de verpakking" bij de allergenen');
+  ok(!/Open Food Facts/.test(a) && /controleer altijd de verpakking/i.test(a), 'geen bron, wel "controleer altijd de verpakking" bij de allergenen');
   ok(!/class="hit"/.test(els.allergens.innerHTML), 'zonder eigen allergenen niets gemarkeerd');
   ok(/data-open-prefs/.test(els.allergens.innerHTML) && /Mijn allergieën instellen/.test(a), 'knop om je allergieën in te stellen');
   click('allergens', { openPrefs: '1' });

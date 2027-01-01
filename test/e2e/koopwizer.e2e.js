@@ -35,8 +35,8 @@ const delen = [async () => {
   ok(/actie: 2 voor 8,00/.test(rows), 'actie bij Albert Heijn: 2 voor 8,00');
   const best = t.strip(t.els.best.innerHTML);
   ok(best.includes('Hoogvliet') && best.includes('P' + oud.slice(1)) && /Goedkoopst met een nieuwe prijs: Dirk € 4,35/.test(best), 'bovenaan: oude prijs met datum, en de goedkoopste met een nieuwe prijs: ' + best);
-  ok(/href="https:\/\/www\.koopwizer\.com\/search\?q=[^"]*"[^>]*>Bron: KoopWizer</.test(t.els.kwSrc.innerHTML) && t.els.kwSrc.hidden === false, 'Bron: KoopWizer, met link');
-  ok(/KoopWizer/.test(t.els.pricesNote.textContent), 'bron in de uitleg: ' + t.els.pricesNote.textContent);
+  ok(/^https:\/\/www\.koopwizer\.com\/search\?q=/.test(t.mk('srcKw').href), 'de bronregel onderaan linkt naar de bladzijde van KoopWizer: ' + t.mk('srcKw').href);
+  ok(/Supermarktprijzen kunnen een dag oud zijn/.test(t.els.pricesNote.textContent) && !/KoopWizer/.test(t.els.pricesNote.textContent), 'uitleg zonder bron: ' + t.els.pricesNote.textContent);
   ok(ASK(t)[0] === 'Calvé Pindakaas' && ASK(t).filter((q) => /Calvé/.test(q)).length === 1, 'één vraag over het product, met merk en naam en zonder inhoud: ' + ASK(t));
   ok(ASK(t).length <= 3 && ASK(t).slice(1).every((q) => /^Pindakaas/.test(q)), 'en voor goedkopere keuzes het soort product');
   ok(/href="https:\/\/www\.dirk\.nl\/boodschappen[^"]*44287"/.test(t.els.prices.innerHTML), 'link naar het product bij de winkel');
@@ -66,14 +66,14 @@ const delen = [async () => {
   await typ('pindakaas', 900);
   ok(ASK(z).length >= 1 && ASK(z).every((q) => /^pindakaas/.test(q)), 'even gestopt: één zoekwoord gevraagd: ' + ASK(z));
   const typed = z.strip(z.els.searchOut.innerHTML);
-  ok(/Calvé Smeuïge Pindakaas Regular/.test(typed) && /5 winkels/.test(typed) && /Bron: KoopWizer/.test(typed), 'de resultaten staan er vanzelf, met bron: ' + typed.slice(0, 200));
+  ok(/Calvé Smeuïge Pindakaas Regular/.test(typed) && /5 winkels/.test(typed) && !/KoopWizer/.test(typed), 'de resultaten staan er vanzelf, zonder bron tussendoor: ' + typed.slice(0, 200));
   const n = ASK(z).length; z.submit('eanForm'); await z.wait(500);
   ok(ASK(z).length === n, 'daarna op Zoek: niet nog eens vragen');
 }, async () => {
   const w = setup({ routes: routes() }), ok = w.ok;
   w.mk('zoekInput').value = 'calve pindakaas'; w.submit('zoekForm'); await w.wait(500);
   const world = w.strip(w.els.zoekOut.innerHTML);
-  ok(/5 winkels/.test(world) && /Bron: KoopWizer/.test(world) && world.includes(`prijs van ${nl(OUD)}, kan oud zijn`), 'tabblad Zoeken: hetzelfde, met de datum bij de oude prijs: ' + world.slice(0, 200));
+  ok(/5 winkels/.test(world) && !/KoopWizer/.test(world) && world.includes(`prijs van ${nl(OUD)}, kan oud zijn`), 'tabblad Zoeken: hetzelfde, met de datum bij de oude prijs: ' + world.slice(0, 200));
 }, async () => {
   // 3. Een soort product: ook de goedkoopste erbij vragen, anders mist het huismerk
   const s = setup({ routes: routes({ kw: (u, r) => { const a = setup.kw(MELK, u); if (!u.includes('sort=cheapest')) a.data = a.data.filter((p) => p.brand !== '1 de Beste').slice(0, 20); return r(a); } }) }), ok = s.ok;
@@ -84,11 +84,11 @@ const delen = [async () => {
   await Promise.all([['storing', (u, r) => r({}, 500)], ['te druk', (u, r) => r({}, 429)], ['onleesbaar', { raar: 1 }], ['hangt', () => new Promise(() => {})]].map(async ([naam, kw]) => {
     const s = setup({ routes: routes({ kw }) }), ok = s.ok;
     await s.scan('8710908000000'); if (naam === 'hangt') await s.wait(6200);
-    ok(/Pindakaas/.test(s.strip(s.els.prod.innerHTML)) && /KoopWizer niet bereikbaar/.test(s.els.pricesNote.textContent) && s.els.kwSrc.hidden, `${naam}: product gevonden, en gezegd dat de prijzen er nu niet zijn`);
+    ok(/Pindakaas/.test(s.strip(s.els.prod.innerHTML)) && /Supermarktprijzen nu niet bereikbaar/.test(s.els.pricesNote.textContent), `${naam}: product gevonden, en gezegd dat de prijzen er nu niet zijn`);
     s.mk('nameInput').value = 'calve pindakaas 350 g'; s.submit('nameForm'); await s.wait(300);
     ok(ASK(s).length === 1, `${naam}: een minuut met rust gelaten: ` + ASK(s).length);
     s.mk('zoekInput').value = 'hagelslag'; s.submit('zoekForm'); await s.wait(400);
-    ok(/KoopWizer is nu niet bereikbaar|KoopWizer \(supermarktprijzen\) was niet bereikbaar/.test(s.strip(s.els.zoekOut.innerHTML)), `${naam}: ook bij zoeken gezegd: ` + s.strip(s.els.zoekOut.innerHTML).slice(0, 160));
+    ok(/supermarktprijzen zijn nu niet bereikbaar/.test(s.strip(s.els.zoekOut.innerHTML)), `${naam}: ook bij zoeken gezegd: ` + s.strip(s.els.zoekOut.innerHTML).slice(0, 160));
   }));
 }, async () => {
   // 5. Storing terwijl de telefoon de prijzen nog weet: die blijven staan
@@ -97,7 +97,7 @@ const delen = [async () => {
   await s.scan('8710908000000'); stuk = true; clock.t += 7 * 3600e3;
   const n = ASK(s).length; await s.scan('8710908000000');
   ok(ASK(s).length > n, 'na zes uur vraagt de app opnieuw');
-  ok(/Dirk.*€ 4,35/.test(rowsOf(s)) && /eerder bewaard \(nu niet bereikbaar\)/.test(s.els.pricesNote.textContent), 'storing: de bewaarde prijzen, en dat staat erbij: ' + s.els.pricesNote.textContent);
+  ok(/Dirk.*€ 4,35/.test(rowsOf(s)) && /van eerder \(nu niet bereikbaar\)/.test(s.els.pricesNote.textContent), 'storing: de bewaarde prijzen, en dat staat erbij: ' + s.els.pricesNote.textContent);
 }, async () => {
   // 6. Lijstje verversen: verse prijs erin, en de melding verdwijnt
   const it = (shop, price) => ({ id: shop, ean: '', q: 'Calvé Pindakaas 650 g', name: 'Calvé Pindakaas 650 g', price, qty: 1, done: false, alt: null, pm: { [shop]: price }, upd: 1, od: { [shop]: NOW - 99 * DAY } });

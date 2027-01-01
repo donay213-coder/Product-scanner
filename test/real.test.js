@@ -89,3 +89,8 @@ test('wat de app vraagt: haverdrink bij havermelk, kipfilet erbij bij kip', () =
   for (const [q, want] of [['kip', 'kipfilet'], ['Zalm', 'zalmfilet'], ['ham', 'achterham'], ['peren', 'conference peren'], ['druiven', 'witte druiven'], ['roomboter', 'roomboter ongezouten']]) assert.deepStrictEqual(K.second(q, items), { q: want, cheap: false }, q);
   assert.ok(Search.synonyms('havermelk').includes('haverdrink'));
 });
+
+test('een bijvoeglijk woord mag erachter staan: Paprika rood is rode paprika', () => {
+  for (const [q, n] of [['rode paprika', 'Paprika rood'], ['groene pesto', 'Pesto Groen'], ['kruimige aardappelen', 'Aardappelen kruimig los'], ['halfvolle melk', 'Melk halfvol'], ['tortellini', 'Tortellini kaas']]) assert.ok(Real.isIt(q, n), `${n} is ${q}`);
+  for (const [q, n] of [['rode kool', 'Witte kool'], ['rode paprika', 'Paprika groen'], ['honing', 'Honing ringen']]) assert.ok(!Real.isIt(q, n), `${n} is geen ${q}`);
+});

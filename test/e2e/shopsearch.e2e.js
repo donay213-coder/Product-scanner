@@ -52,7 +52,7 @@ const openPick = (t) => { if (t.mk('basketCard').hidden) t.click('listPickHead')
   const f = t.mk('shopFound').innerHTML, fs = t.strip(f);
   t.ok(/Gevonden bij Buurtwinkel Kok/.test(fs) && /2 producten/.test(fs), 'kop met aantal: ' + fs.slice(0, 120));
   t.ok(/&lt;b&gt;Melk&lt;\/b&gt; halfvol/.test(f) && !/<b>Melk/.test(f), 'naam uit Open Prices veilig getoond');
-  t.ok(/Brood bruin/.test(fs) && /€ 2,49/.test(fs) && /aanbieding/.test(fs) && /€ 1,09/.test(fs) && /Open Prices/.test(fs) && /Utrecht/.test(fs), 'prijs, bron, plaats en aanbieding: ' + fs);
+  t.ok(/Brood bruin/.test(fs) && /€ 2,49/.test(fs) && /aanbieding/.test(fs) && /€ 1,09/.test(fs) && !/Open Prices/.test(fs) && /Utrecht/.test(fs), 'prijs, plaats en aanbieding: ' + fs);
   t.ok(JSON.parse(ls.shopFinds)['Buurtwinkel Kok'].items.length === 2, 'bewaard op de telefoon');
   // 4. plusje: op het lijstje
   const idx = (f.match(/data-sfadd="(\d+)"[^>]*aria-label="[^"]*Brood bruin/) || [])[1];
@@ -81,6 +81,6 @@ const openPick = (t) => { if (t.mk('basketCard').hidden) t.click('listPickHead')
   d.click('tabList'); openPick(d);
   d.mk('shopName').value = 'Testwinkel'; d.fire('shopName', 'input'); d.click('shopHits', { new: 'Testwinkel' }); await d.wait(150);
   const ds = d.strip(d.mk('shopFound').innerHTML);
-  d.ok(JSON.parse(d.ls.customShops).includes('Testwinkel') && /Open Prices niet bereikbaar/.test(ds) && !/Zoeken naar/.test(ds), 'zonder Open Prices: ' + ds);
+  d.ok(JSON.parse(d.ls.customShops).includes('Testwinkel') && /gebruikersprijzen zijn nu niet bereikbaar/.test(ds) && !/Zoeken naar/.test(ds), 'zonder Open Prices: ' + ds);
   d.ok(/data-sfre="1"/.test(d.mk('shopFound').innerHTML), 'knop opnieuw zoeken');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
