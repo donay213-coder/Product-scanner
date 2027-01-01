@@ -512,3 +512,32 @@ test('differs: "Gevonden als" alleen als de gevonden naam echt anders is', () =>
   assert.strictEqual(differs('8712345678906', 'Pindakaas'), true, 'alleen de barcode bekend: laat zien wat er gevonden is');
   assert.strictEqual(differs('Hagelslag puur', ''), false, 'geen gevonden naam');
 });
+
+// Gevonden in het echte bestand (1 jan 2027): "Coca-Cola Zero 1,5 l" kreeg bij Jumbo de prijs van 6 blikjes van 250 ml.
+const inChain = (key, rows) => ({ key, items: rows.map(([n, p, s, l], i) => require('../lib/match').prepareItem({ n, p, s, l: l || key + i })) });
+test('verpakking: 6 flesjes van 250 ml en één fles van 1,5 liter zijn niet hetzelfde', () => {
+  const Mx = require('../lib/match');
+  const chains = [
+    inChain('jumbo', [['Coca-Cola Zero Sugar 6 x 250 ml', 6.49, '6 x 250 ml']]),
+    inChain('dirk', [['Coca-Cola Zero', 2.59, '1,5 liter']]),
+    inChain('plus', [['Coca-Cola Zero sugar', 2.59, 'Per 1500 ml', 'coca-cola-zero-sugar-fles-1500-ml-837291'], ['Coca-Cola Zero sugar', 6.95, 'Per 1500 ml', 'coca-cola-zero-sugar-set-1500-ml-712384']]),
+  ];
+  const same = (q) => Mx.findSame(chains, Mx.buildQuery(q)).map((m) => `${m.chain} ${m.price}`).sort();
+  assert.deepStrictEqual(same({ name: 'Coca-Cola Zero Sugar', brand: 'Coca-Cola', qty: '1.5 l' }), ['dirk 2.59', 'plus 2.59'], 'één fles gescand');
+  assert.deepStrictEqual(same({ name: 'Coca-Cola Zero Sugar', brand: 'Coca-Cola', qty: '6 x 250 ml' }), ['jumbo 6.49', 'plus 6.95'], 'zes flesjes gescand; bij Plus staat "set" in de link');
+  const other = Mx.findCandidates(chains, Mx.buildQuery({ name: 'Coca-Cola Zero Sugar', brand: 'Coca-Cola', qty: '1.5 l' })).filter((c) => c.cls === 'size').map((c) => `${c.chain} ${c.sizeLabel}`);
+  assert.ok(other.includes('jumbo 6 × 25 cl'), 'de zes flesjes staan bij andere groottes');
+});
+test('verpakking: 4 x 500 ml is geen 8 x 250 ml; 1,98 liter zonder aantal blijft gewoon het 6-pack; eten en losse porties blijven gelijk', () => {
+  const Mx = require('../lib/match');
+  const cola = [inChain('dirk', [['Coca-Cola Regular', 6.29, '4 x 500 ml'], ['Coca-Cola Regular 8x25 cl', 4.99, '2 liter']])];
+  const q = (x) => Mx.buildQuery({ name: 'Coca-Cola Regular', brand: 'Coca-Cola', qty: x });
+  assert.deepStrictEqual(Mx.findSame(cola, q('8 x 250 ml')).map((m) => m.price), [4.99]);
+  assert.deepStrictEqual(Mx.findSame(cola, q('4 x 500 ml')).map((m) => m.price), [6.29]);
+  const bier = [inChain('hoogvliet', [['Grolsch Radler citroen', 6.16, '1.98 liter']])];
+  assert.deepStrictEqual(Mx.findSame(bier, Mx.buildQuery({ name: 'Radler citroen', brand: 'Grolsch', qty: '6 x 330 ml' })).map((m) => m.price), [6.16]);
+  const yog = [inChain('hoogvliet', [['Activia Yoghurt Pruim', 2.75, '500 gram']])];
+  assert.deepStrictEqual(Mx.findSame(yog, Mx.buildQuery({ name: 'Yoghurt pruim', brand: 'Activia', qty: '4 x 125 g' })).map((m) => m.price), [2.75]);
+  const zeep = [inChain('spar', [["Marcel's Green soap afwasmiddel", 3.79, '500 Milliliter']])];
+  assert.deepStrictEqual(Mx.findSame(zeep, Mx.buildQuery({ name: "Green soap afwasmiddel", brand: "Marcel's", qty: '500 x 1 ml' })).map((m) => m.price), [3.79], 'raar genoteerd: geen 500 flesjes');
+});

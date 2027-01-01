@@ -311,3 +311,17 @@ test('groupKinds: de soort met de meeste producten waar het woord echt het produ
   const res = [r('Elstar appels', 5), r('Kanzi appels', 5), r('Wicky Appel 1,5 l', 5), r('Appelsap 1 l', 3), r('Appeldrank 1 l', 3), r('Appelsientje Appelsap 1 l', 3)];
   assert.deepStrictEqual(S.groupKinds(res, require('../lib/aisles').byName).map((g) => g.key), ['groente', 'dranken']);
 });
+
+test('zoeken: 6 flesjes en één grote fles met dezelfde inhoud staan niet in één regel', () => {
+  const I = (n, p, s, l) => M.prepareItem({ n, p, s, l: l || n });
+  const chains = [
+    { key: 'jumbo', items: [I('Coca-Cola Zero Sugar 6 x 250 ml', 6.49, '6 x 250 ml')] },
+    { key: 'dekamarkt', items: [I('Coca-Cola Zero 6x25 cl', 5.99, '1,5 liter'), I('Coca-Cola Zero', 2.49, '1,5 liter')] },
+    { key: 'dirk', items: [I('Coca-Cola Zero', 2.59, '1,5 liter')] },
+    { key: 'plus', items: [I('Coca-Cola Zero', 6.95, 'Per 1500 ml', 'coca-cola-zero-set-1500-ml-1')] },
+  ];
+  const res = S.searchLocal(S.buildIndex(chains, (k) => k), 'coca cola zero').map((g) => g.offers.map((o) => `${o.shop} ${o.price}`).join(', ')).sort();
+  assert.deepStrictEqual(res, ['dekamarkt 2.49, dirk 2.59', 'dekamarkt 5.99, jumbo 6.49, plus 6.95']);
+  const six = [{ key: 'ah', items: [I('7up Regular 6-pack', 4.5, '6 x 0,33 l')] }, { key: 'hoogvliet', items: [I('7up Regular', 4.2, '1,98 liter')] }];
+  assert.strictEqual(S.searchLocal(S.buildIndex(six, (k) => k), '7up regular').length, 1, '1,98 liter is gewoon het 6-pack');
+});
