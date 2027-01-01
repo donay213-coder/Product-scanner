@@ -119,7 +119,7 @@ mark.ah{background:none;color:var(--red);font-weight:800;text-decoration:underli
 .nut{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}.nut th{font-size:13px;font-weight:600;color:var(--mut);text-align:right;padding:4px 0 4px 10px}.nut td{padding:5px 0;border-top:1px solid var(--line)}.nut td+td{text-align:right;padding-left:10px;white-space:nowrap}.nut tr.sub td:first-child{padding-left:14px;color:var(--mut)}
 .alg{margin-top:10px;font-size:15px}.alg .hit{color:var(--red);font-weight:800}
 .linkbtn{background:none;border:0;padding:0 4px;min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;color:inherit;font:inherit;cursor:pointer}
-.warnx{color:var(--red);font-weight:700}.osec{padding:10px 0 4px;border-top:1px solid var(--line);margin-top:10px}.osec h3{font-size:17px;margin:2px 0 6px}
+.warnx{color:var(--red);font-weight:700}.oudp{color:var(--mut);white-space:nowrap}#prices .sub.oudr{white-space:normal;overflow:visible;font-weight:700}.ksrc{margin:10px 0 0;font-size:13px}.ksrc a{color:inherit;display:inline-block;padding:13px 0;margin:-13px 0}.osec{padding:10px 0 4px;border-top:1px solid var(--line);margin-top:10px}.osec h3{font-size:17px;margin:2px 0 6px}
 .olist{margin:4px 0;padding-left:20px}.olist li{margin:8px 0}.olist a{color:inherit}
 a.btn{text-decoration:none}a.btn.pri{background:var(--ink);color:var(--bg)}
 .tip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#f3f1ea,#2a2926);line-height:1.45}.tip .lnk{margin-left:4px}
@@ -421,7 +421,7 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
 .answer .place{margin-top:4px;font-style:normal}
 .answer .big{display:grid;place-items:center;flex:none;width:140px;height:140px;margin:-8px -4px -10px 0;background:var(--fred);color:#fff;font-size:26px;letter-spacing:-.5px;clip-path:polygon(50% 0%,59.1% 10%,71.7% 5%,75.6% 17.9%,89.1% 18.8%,86.9% 32.2%,98.7% 38.9%,91% 50%,98.7% 61.1%,86.9% 67.8%,89.1% 81.2%,75.6% 82.1%,71.7% 95%,59.1% 90%,50% 100%,40.9% 90%,28.3% 95%,24.4% 82.1%,10.9% 81.2%,13.1% 67.8%,1.3% 61.1%,9% 50%,1.3% 38.9%,13.1% 32.2%,10.9% 18.8%,24.4% 17.9%,28.3% 5%,40.9% 10%);transform:rotate(-8deg)}
 .answer .big.long{font-size:21px}
-.answer .asub{font-weight:500}
+.answer .asub{font-weight:500}.answer .asub.oud{font-weight:700}
 .abtn{border-radius:999px;background:#000;color:#fff;min-height:56px}
 .abtn svg{color:var(--tag)}
 .p{font-size:20px}
@@ -602,6 +602,7 @@ html.s-lock{overflow:hidden}
     <ul class="list" id="prices"></ul>
     <p class="mut" id="scopeHint" hidden style="margin:10px 0 0"></p>
     <div id="border" hidden></div>
+    <p class="mut ksrc" id="kwSrc" hidden></p>
     <button class="linkbtn fixname" id="fixName" type="button" hidden>Verkeerd product? Zoek op naam</button>
     <details class="srcinfo"><summary>Over deze prijzen</summary><p class="mut" id="pricesNote"></p></details>
   </div>
@@ -849,7 +850,7 @@ html.s-lock{overflow:hidden}
   <details class="srow" id="aboutBox">
     <summary><span>Over deze app en privacy</span></summary>
     <h3>Wat de app doet</h3>
-    <p>Prijsscanner zoekt bij een barcode of productnaam de prijzen op die openlijk beschikbaar zijn en laat zien waar het product het goedkoopst is. Supermarktprijzen zijn online prijzen en kunnen in de winkel anders zijn; weekacties (zoals de Bonus) staan er niet in. Prijzen zijn een indicatie.</p>
+    <p>Prijsscanner zoekt bij een barcode of productnaam de prijzen op die openlijk beschikbaar zijn en laat zien waar het product het goedkoopst is. Supermarktprijzen zijn online prijzen en kunnen in de winkel anders zijn; niet alle weekacties (zoals de Bonus) staan erin. Is een prijs ouder dan een week, dan staat de datum erbij. Prijzen zijn een indicatie.</p>
     <p>Prijsscanner is een onafhankelijke app en is niet van bol of een andere winkel. Winkels zijn niet verantwoordelijk voor wat hier staat.</p>
     <h3>Privacy</h3>
     <ul>
@@ -862,7 +863,8 @@ html.s-lock{overflow:hidden}
           <li>bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt. Wat je tijdens het typen ziet, wordt op je telefoon gezocht;</li>
           <li>bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
-          <li>de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;</li>
+          <li>voor de nieuwste supermarktprijzen: de naam van het product dat je opent of scant, je zoekwoorden na Zoek, en bij het verversen de namen van de producten op je lijstje, naar KoopWizer (www.koopwizer.com). Wat je tijdens het typen ziet, gaat daar niet heen;</li>
+          <li>de andere supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub, en één klein bestand van GitHub met de datum van die prijzen;</li>
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
@@ -888,6 +890,7 @@ html.s-lock{overflow:hidden}
       <li><a href="https://world.openbeautyfacts.org" target="_blank" rel="noopener">Open Beauty Facts</a>, <a href="https://world.openproductsfacts.org" target="_blank" rel="noopener">Open Products Facts</a> en <a href="https://world.openpetfoodfacts.org" target="_blank" rel="noopener">Open Pet Food Facts</a>: productgegevens van verzorging, dierenvoer en andere producten, onder dezelfde licenties als Open Food Facts.</li>
       <li><a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a> (boeken), <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> (muziek en films) en <a href="https://www.upcitemdb.com" target="_blank" rel="noopener">UPCitemdb</a>: productnamen bij barcodes die de andere bronnen niet kennen.</li>
       <li><a href="https://prices.openfoodfacts.org" target="_blank" rel="noopener">Open Prices</a> van Open Food Facts: door gebruikers ingestuurde prijzen onder de Open Database License (ODbL).</li>
+      <li><a href="https://www.koopwizer.com" target="_blank" rel="noopener">KoopWizer</a>: online supermarktprijzen, elke nacht bijgewerkt, opgevraagd per product met bronvermelding.</li>
       <li><a href="https://www.checkjebon.nl" target="_blank" rel="noopener">Checkjebon</a>: online supermarktprijzen onder de MIT-licentie.</li>
       <li><a href="https://github.com/7ucardie/folder_scraper" target="_blank" rel="noopener">folder_scraper</a>: aanbiedingen uit de weekfolders van Albert Heijn, Jumbo, Hoogvliet, Aldi en Nettorama, onder de MIT-licentie.</li>
       <li>ZXing (barcodelezer): Apache-licentie 2.0.</li>
@@ -918,7 +921,7 @@ html.s-lock{overflow:hidden}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2026-12-26-5a898c0";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-9c71d3e";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1020,13 +1023,30 @@ function sizeCompare(a, b) {
   return Math.abs(a.amount - b.amount) / Math.max(a.amount, b.amount) < 0.03 ? 'same' : 'diff';
 }
 
+// Verpakking bij dranken: 6 flesjes van 250 ml en één fles van 1,5 liter zijn samen even groot, maar niet hetzelfde product.
+// Hoeveel flesjes of blikjes: een getal, MANY (wel meerdere, aantal niet genoemd), 1 (één fles) of 0 (niet te zien: "1,98 liter").
+const MANY = -1;
+const BOTTLES = new Set([500, 700, 750, 1000, 1250, 1500, 1750, 2000]); // gewone flessen en pakken: zonder aantal is dat er één
+const SETLINK = /(?:^|[-/])(?:set|tray|krimp|multipack|mixpack)(?:[-/]|$)/i; // Plus en SPAR zetten het alleen in de link
+const PACKLINK = /(?:^|[-/])(\d+)-?pack(?:[-/]|$)/i;
+function packsOf(size, pack, link) {
+  if (!size || size.unit !== 'ml') return 0;
+  if (pack > 1 && size.amount / pack >= 50) return pack; // "500 x 1 ml" is geen 500 flesjes
+  const m = link && PACKLINK.exec(link);
+  if (m && m[1] > 1) return Number(m[1]);
+  if (link && SETLINK.test(link)) return MANY;
+  return BOTTLES.has(Math.round(size.amount)) ? 1 : 0;
+}
+const samePacks = (a, b) => !a || !b || a === b || (a === MANY && b > 1) || (b === MANY && a > 1);
+
 function buildQuery({ name, brand, qty, q } = {}) {
   const text = q || [brand, name].filter(Boolean).join(' ');
   const toks = new Set(tokens(stripSize(text)));
   const brandToks = new Set(q ? [] : tokens(brand));
   for (const t of brandToks) toks.add(t);
   // Typt iemand zelf een naam, dan bepaalt die tekst het product; de inhoud van de gescande barcode telt dan niet mee.
-  return { text, tokens: toks, brand: brandToks, size: q ? parseSize(text) : parseSize(qty) || parseSize(text), pack: q ? packCount(text) : packCount(qty) || packCount(text), fromText: !!q };
+  const size = q ? parseSize(text) : parseSize(qty) || parseSize(text), pack = q ? packCount(text) : packCount(qty) || packCount(text);
+  return { text, tokens: toks, brand: brandToks, size, pack, packs: packsOf(size, pack), fromText: !!q };
 }
 
 function prepareItem(p) {
@@ -1046,7 +1066,7 @@ function prepareItem(p) {
     const sNum = (String(p.s || '').replace(',', '.').match(/\d+(?:\.\d+)?/) || [])[0];
     if (sNum && Math.abs(num(m[2]) - Number(sNum)) < 1e-9 && Number(m[1]) > 1) { pack = Number(m[1]); size = { unit: size.unit, amount: size.amount * pack }; }
   }
-  return { n: String(p.n), l: p.l || '', p: price, s: p.s || '', tokens: new Set(tokens(stripSize(p.n))), size, pack };
+  return { n: String(p.n), l: p.l || '', p: price, s: p.s || '', tokens: new Set(tokens(stripSize(p.n))), size, pack, packs: packsOf(size, pack, String(p.l || '')) };
 }
 
 function score(q, it) {
@@ -1217,7 +1237,8 @@ const NOISE = new Set(['original', 'originele', 'taste', 'regular', 'reg', 'clas
   'icetea', 'flavour', 'flavor', 'value', 'pack', 'uitdeelzak', 'uitdeelverpakking', 'voordeelverpakking', 'voordeelpak', 'toegevoegd']); // extra omschrijving die sommige winkels erbij zetten (Amstel Pilsener bier, Coca-Cola Zero sugar); niet 'pils': bij een biermerk is dat de soort (Brand Pils ≠ Brand Dubbelbock) // niet 'premium': Ketjap manis premium is een ander product // '100' = 100% (pinda, fruit); 'naturel' staat vaak alleen in de naam
 function toRow(key, it, s, high = 0.85) {
   const up = unitPrice(it.p, it.size);
-  return { chain: key, name: it.n, link: it.l, price: it.p, size: it.s, unit: up ? { v: Math.round(up.v * 100) / 100, label: up.label } : null, score: Math.round(s * 100) / 100, confidence: s >= high ? 'hoog' : 'middel' };
+  return { chain: key, name: it.n, link: it.l, price: it.p, size: it.s, unit: up ? { v: Math.round(up.v * 100) / 100, label: up.label } : null, score: Math.round(s * 100) / 100, confidence: s >= high ? 'hoog' : 'middel',
+    ...(it.at ? { at: it.at, kw: true, url: it.url || '', was: it.was || 0, deal: it.deal || '' } : {}) }; // verse prijs (lib/koopwizer.js)
 }
 const fmtNum = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 function fmtSize(z) {
@@ -1226,7 +1247,9 @@ function fmtSize(z) {
   return `${fmtNum(z.amount)} ${z.amount === 1 ? 'stuk' : 'stuks'}`;
 }
 function sizeLabel(it) {
-  if (it.pack && it.size) return `${it.pack} × ${fmtSize({ unit: it.size.unit, amount: it.size.amount / it.pack })}`;
+  const n = it.pack || (it.packs > 1 ? it.packs : 0);
+  if (n && it.size) return `${n} × ${fmtSize({ unit: it.size.unit, amount: it.size.amount / n })}`;
+  if (it.packs === MANY && it.size) return `${fmtSize(it.size)} (set)`;
   for (const src of [it.s, it.n]) {
     const m = MULTI_1.exec(String(src || ''));
     if (m) return `${m[1]} × ${fmtSize(toBase(num(m[2]), m[3]))}`;
@@ -1300,7 +1323,8 @@ function recallOk(qt, itT) {
 }
 // Zoek je zelf één fles of blikje, dan is een multipack (6 x 330 ml, 6-pack) niet hetzelfde.
 // Andersom niet: veel winkels noemen een multipack alleen bij het totaal ("7up Regular (1,98 liter)").
-const packOk = (q, it) => !(q.fromText && !(q.pack > 1) && it.pack > 1);
+// Bij dranken moet het aantal flesjes of blikjes kloppen, voor zover beide kanten dat laten zien.
+const packOk = (q, it) => !(q.fromText && !(q.pack > 1) && it.pack > 1) && samePacks(q.packs, it.packs);
 // cls: 'same' (zelfde grootte en variant, zeker gekoppeld), 'size' (andere of onbekende grootte), 'variant' (andere smaak of onzeker).
 // Een zoekvraag zonder grootte heeft geen "zelfde": alles wat geen variant is, wordt per grootte gegroepeerd.
 function findCandidates(chains, q0, { min = 0.6, perChain = 12, high = 0.85 } = {}) {
@@ -1346,6 +1370,8 @@ function pickSame(cands) {
   for (const c of cands || []) {
     if (c.cls !== 'same') continue;
     const b = best.get(c.chain);
+    // Staat het er twee keer (een verse prijs en een oude), dan telt de verse.
+    if (b && !!c.kw !== !!b.kw && Math.abs(c.score - b.score) <= 0.1) { if (c.kw) best.set(c.chain, c); continue; }
     // gelijke score: de naam die het dichtst bij ligt, daarna de goedkoopste
     if (!b || c.score > b.score || (c.score === b.score && (c.base > b.base || (c.base === b.base && c.price < b.price)))) best.set(c.chain, c);
   }
@@ -1376,7 +1402,7 @@ function groupOthers(cands, q) {
     if (!grp) g[c.cls].set(label, (grp = { label, key, dist: 9, byChain: new Map(), smaak: c.cls === 'variant' && (c.variant || []).some(isSmaak) }));
     grp.dist = Math.min(grp.dist, dist(c));
     const o = grp.byChain.get(c.chain);
-    if (!o || c.price < o.price) grp.byChain.set(c.chain, c);
+    if (!o || (!!c.kw !== !!o.kw ? c.kw : c.price < o.price)) grp.byChain.set(c.chain, c); // verse prijs gaat voor een oude
   }
   // Varianten (Zero, Cherry …): één regel per variant, in dezelfde grootte als het product of anders de dichtstbijzijnde.
   // De andere groottes van die variant hoeven er niet bij.
@@ -1387,7 +1413,7 @@ function groupOthers(cands, q) {
   }
   g.variant = new Map([...one.values()].map((x) => [x.grp.label, x.grp]));
   const fin = (m) => [...m.values()].map((grp) => {
-    const offers = [...grp.byChain.values()].sort((a, b) => a.price - b.price).map((o) => ({ chain: o.chain, price: o.price, unit: o.unit, name: o.name, size: o.size }));
+    const offers = [...grp.byChain.values()].sort((a, b) => a.price - b.price).map((o) => ({ chain: o.chain, price: o.price, unit: o.unit, name: o.name, size: o.size, ...(o.at ? { at: o.at } : {}) }));
     const b = offers[0];
     const u = offers.find((o) => o.unit);
     return { label: grp.label, smaak: grp.smaak, name: b.name, q: parseSize(b.name) ? b.name : [b.name, b.size].filter(Boolean).join(' '), offers, unitLabel: u ? u.unit.label : null, minUnit: Math.min(...offers.map((o) => (o.unit ? o.unit.v : Infinity))) };
@@ -1408,6 +1434,158 @@ function differs(name, matched) {
 
 const API = { norm, canon, tokens, differs, parseSize, stripSize, buildQuery, prepareItem, score, findMatches, unitPrice, sizeCompare, compareBasket, minByShop, freshOk, applyFresh, refreshable, isStale, ageText, alarmHit, newAlarm, findMatchesRaw, findCandidates, findSame, pickSame, findSameRaw, groupOthers, sizeLabel, STORE_WORDS, NOISE, KENMERK, isSmaak, isVariant: (t) => VARIANT.has(vt(t)), variantOf: (t) => (VARIANT.has(vt(t)) ? vt(t) : '') };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Match = API;
+
+})();</script>
+<script>(function(){
+// Verse supermarktprijzen van KoopWizer (openbare API, geen sleutel). De app vraagt ze per product of zoekwoord op en legt ze
+// bovenop de Checkjebon-gegevens: die blijven staan voor winkels en producten die KoopWizer niet heeft.
+// Koppelen: eerst op het artikelnummer van de winkel (staat in de link), anders op precies dezelfde woorden en grootte, en anders
+// als nieuw product in die winkel. De gewone regels voor "zelfde product" (lib/match.js) beslissen daarna zoals altijd.
+(function (root) {
+  const M = () => (typeof module !== 'undefined' && module.exports ? require('./match') : root.Match);
+  const DAY = 864e5;
+  const KEEP = 7 * DAY, AGAIN = 6 * 3600e3, MAXP = 1500, MAXQ = 300; // bewaren: 7 dagen, hooguit 1500 producten; na 6 uur opnieuw vragen
+  const OLD = 7 * DAY;      // ouder: de app zegt erbij dat de prijs oud kan zijn
+  const GONE = 30 * DAY;    // zo lang niet gezien: waarschijnlijk niet meer te koop, niet als nieuw product toevoegen
+  const SHOP = { albertheijn: 'ah', jumbo: 'jumbo', aldi: 'aldi', lidl: 'lidl', hoogvliet: 'hoogvliet', dirk: 'dirk', vomar: 'vomar',
+    dekamarkt: 'dekamarkt', poiesz: 'poiesz', ekoplaza: 'ekoplaza', plus: 'plus', spar: 'spar', coop: 'coop' };
+  // Winkels waarvan KoopWizer nu echt prijzen heeft (januari 2027); geen Plus, SPAR of Lidl.
+  const LIVE = ['ah', 'jumbo', 'dirk', 'hoogvliet', 'dekamarkt', 'vomar', 'poiesz', 'aldi', 'ekoplaza'];
+  // Artikelnummer in de link, alleen bij winkels waar Checkjebon hetzelfde nummer gebruikt (Hoogvliet en DekaMarkt hebben andere).
+  const NUM = { ah: /wi(\d+)/, jumbo: /-(\d+[A-Z]{2,4})\/?$/, dirk: /(?:^|\/)(\d+)\/?$/, vomar: /(?:^|\/)(\d+)\/?$/, poiesz: /(?:^|\/)(\d+)\/?$/ };
+  const LINKED = ['ah', 'jumbo', 'dirk', 'vomar', 'poiesz'];
+  const numOf = (shop, link) => { const m = NUM[shop] && NUM[shop].exec(String(link || '').split(/[?#]/)[0]); return m ? m[1] : ''; };
+  const safeDecode = (s) => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+  const https = (u) => (/^https:\/\//i.test(String(u || '')) ? String(u) : '');
+  const time = (s) => { const t = Date.parse(s || ''); return Number.isFinite(t) ? t : 0; };
+
+  const searchUrl = (q) => 'https://www.koopwizer.com/api/v1/products/search?limit=20&q=' + encodeURIComponent(q);
+  // Waar we op zoeken: merk en naam zonder inhoud (zo telt één antwoord voor alle groottes), het merk niet dubbel.
+  function queryText({ name, brand, q } = {}) {
+    const MM = M(), n = String(q || name || ''), b = q ? '' : String(brand || '').split(',')[0].trim();
+    const t = b && !(' ' + MM.norm(n) + ' ').includes(' ' + MM.norm(b) + ' ') ? b + ' ' + n : n;
+    return MM.stripSize(t).replace(/\s+/g, ' ').trim().slice(0, 100);
+  }
+
+  // "coca-cola-zero-4-x-1-5-liter" → "4 × 1,5 l". Leeg als er geen grootte in staat.
+  function sizeIn(text) {
+    const s = ' ' + safeDecode(String(text || '')).replace(/[-_/]+/g, ' ') + ' ';
+    const it = M().prepareItem({ n: s.replace(/(^|\D)([0-3]) (\d{1,2}) ?(l|liter|kg|kilo)\b/gi, (m, a, x, y, u) => (y === '0' || y === '1' ? m : `${a}${x}.${y} ${u}`)), p: 1, s: '' });
+    return it && it.size ? M().sizeLabel(it) : '';
+  }
+  const slug = (url) => String(url || '').split(/[?#]/)[0].split('/').filter(Boolean).slice(-2).join('/');
+  // De grootte van een product: uit de naam en uit de links van de winkels. Spreken die elkaar tegen, dan liever geen grootte.
+  function sizeOf(name, urls) {
+    const MM = M(), all = [sizeIn(name), ...urls.map((u) => sizeIn(slug(u)))].filter(Boolean).map((s) => ({ s, z: MM.parseSize(s), many: /×/.test(s) }));
+    if (!all.length) return '';
+    if (all.some((x) => MM.sizeCompare(x.z, all[0].z) !== 'same')) return '';
+    return (all.find((x) => x.many) || all[0]).s;
+  }
+
+  // Antwoord van de API → alleen wat we nodig hebben. null als het geen bruikbaar antwoord is.
+  function parse(json) {
+    if (!json || !Array.isArray(json.data)) return null;
+    const items = [];
+    for (const p of json.data) {
+      if (!p || !p.id || !p.name || !Array.isArray(p.offers)) continue;
+      const offers = [];
+      for (const o of p.offers) {
+        const c = o && SHOP[o.retailer], cents = o && o.priceCents, at = o && time(o.observedAt);
+        if (!c || !Number.isInteger(cents) || cents <= 0 || !at) continue; // zonder datum tonen we geen prijs
+        const was = Number.isInteger(o.regularPriceCents) && o.regularPriceCents > cents ? o.regularPriceCents / 100 : 0;
+        const many = o.promo && o.promo.minQuantity > 1 && o.promo.label ? String(o.promo.label).replace(/(\d)\.(\d\d)\b/g, '$1,$2').slice(0, 40) : '';
+        offers.push({ c, p: cents / 100, at, u: https(o.url), ...(was ? { was } : {}), ...(many ? { deal: many } : {}), ...((was || many) && o.promo && time(o.promo.validUntil) ? { until: time(o.promo.validUntil) } : {}) });
+      }
+      if (offers.length) items.push({ id: String(p.id), n: String(p.name).slice(0, 160), b: String(p.brand || '').slice(0, 60), s: sizeOf(p.name, offers.map((o) => o.u)), o: offers });
+    }
+    const url = https(json.meta && json.meta.canonical);
+    return { items, url: /^https:\/\/www\.koopwizer\.com\//.test(url) ? url : 'https://www.koopwizer.com' };
+  }
+
+  // Wat de telefoon bewaart: q = gestelde vragen, p = producten.
+  const empty = () => ({ q: {}, p: {} });
+  const valid = (db) => (db && db.q && db.p && typeof db.q === 'object' && typeof db.p === 'object' ? db : empty());
+  function merge(db, key, got, now) {
+    for (const it of got.items) db.p[it.id] = { ...it, t: now };
+    db.q[key] = { t: now, u: got.url };
+    return prune(db, now);
+  }
+  function prune(db, now) {
+    const cut = (o, max) => { const ks = Object.keys(o).filter((k) => { if (!o[k] || now - o[k].t > KEEP) { delete o[k]; return false; } return true; }); if (ks.length > max) ks.sort((a, b) => o[a].t - o[b].t).slice(0, ks.length - max).forEach((k) => delete o[k]); };
+    cut(db.q, MAXQ); cut(db.p, MAXP);
+    return db;
+  }
+  const asked = (db, key, now) => { const x = db.q[key]; return x && now - x.t < AGAIN && now >= x.t ? x : null; };
+
+  // Hooguit 45 vragen per minuut vanaf deze telefoon (KoopWizer staat er 60 toe). Geeft 0 (mag) of hoeveel ms wachten.
+  function limiter(max = 45, per = 60e3) {
+    const log = []; let until = 0;
+    return {
+      take(now) { while (log.length && now - log[0] >= per) log.shift(); const w = Math.max(until - now, log.length >= max ? per - (now - log[0]) : 0); if (w > 0) return w; log.push(now); return 0; },
+      pause(ms, now) { until = Math.max(until, now + ms); },
+    };
+  }
+
+  const indexes = new WeakMap(); // per geladen Checkjebon-bestand: nummer → product, en woorden + grootte → product
+  const wordsKey = (it) => { const t = [...it.tokens].filter((x) => !M().NOISE.has(x)); return (t.length ? t : [...it.tokens]).sort().join(' ') + '|' + (it.size ? it.size.unit + Math.round(it.size.amount) : '') + '|' + it.packs; };
+  function indexOf(chain) {
+    let x = indexes.get(chain);
+    if (!x) {
+      x = { num: new Map(), words: new Map(), kw: new Map() };
+      for (const it of chain.items) { const n = numOf(chain.key, it.l); if (n) x.num.set(n, it); if (it.size) { const k = wordsKey(it); x.words.set(k, x.words.has(k) ? null : it); } } // null: meer dan één, dus niet zeker
+      indexes.set(chain, x);
+    }
+    return x;
+  }
+
+  // Legt de prijzen over de geladen winkels (past die aan). dates: {winkel: tijd} = wanneer de Checkjebon-prijzen van die winkel
+  // voor het laatst veranderd zijn; een nieuwere Checkjebon-prijs blijft staan. Geeft de toegevoegde producten terug, per winkel.
+  function apply(chains, items, { now, dates = {} }) {
+    const MM = M(), by = new Map(chains.map((c) => [c.key, c])), added = [];
+    const put = (it, o) => {
+      if (it.at && it.at > o.at) return; // we hadden al een nieuwere
+      const over = (o.was || o.deal) && o.until && o.until < now; // actie is voorbij: weer de gewone prijs
+      it.p = over && o.was ? o.was : o.p; it.at = o.at; it.kw = true; it.url = o.u;
+      it.was = !over && o.was ? o.was : 0; it.deal = !over && o.deal ? o.deal : '';
+    };
+    for (const p of items) {
+      const links = new Map();
+      for (const o of p.o) { const c = by.get(o.c), n = c && numOf(o.c, o.u), it = n && indexOf(c).num.get(n); if (it) links.set(o, it); }
+      // De winkel noemt de grootte apart: die is zekerder dan wat wij uit de link lezen. Verschillen de winkels onderling, dan hoort
+      // er bij KoopWizer iets bij elkaar dat niet hetzelfde is: alleen de zekere prijzen bijwerken.
+      const known = [...links.values()].filter((it) => it.size), ref = known[0];
+      const mixed = known.some((it) => MM.sizeCompare(it.size, ref.size) !== 'same' || (it.packs > 0 && ref.packs > 0 && it.packs !== ref.packs));
+      const first = LINKED.map((c) => [...links].find(([o]) => o.c === c)).find(Boolean);
+      const own = MM.norm(p.n), name = first ? first[1].n : p.b && !(' ' + own + ' ').includes(' ' + MM.norm(p.b) + ' ') ? p.b + ' ' + p.n : p.n;
+      const many = known.find((it) => it.pack > 1), size = ref ? MM.sizeLabel(many || ref).replace(/ \(set\)$/, '') : p.s;
+      for (const o of p.o) {
+        const it = links.get(o);
+        if (it) { if (!(dates[o.c] > o.at)) put(it, o); continue; }
+        if (mixed) continue;
+        let c = by.get(o.c);
+        if (!c) { c = { key: o.c, items: [] }; chains.push(c); by.set(o.c, c); }
+        const ix = indexOf(c), had = ix.kw.get(p.id + '|' + o.u);
+        if (had) { put(had, o); continue; }
+        const nu = MM.prepareItem({ n: name, p: o.p, s: size, l: o.c === 'ah' || o.c === 'jumbo' ? slug(o.u) : '' });
+        if (!nu) continue;
+        const same = nu.size && ix.words.get(wordsKey(nu));
+        if (same && !same.kw) { if (!(dates[o.c] > o.at)) put(same, o); ix.kw.set(p.id + '|' + o.u, same); continue; }
+        if (now - o.at > GONE) continue;
+        put(nu, o); c.items.push(nu); ix.kw.set(p.id + '|' + o.u, nu); added.push({ key: o.c, item: nu });
+      }
+    }
+    return added;
+  }
+
+  // Datum van een prijs: KoopWizer zegt wanneer de prijs gezien is, anders de datum van die winkel bij Checkjebon (0 = onbekend).
+  const dateOf = (x, dates) => (x && x.at) || (dates && dates[x && (x.chain || x.key)]) || 0;
+  const isOld = (t, now) => !!t && now - t > OLD;
+  // {"ah":"2026-05-03", …} → {ah: tijd}
+  const readDates = (j) => { const out = {}; for (const [k, v] of Object.entries((j && j.winkels) || {})) { const t = time(v && v.d ? v.d : v); if (t) out[k] = t; } return out; };
+
+  const API = { searchUrl, queryText, sizeIn, sizeOf, parse, empty, valid, merge, prune, asked, limiter, apply, numOf, dateOf, isOld, readDates, SHOP, LIVE, KEEP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.KoopWizer = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
 
 })();</script>
 <script>(function(){
@@ -1432,6 +1610,7 @@ const CHAINS = {
   lidl: { name: 'Lidl', search: (q) => `https://www.lidl.nl/q/search?q=${e(q)}` },
   janlinders: { name: 'Jan Linders', search: (q) => `https://www.janlinders.nl/zoeken?q=${e(q)}` },
   picnic: { name: 'Picnic' },
+  ekoplaza: { name: 'Ekoplaza' },
 };
 
 const WEBSHOPS = [
@@ -2499,18 +2678,33 @@ function queryTerms(query) {
 }
 
 // Eén keer per geladen dataset: platte lijst met genormaliseerde namen en een groepssleutel per product.
+// Dranken: ook het aantal flesjes of blikjes hoort bij de groep (6 x 250 ml en één fles van 1,5 liter zijn niet hetzelfde).
+// Zegt een winkel alleen dat het er meer zijn, of noemt hij alleen "1,98 liter", dan hoort het bij het enige aantal dat de andere
+// winkels noemen; zijn er meer aantallen, dan blijft het apart.
+function entryOf(shop, it) {
+  const z = it.size, sizeKey = z ? `${z.unit}:${Math.round(z.amount)}` : M.norm(it.s);
+  // groep: zelfde woorden (zonder omschrijvingen als "original", "bier" of "sugar") en zelfde grootte
+  const core = [...it.tokens].filter((t) => !M.NOISE.has(t)), g = core.length ? core : [...it.tokens];
+  return { shop, it, nn: M.canon(it.n), gkey: g.sort().join(' ') + '|' + sizeKey };
+}
+const packCounts = new WeakMap(); // index → groep → welke aantallen er genoemd worden
+function countPacks(counts, e) { if (e.it.packs > 1) { let c = counts.get(e.gkey); if (!c) counts.set(e.gkey, (c = new Set())); c.add(e.it.packs); } }
+function packKey(counts, e) { const c = counts.get(e.gkey), n = e.it.packs; if (c && n !== 1) e.gkey += '|x' + (n > 1 ? n : c.size === 1 ? [...c][0] : ''); }
 function buildIndex(chains, chainName) {
-  const out = [];
+  const out = [], counts = new Map();
   for (const c of chains || []) {
     const shop = chainName ? chainName(c.key) : c.key;
-    for (const it of c.items || []) {
-      const z = it.size, sizeKey = z ? `${z.unit}:${Math.round(z.amount)}` : M.norm(it.s);
-      // groep: zelfde woorden (zonder omschrijvingen als "original", "bier" of "sugar") en zelfde grootte
-      const core = [...it.tokens].filter((t) => !M.NOISE.has(t)), g = core.length ? core : [...it.tokens];
-      out.push({ shop, it, nn: M.canon(it.n), gkey: g.sort().join(' ') + '|' + sizeKey });
-    }
+    for (const it of c.items || []) { const e = entryOf(shop, it); countPacks(counts, e); out.push(e); }
   }
+  if (counts.size) for (const e of out) packKey(counts, e);
+  packCounts.set(out, counts);
   return out;
+}
+// Later toegevoegde producten (verse prijzen): erbij zetten zonder alles opnieuw te bouwen. list: [{shop, item}]
+function addToIndex(index, list) {
+  const counts = packCounts.get(index) || new Map(), es = (list || []).map((x) => entryOf(x.shop, x.item));
+  for (const e of es) countPacks(counts, e);
+  for (const e of es) { packKey(counts, e); index.push(e); }
 }
 
 // Tikfouten: een woord dat nergens in de supermarktdata voorkomt (ook niet als begin, stam of synoniem) wordt het dichtstbijzijnde
@@ -2580,13 +2774,14 @@ function searchLocal(index, query, { max = 8 } = {}) {
     if (e.nn === whole) sc += 2;
     if (qs && e.it.size) sc += M.sizeCompare(qs, e.it.size) === 'same' ? 3 : -1;
     let g = groups.get(e.gkey);
-    if (!g) groups.set(e.gkey, (g = { name: e.it.n, size: e.it.s, score: sc, byShop: new Map() }));
+    if (!g) groups.set(e.gkey, (g = { name: e.it.n, size: e.it.s, pack: e.it.pack, score: sc, byShop: new Map() }));
+    else if (e.it.pack > 1 && !(g.pack > 1)) { g.name = e.it.n; g.size = e.it.s; g.pack = e.it.pack; } // de naam waar "6 x" in staat: daarmee zoekt de app verder
     g.score = Math.max(g.score, sc);
     const old = g.byShop.get(e.shop);
-    if (old == null || e.it.p < old) g.byShop.set(e.shop, e.it.p);
+    if (!old || (!!e.it.kw !== !!old.kw ? e.it.kw : e.it.p < old.p)) g.byShop.set(e.shop, e.it); // verse prijs gaat voor een oude
   }
   return [...groups.values()].map((g) => {
-    const offers = [...g.byShop].map(([shop, price]) => ({ shop, price })).sort((a, b) => a.price - b.price);
+    const offers = [...g.byShop].map(([shop, it]) => ({ shop, price: it.p, ...(it.at ? { at: it.at } : {}) })).sort((a, b) => a.price - b.price);
     return { name: g.name, size: g.size, score: g.score, offers, shops: offers.length, minPrice: offers[0].price, cheapest: offers[0].shop, q: [g.name, g.size].filter(Boolean).join(' ') };
   }).sort((a, b) => b.score - a.score || b.shops - a.shops || a.name.length - b.name.length || a.minPrice - b.minPrice).slice(0, max);
 }
@@ -2726,7 +2921,7 @@ function groupKinds(results, classify, { groups = 4, per = 3 } = {}) {
       .sort((a, b) => b.score - a.score || a.minPrice - b.minPrice),
   }));
 }
-const API = { buildIndex, searchLocal, groupKinds, correct, stem, offUrls, parseOff, rankForPrefs, pickHit, pickImage, foodCandidates };
+const API = { buildIndex, addToIndex, searchLocal, groupKinds, correct, stem, offUrls, parseOff, rankForPrefs, pickHit, pickImage, foodCandidates };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else globalThis.Search = API;
 
 })();</script>
@@ -3601,7 +3796,7 @@ function bestDeal(same, others, { min = 0.1, max = 0.85 } = {}) {
       if (!o.unit || o.unit.label !== ref.unit.label || !(o.unit.v > 0)) continue;
       const pct = 1 - o.unit.v / ref.unit.v;
       if (pct < min || pct > max) continue;
-      if (!best || o.unit.v < best.unit.v) best = { label: g.label, q: g.q, chain: o.chain, price: o.price, unit: o.unit, pct: Math.round(pct * 100) };
+      if (!best || o.unit.v < best.unit.v) best = { label: g.label, q: g.q, chain: o.chain, price: o.price, unit: o.unit, pct: Math.round(pct * 100), ...(o.at ? { at: o.at } : {}) };
     }
   }
   return best;
@@ -3670,7 +3865,7 @@ function findHouse(chains, q, same, prefixes, generic) {
     if (better) byChain.set(c.chain, c);
   }
   return [...byChain.values()]
-    .map((c) => ({ chain: c.chain, name: c.name, price: c.price, size: c.size, unit: c.unit, sizeLabel: c.sizeLabel, same: c.cls === 'same',
+    .map((c) => ({ chain: c.chain, name: c.name, price: c.price, size: c.size, unit: c.unit, sizeLabel: c.sizeLabel, same: c.cls === 'same', ...(c.at ? { at: c.at } : {}),
       q: M.parseSize(c.name) ? c.name : [c.name, c.size].filter(Boolean).join(' '), pct: Math.round((1 - c.unit.v / ref.unit.v) * 100) }))
     .filter((r) => r.pct >= 5)
     .sort((a, b) => a.unit.v - b.unit.v);
@@ -3699,7 +3894,7 @@ function cheaperInCategory(chains, catName, q, same, { max = 5, min = 0.05, maxP
       const pct = 1 - unit.v / ref.unit.v;
       if (pct < min || pct > maxPct) continue;
       const b = best.get(c.key);
-      if (!b || unit.v < b.unit.v) best.set(c.key, { chain: c.key, name: it.n, price: it.p, size: it.size, unit, sizeLabel: M.sizeLabel(it), same: false,
+      if (!b || unit.v < b.unit.v) best.set(c.key, { chain: c.key, name: it.n, price: it.p, size: it.size, unit, sizeLabel: M.sizeLabel(it), same: false, ...(it.at ? { at: it.at } : {}),
         q: M.parseSize(it.n) ? it.n : [it.n, it.s].filter(Boolean).join(' '), pct: Math.round(pct * 100), kind: 'categorie' });
     }
   }
@@ -4025,7 +4220,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 
   function rows({ local = [], web = [], ebay = [] } = {}) {
     const out = [];
-    for (const g of local || []) out.push({ src: 'super', shop: g.cheapest, shops: g.shops || 1, title: g.q || [g.name, g.size].filter(Boolean).join(' '), price: g.minPrice, ship: null, cond: 'nieuw', used: false, abroad: false, country: 'NL', url: '', img: '', q: g.q || g.name, ean: '' });
+    for (const g of local || []) out.push({ src: 'super', shop: g.cheapest, shops: g.shops || 1, title: g.q || [g.name, g.size].filter(Boolean).join(' '), price: g.minPrice, ship: null, cond: 'nieuw', used: false, abroad: false, country: 'NL', url: '', img: '', q: g.q || g.name, ean: '', offers: g.offers });
     for (const g of web || []) out.push({ src: 'web', shop: g.cheapest, shops: g.shops || 1, title: g.name, price: g.minPrice, ship: null, cond: 'nieuw', used: false, abroad: false, country: 'NL', url: g.url || '', img: g.img || '', q: g.name, ean: g.ean || '' });
     for (const x of ebay || []) {
       const country = x.country || x.market || '';
@@ -4880,7 +5075,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Prijs", "Price"],
   ["Prijs in euro", "Price in euros"],
   ["Prijs, bv. 2,49", "Price, e.g. 2.49"],
-  ["Prijsscanner zoekt bij een barcode of productnaam de prijzen op die openlijk beschikbaar zijn en laat zien waar het product het goedkoopst is. Supermarktprijzen zijn online prijzen en kunnen in de winkel anders zijn; weekacties (zoals de Bonus) staan er niet in. Prijzen zijn een indicatie.", "Prijsscanner looks up the openly available prices for a barcode or product name and shows where the product is cheapest. Supermarket prices are online prices and may differ in the shop; weekly promotions (such as the AH Bonus) are not included. Prices are an indication."],
+  ["Prijsscanner zoekt bij een barcode of productnaam de prijzen op die openlijk beschikbaar zijn en laat zien waar het product het goedkoopst is. Supermarktprijzen zijn online prijzen en kunnen in de winkel anders zijn; niet alle weekacties (zoals de Bonus) staan erin. Is een prijs ouder dan een week, dan staat de datum erbij. Prijzen zijn een indicatie.", "Prijsscanner looks up the openly available prices for a barcode or product name and shows where the product is cheapest. Supermarket prices are online prices and may differ in the shop; not all weekly promotions (such as the AH Bonus) are included. If a price is more than a week old, its date is shown. Prices are an indication."],
   ["Prijsscanner is een onafhankelijke app en is niet van bol of een andere winkel. Winkels zijn niet verantwoordelijk voor wat hier staat.", "Prijsscanner is an independent app and does not belong to bol or any other shop. Shops are not responsible for what is shown here."],
   ["Prijzen die je zelf invoert worden op dit apparaat bewaard en tellen mee in de vergelijking.", "Prices you enter yourself are stored on this device and count in the comparison."],
   ["Prijzen op je lijstjes automatisch verversen als ze ouder zijn dan 12 uur", "Automatically refresh prices on your lists when they are older than 12 hours"],
@@ -5006,7 +5201,31 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["bijv. 80", "e.g. 80"],
   ["bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;", "bol: when scanning the barcode, and after Search your search words, to our own bol server (at Cloudflare) and from there to bol, to fetch the current bol price. What you see while typing does not go to bol;"],
   ["de barcodelezer ZXing van unpkg.com, alleen als je browser zelf geen barcodes kan lezen;", "the barcode reader ZXing from unpkg.com, only if your browser can't read barcodes itself;"],
-  ["de supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub;", "the supermarket prices: one file from Checkjebon, downloaded via jsDelivr or GitHub;"],
+  ["voor de nieuwste supermarktprijzen: de naam van het product dat je opent of scant, je zoekwoorden na Zoek, en bij het verversen de namen van de producten op je lijstje, naar KoopWizer (www.koopwizer.com). Wat je tijdens het typen ziet, gaat daar niet heen;", "for the latest supermarket prices: the name of the product you open or scan, your search words after Search, and when refreshing the names of the products on your list, to KoopWizer (www.koopwizer.com). What you see while typing is not sent there;"],
+  ["de andere supermarktprijzen: één bestand van Checkjebon, gedownload via jsDelivr of GitHub, en één klein bestand van GitHub met de datum van die prijzen;", "the other supermarket prices: one file from Checkjebon, downloaded via jsDelivr or GitHub, and one small file from GitHub with the date of those prices;"],
+  [": online supermarktprijzen, elke nacht bijgewerkt, opgevraagd per product met bronvermelding.", ": online supermarket prices, updated every night, requested per product with attribution."],
+  ["Bron: KoopWizer", "Source: KoopWizer"],
+  ["prijs van ⟨x⟩, kan oud zijn", "price from ⟨1⟩, may be outdated"],
+  ["Prijs van ⟨x⟩, kan oud zijn", "Price from ⟨1⟩, may be outdated"],
+  ["Prijzen van ⟨x⟩, kunnen oud zijn", "Prices from ⟨1⟩, may be outdated"],
+  ["⟨x⟩, kan oud zijn", "⟨1⟩, may be outdated"],
+  ["Goedkoopst met een nieuwe prijs: ⟨x⟩ €⟨x⟩", "Cheapest with a recent price: ⟨1⟩ €⟨2⟩"],
+  ["Deze prijzen kunnen oud zijn. Druk op Zoek voor de nieuwste prijzen en alle voedingsmiddelen.", "These prices may be outdated. Press Search for the latest prices and all food products."],
+  ["1 prijs kan oud zijn (van ⟨x⟩).", "1 price may be outdated (from ⟨1⟩)."],
+  ["⟨n⟩ prijzen kunnen oud zijn (de oudste is van ⟨x⟩).", "⟨1⟩ prices may be outdated (the oldest is from ⟨2⟩)."],
+  ["actie: ⟨x⟩", "deal: ⟨1⟩"],
+  ["actie: ⟨n⟩ voor ⟨x⟩", "deal: ⟨1⟩ for ⟨2⟩"],
+  ["Supermarktprijzen van KoopWizer (kunnen een dag oud zijn)", "Supermarket prices from KoopWizer (may be a day old)"],
+  ["KoopWizer niet bereikbaar", "KoopWizer not reachable"],
+  ["⟨x⟩ uit Checkjebon", "⟨1⟩ from Checkjebon"],
+  ["§Supermarktprijzen", "Supermarket prices"],
+  ["bereikbaar, ⟨x⟩ voor pindakaas", "reachable, ⟨1⟩ for pindakaas"],
+  ["Nieuwere prijzen:", "Newer prices:"],
+  ["de prijzen van onder andere Albert Heijn, Jumbo, Dirk, Hoogvliet, DekaMarkt, Vomar en Poiesz komen nu elke nacht vers van KoopWizer.", "the prices of Albert Heijn, Jumbo, Dirk, Hoogvliet, DekaMarkt, Vomar, Poiesz and others now come fresh from KoopWizer every night."],
+  ["Oude prijs?", "Old price?"],
+  ["is een prijs ouder dan een week, dan staat de datum erbij en dat hij oud kan zijn.", "if a price is more than a week old, you see the date and that it may be outdated."],
+  ["Losse flesjes of één fles:", "Small bottles or one bottle:"],
+  ["een pak van 6 kleine flesjes telt niet meer als dezelfde fles cola.", "a pack of 6 small bottles no longer counts as the same bottle of cola."],
   ["de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;", "the web shop prices: one file per day from GitHub, made from the product files of affiliate programmes (such as Awin, TradeTracker, Daisycon and bol). Links to web shops may be affiliate links: if you tap one and buy something, the app gets a fee from the shop. You pay nothing extra, but the shop and the network see that you came via the app;"],
   ["de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;", "the weekly offers: one file with this week's leaflets, downloaded via jsDelivr or GitHub (at most once every 6 hours). Nothing about you or your search words is sent;"],
   ["dinsdag", "Tuesday"],
@@ -5217,7 +5436,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Supermarktdata niet bereikbaar. Druk op Zoek om in Open Food Facts te zoeken.", "Supermarket data not reachable. Press Search to search Open Food Facts."],
   ["Supermarktdata niet bereikbaar: je krijgt zoeklinks in plaats van productlinks.", "Supermarket data not reachable: you get search links instead of product links."],
   ["Supermarktprijzen niet beschikbaar (⟨x⟩⟨x⟩)", "Supermarket prices not available (⟨1⟩⟨2⟩)"],
-  ["Supermarktprijzen uit Checkjebon (⟨x⟩ winkels gekoppeld, bijgewerkt ⟨x⟩⟨x⟩)", "Supermarket prices from Checkjebon (⟨1⟩ shops linked, updated ⟨2⟩⟨3⟩)"],
   ["Supermarktprijzen waren niet bereikbaar.", "Supermarket prices could not be reached."],
   ["Supermarktprijzen zijn online prijzen", "Supermarket prices are online prices"],
   ["Terugzetten kan niet meer: je lijstje is intussen veranderd", "Can't undo any more: your list has changed in the meantime"],
@@ -5388,6 +5606,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["⟨x⟩ · ⟨n⟩ winkels", "⟨1⟩ · ⟨2⟩ shops"],
   ["⟨x⟩ · online prijs", "⟨1⟩ · online price"],
   ["⟨n⟩ winkels, ⟨x⟩ producten, bijgewerkt ⟨x⟩ · testkoppeling: melk bij ⟨x⟩ winkels⟨x⟩", "⟨1⟩ shops, ⟨2⟩ products, updated ⟨3⟩ · test match: milk at ⟨4⟩ shops⟨5⟩"],
+  ["⟨n⟩ winkels, ⟨x⟩ producten, gedownload ⟨x⟩ · testkoppeling: melk bij ⟨x⟩ winkels⟨x⟩", "⟨1⟩ shops, ⟨2⟩ products, downloaded ⟨3⟩ · test match: milk at ⟨4⟩ shops⟨5⟩"],
+  ["⟨n⟩ winkels, ⟨x⟩ producten, ⟨x⟩ · testkoppeling: melk bij ⟨x⟩ winkels⟨x⟩", "⟨1⟩ shops, ⟨2⟩ products, ⟨3⟩ · test match: milk at ⟨4⟩ shops⟨5⟩"],
   ["⟨n⟩ winkel⟨x⟩", "⟨1⟩ shop⟨s1⟩"],
   ["⟨n⟩ ⟨x⟩ geen prijs en ⟨x⟩ niet mee.", "⟨1⟩ product⟨s1⟩ without a price, not counted."],
   ["⟨n⟩ ⟨x⟩ gelezen⟨x⟩. Controleer de regels en bedragen.", "⟨1⟩ line⟨s1⟩ read⟨3⟩. Check the lines and amounts."],
@@ -5833,7 +6053,7 @@ const CJB_URLS=["https://cdn.jsdelivr.net/gh/supermarkt/checkjebon@main/data/sup
 let cjb=null,cjbAt=0,cjbP=null,cjbStale=false;
 const CJB_TTL=12*3600e3;
 async function fetchCjb(strict){ // supermarktprijzen (Checkjebon), 12 uur bewaard op dit apparaat; zonder internet ook ouder
-  let raw=null,err,from=0,hit=null;
+  let raw=null,err,from=0,hit=null;const kwP=kwOpen(),datesP=loadDates();
   try{const c=await caches.open("cjb");hit=await c.match("/cjb-data");if(hit&&Date.now()-store.get("cjbTs",0)<CJB_TTL){raw=await hit.json();from=store.get("cjbTs",0);hit=null}}catch(e){}
   if(!raw)for(const u of CJB_URLS){
     try{const t0=Date.now(),r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);const copy=r.clone(),txt=await r.text();raw=JSON.parse(txt);
@@ -5854,6 +6074,9 @@ async function fetchCjb(strict){ // supermarktprijzen (Checkjebon), 12 uur bewaa
     for(const p of c.d){const it=Match.prepareItem(p);if(it)items.push(it);if(++n%5000===0)await new Promise(r=>setTimeout(r,0))}
     out.push({key:String(c.n),items});
   }
+  // Verse prijzen die de telefoon al had, eroverheen. Op de datums wachten we hooguit anderhalve seconde.
+  const db=await kwP;await Promise.race([datesP,new Promise(r=>setTimeout(r,1500))]);
+  if(db)KoopWizer.apply(out,Object.values(db.p),{now:Date.now(),dates:shopDates});
   cjb=out;
   cjbAt=from||Date.now();
   return cjb;
@@ -5864,6 +6087,57 @@ function loadCjb(strict){
   if(!cjbP)cjbP=fetchCjb(strict).finally(()=>{cjbP=null});
   return cjbP.catch(e=>{if(cjb&&!strict)return cjb;throw e});
 }
+/* ---------- Verse prijzen van KoopWizer (lib/koopwizer.js): per product of zoekwoord opgevraagd, bovenop Checkjebon ---------- */
+const HAS_KW=typeof KoopWizer!=="undefined"&&typeof Match!=="undefined";
+let kwDb=null,kwDbP=null,kwSaveT=0,kwDown=0;
+const kwLim=HAS_KW?KoopWizer.limiter():null,kwBusy=new Map();
+function kwOpen(){ // antwoorden van de laatste dagen, bewaard op dit apparaat
+  if(!HAS_KW)return Promise.resolve(null);
+  if(!kwDbP)kwDbP=(async()=>{let j=null;try{const c=await caches.open("cjb"),hit=await c.match("/kw-data");if(hit)j=await hit.json()}catch(e){}return kwDb=KoopWizer.prune(KoopWizer.valid(j),Date.now())})();
+  return kwDbP;
+}
+function kwSave(){clearTimeout(kwSaveT);kwSaveT=unref(setTimeout(async()=>{try{const c=await caches.open("cjb");await c.put("/kw-data",new Response(JSON.stringify(kwDb),{headers:{"content-type":"application/json"}}))}catch(e){}},1500))}
+// Vraagt de prijzen op en legt ze over de supermarktprijzen. Geeft {url} (voor de bronvermelding), of null als het niet lukt:
+// dan blijven de prijzen van Checkjebon staan. patient: verversen mag op zijn beurt wachten, een scan of zoekopdracht niet.
+async function kwAsk(text,patient){
+  if(!HAS_KW||!text||text.length<2)return null;
+  const db=await kwOpen(),key=text.toLowerCase(),had=KoopWizer.asked(db,key,Date.now());
+  if(had)return {url:had.u};
+  if(navigator.onLine===false||Date.now()<kwDown)return null;
+  if(kwBusy.has(key))return kwBusy.get(key);
+  const p=(async()=>{
+    for(let w;(w=kwLim.take(Date.now()))>0;){if(!patient)return null;await new Promise(r=>setTimeout(r,Math.min(w,60e3)))}
+    const r=await withTimeout(fetch(KoopWizer.searchUrl(text)),4000);
+    if(r.status===429){kwLim.pause(1000*Math.min(600,Number(r.headers&&r.headers.get("retry-after"))||60),Date.now());return null}
+    if(!r.ok)throw new Error(r.status);
+    const got=KoopWizer.parse(await withTimeout(r.json(),4000));if(!got)throw new Error("antwoord onleesbaar");
+    KoopWizer.merge(db,key,got,Date.now());kwSave();
+    if(cjb){const add=KoopWizer.apply(cjb,got.items,{now:Date.now(),dates:shopDates});if(add.length&&sIndexFor===cjb)Search.addToIndex(sIndex,add.map(a=>({shop:Shops.chainInfo(a.key).name,item:a.item})))}
+    return {url:got.url};
+  })().catch(()=>{kwDown=Date.now()+60e3;return null}).finally(()=>kwBusy.delete(key)); // storing: een minuut met rust laten
+  kwBusy.set(key,p);return p;
+}
+// Wanneer de Checkjebon-prijzen per winkel voor het laatst veranderd zijn (klein bestand, elke dag gemaakt door tools/datums).
+let shopDates={},cjbDay="";
+function setDates(j){if(!HAS_KW||!j)return;shopDates=KoopWizer.readDates(j);cjbDay=String(j.bestand||"").slice(0,10)}
+async function loadDates(){
+  const s=store.get("shopDates",null);if(s)setDates(s.j);
+  if(!HAS_KW||!CAT_BASE||(s&&Date.now()-s.t<CJB_TTL))return;
+  try{const j=await withTimeout(getJSON(CAT_BASE+"supermarkten.json"),8000);if(j&&j.winkels){store.set("shopDates",{t:Date.now(),j});setDates(j)}}catch(e){}
+}
+// Datum van een supermarktprijs (0 = onbekend: dan zeggen we niets). Folderprijzen en prijzen van gebruikers hebben hun eigen datum.
+const chainKeys=new Map();
+const chainOf=name=>{if(!chainKeys.size)for(const [k,c] of Object.entries(Shops.CHAINS))chainKeys.set(c.name,k);return chainKeys.get(name)||""};
+const priceAt=x=>!HAS_KW||!x||x.folder||(x.source&&x.source!=="Checkjebon")?0:KoopWizer.dateOf(x.at?x:{chain:x.chain||chainOf(x.shop)},shopDates);
+const isOldT=t=>HAS_KW&&KoopWizer.isOld(t,Date.now());
+const oldDay=t=>isOldT(t)?`prijs van ${fmtD(t)}, kan oud zijn`:"";
+const oldTxt=x=>oldDay(priceAt(x));
+// Samen-lijstje: alle prijzen van een winkel die KoopWizer niet heeft, zijn zo oud als het bestand van die winkel.
+const oldShop=name=>{const k=chainOf(name);return k&&HAS_KW&&!KoopWizer.LIVE.includes(k)&&isOldT(shopDates[k])?`Prijzen van ${fmtD(shopDates[k])}, kunnen oud zijn`:""};
+// Voor het lijstje: van welke winkels de prijs oud is, {winkel: datum}. Leeg: geen veld.
+function oldOf(rows,pm){const od={};for(const x of rows||[]){const t=pm&&pm[x.shop]===x.price?priceAt(x):0;if(isOldT(t))od[x.shop]=t}return Object.keys(od).length?od:null}
+const setOld=(it,od)=>{if(od)it.od=od;else delete it.od};
+const kwSrc=url=>`<a href="${esc(safeUrl(url)||"https://www.koopwizer.com")}" target="_blank" rel="noopener">Bron: KoopWizer</a>`;
 // Klaarzetten: staan de supermarktprijzen al op dit apparaat (minder dan 12 uur oud), verwerk ze dan alvast als de telefoon even niets doet.
 // Geen download: zonder bewaarde versie wacht de app tot je scant of zoekt. Zo hoeft de eerste scan niet te wachten.
 async function warmCjb(){
@@ -5962,22 +6236,29 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
   }
   const q=Match.buildQuery({name:product?.name,brand:product?.brand,qty:product?.qty,q:qText});
   const folderP=typeof Folders!=="undefined"&&Folders.priceRows?loadFolders().catch(()=>null):null; // tegelijk ophalen
+  // KoopWizer: niet voor boeken en muziek, die verkopen supermarkten niet
+  const kwText=HAS_KW&&q.tokens.size&&!(extra&&/Open Library|MusicBrainz/.test(extra.src))?KoopWizer.queryText({name:product?.name,brand:product?.brand,q:qText}):"",kwP=kwAsk(kwText,strict);
   let others=null;
   try{
-    const chains=await loadCjb(strict);
+    const [cj,kw]=await Promise.all([loadCjb(strict).catch(e=>({e})),kwP]);
+    // Checkjebon onbereikbaar maar KoopWizer niet: dan alleen de prijzen van KoopWizer
+    const chains=!cj.e?cj:[];if(cj.e){if(!kw)throw cj.e;KoopWizer.apply(chains,Object.values(kwDb.p),{now:Date.now()})}
     const cands=q.tokens.size?Match.findCandidates(chains,q):[],m=Match.pickSame(cands);
     others=Match.groupOthers(cands,q);
-    for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Checkjebon",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""})}
-    sources.checkjebon={status:"ok",producten:chains.reduce((n,c)=>n+c.items.length,0),gevonden:m.length,bijgewerkt:new Date(store.get("cjbTs",Date.now())).toISOString().slice(0,10)};
+    // source "Checkjebon" = online supermarktprijs; kw = de prijs komt van KoopWizer (at: wanneer die gezien is)
+    for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Checkjebon",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:x.url||(c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""),...(x.kw?{kw:true,at:x.at}:{}),...(x.was>x.price?{was:x.was,promo:true}:{}),...(x.deal?{deal:x.deal}:{})})}
+    const nKw=m.filter(x=>x.kw).length;
+    if(HAS_KW&&kwText)sources.koopwizer=kw||nKw?{status:"ok",gevonden:nKw,url:kw?kw.url:""}:{status:"niet bereikbaar"};
+    sources.checkjebon=cj.e?{status:"niet bereikbaar",fout:String(cj.e.message||cj.e),gevonden:m.length}:{status:"ok",producten:chains.reduce((n,c)=>n+c.items.length,0),gevonden:m.length,bijgewerkt:cjbDay};
   }catch(e){sources.checkjebon={status:"niet bereikbaar",fout:String(e.message||e)}}
   // Folderprijzen van deze week (Aldi, Nettorama …) als prijs: bij een winkel zonder prijs erbij; heeft die winkel al een prijs,
-  // dan alleen als de folder goedkoper is (dan is dat deze week de echte prijs).
+  // dan alleen als de folder goedkoper is of die prijs oud is (dan is de folder deze week de echte prijs).
   try{
     const fl=folderP&&await folderP;
     if(fl&&q.tokens.size)for(const r of Folders.priceRows(fl,q)){
       const o=r.offer,place=`folderprijs${o.until?` t/m ${o.guessed?"±":""}${dmy(o.until)}`:""}${o.deal?` · ${o.deal}`:""}`;
       const ex=prices.find(x=>x.source==="Checkjebon"&&x.chain===o.key);
-      if(ex){if(o.price<ex.price-0.005){ex.was=o.normal&&o.normal>o.price?o.normal:ex.price;ex.price=o.price;ex.promo=true;ex.place=place;if(r.unit)ex.unit=r.unit}continue}
+      if(ex){const old=!!oldTxt(ex);if(old||o.price<ex.price-0.005){ex.was=o.normal&&o.normal>o.price?o.normal:old?0:ex.price;ex.folder=true;ex.deal="";ex.price=o.price;ex.promo=true;ex.place=place;if(r.unit)ex.unit=r.unit}continue}
       if(prices.some(x=>x.source==="Folder"&&x.chain===o.key))continue;
       prices.push({source:"Folder",shop:o.shop,chain:o.key,place,price:o.price,cur:"EUR",promo:true,...(o.normal&&o.normal>o.price?{was:o.normal}:{}),unit:r.unit,url:o.url});
     }
@@ -6036,7 +6317,7 @@ async function lookup(code,q,back){
   if(batch)stopBatch();
   if(stream)stopCam();$("scanBox").hidden=true;$("backBar").hidden=false;$("nameForm").hidden=true;$("fixName").hidden=true;
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
-  $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("others").innerHTML="";$("house").innerHTML="";
+  $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("kwSrc").hidden=true;$("others").innerHTML="";$("house").innerHTML="";
   if($("scanView").hidden)showTab("scan");else toTop();
   let d;
   try{d=await fetchData(code,q)}catch(e){showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
@@ -6128,13 +6409,14 @@ async function findProductPhoto(d){
 const shownVariants=o=>!o?[]:o.variant;
 const nOthers=o=>o?o.size.length+shownVariants(o).length:0;
 const perUnit=l=>l==="l"?"liter":l==="kg"?"kilo":"stuk";
+const oldMark=x=>isOldT(priceAt(x))?` <span class="oudp">${esc(fmtD(priceAt(x)))}, kan oud zijn</span>`:"";
 function othersHTML(o,noSame,tip){
   if(!nOthers(o))return "";
   const secs=current?secsOf(current.data):new Set();
-  const grp=g=>`<div class="og wt">${thumb(photoOf(g.q),g.offers[0]&&g.offers[0].chain)}<div><div class="ogh"><b>${esc(g.label)}</b><button class="lnk" data-oq="${esc(g.q)}">Bekijk</button></div><div class="sub">${esc(g.name)}</div><div class="ogo">${g.offers.map(x=>`<span>${esc(Shops.chainInfo(x.chain).name)} ${eur(x.price)}${x.unit?` (${eur(x.unit.v)}/${esc(x.unit.label)})`:""}</span>`).join(" · ")}</div></div></div>`;
+  const grp=g=>`<div class="og wt">${thumb(photoOf(g.q),g.offers[0]&&g.offers[0].chain)}<div><div class="ogh"><b>${esc(g.label)}</b><button class="lnk" data-oq="${esc(g.q)}">Bekijk</button></div><div class="sub">${esc(g.name)}</div><div class="ogo">${g.offers.map(x=>`<span>${esc(Shops.chainInfo(x.chain).name)} ${eur(x.price)}${x.unit?` (${eur(x.unit.v)}/${esc(x.unit.label)})`:""}${oldMark(x)}</span>`).join(" · ")}</div></div></div>`;
   const sec=(k,t,gs,open)=>gs.length?`<details class="oth" data-sec="${k}"${open||secs.has(k)?" open":""}><summary>${t} (${gs.length})</summary>${gs.map(grp).join("")}</details>`:"";
   const openSize=noSame&&o.size.length>0;
-  return (tip?`<p class="tip"><b>Tip:</b> ${esc(tip.label)} bij ${esc(Shops.chainInfo(tip.chain).name)} is per ${perUnit(tip.unit.label)} ${tip.pct}% goedkoper: ${eur(tip.price)} (${eur(tip.unit.v)}/${esc(tip.unit.label)}). <button class="lnk" data-oq="${esc(tip.q)}">Bekijk</button></p>`:"")
+  return (tip?`<p class="tip"><b>Tip:</b> ${esc(tip.label)} bij ${esc(Shops.chainInfo(tip.chain).name)} is per ${perUnit(tip.unit.label)} ${tip.pct}% goedkoper: ${eur(tip.price)} (${eur(tip.unit.v)}/${esc(tip.unit.label)}).${oldMark(tip)} <button class="lnk" data-oq="${esc(tip.q)}">Bekijk</button></p>`:"")
     +(openSize?`<p class="mut">Geen exact zelfde product gevonden. Kies hieronder een grootte.</p>`:"")
     +sec("size","Andere groottes en verpakkingen",o.size,openSize)+sec("variant","Andere smaken en varianten",shownVariants(o),noSame&&!o.size.length);
 }
@@ -6247,7 +6529,7 @@ $("foodOut").addEventListener("click",e=>{
   else if(ds.fback&&d.food&&d.food.choices){d.food={o:null,src:d.food.src,code:"",choices:d.food.choices};d.foodNote="";drawFood(d)}
 });
 $("foodBox").addEventListener("toggle",()=>{if(!current)return;const d=current.data;d.foodOpen=$("foodBox").open;if(!d.foodOpen)return;if(d.food)drawFood(d);else loadFood(d)});
-const lcFirst=s=>s?s[0].toLowerCase()+s.slice(1):s;
+const lcFirst=s=>s?s[0].toLowerCase()+s.slice(1):s,ucFirst=s=>s?s[0].toUpperCase()+s.slice(1):s;
 async function renderHouse(d,same){
   try{
     const chains=await loadCjb();
@@ -6273,12 +6555,14 @@ $("house").addEventListener("click",e=>{const q=e.target.dataset?.oq;if(q)lookup
 $("house").addEventListener("toggle",onOpen,true);
 function houseHTML(d){
   const h=d.houseItems||[],cat=d.altCat;if(!h.length)return "";
-  return `<details class="oth" data-sec="house"${secsOf(d).has("house")?" open":""}><summary>${cat?`Goedkopere ${esc(lcFirst(cat))}`:"Goedkoper huismerk"} (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og wt">${thumb(photoOf(x.q),x.chain)}<div><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same||x.kind==="categorie"?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}</div></div></div>`).join("")}</details>`;
+  return `<details class="oth" data-sec="house"${secsOf(d).has("house")?" open":""}><summary>${cat?`Goedkopere ${esc(lcFirst(cat))}`:"Goedkoper huismerk"} (${h.length}) · tot ${Math.max(...h.map(x=>x.pct))}% goedkoper</summary>${h.map(x=>`<div class="og wt">${thumb(photoOf(x.q),x.chain)}<div><div class="ogh"><b>${esc(x.name)}</b><button class="lnk" data-oq="${esc(x.q)}">Bekijk</button></div><div class="sub">${esc(Shops.chainInfo(x.chain).name)} · ${esc(x.sizeLabel)}${x.same||x.kind==="categorie"?"":" (andere grootte)"}</div><div class="ogo">${eur(x.price)} (${eur(x.unit.v)}/${esc(x.unit.label)}) · ${x.pct}% goedkoper per ${perUnit(x.unit.label)}${oldMark(x)}</div></div></div>`).join("")}</details>`;
 }
 function sourceNote(s){
-    const t=[],c=s.checkjebon;
+    const t=[],c=s.checkjebon,k=s.koopwizer,kn=k&&k.gevonden||0;
   if(s.product)t.push("Productnaam uit "+s.product.bron);
-  if(c)t.push(c.producten?`Supermarktprijzen uit Checkjebon (${c.gevonden} winkels gekoppeld, bijgewerkt ${c.bijgewerkt}${c.status==="verouderd"?", verouderd":""})`:`Supermarktprijzen niet beschikbaar (${c.status}${c.fout?": "+c.fout:""})`);
+  if(kn)t.push("Supermarktprijzen van KoopWizer (kunnen een dag oud zijn)");else if(k&&k.status!=="ok")t.push("KoopWizer niet bereikbaar");
+  if(c&&c.producten){if(!kn||c.gevonden>kn)t.push(`${kn?"Andere winkels":"Supermarktprijzen"} uit Checkjebon`)}
+  else if(c&&!kn)t.push(`Supermarktprijzen niet beschikbaar (${c.status}${c.fout?": "+c.fout:""})`);
   if(s.webshops)t.push(s.webshops.status==="ok"?`Webshops (bijgewerkt ${s.webshops.bijgewerkt}; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)`:"Webshops niet bereikbaar");
   if(s.bol)t.push(s.bol.status==="niet bereikbaar"?"bol niet bereikbaar":"bol (live opgevraagd; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)");
   if(s.openprices&&s.openprices!=="niet gevraagd")t.push(s.openprices==="ok"?"Open Prices (gebruikersprijzen)":"Open Prices niet bereikbaar");
@@ -6378,9 +6662,10 @@ function render(){
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
   const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
   current.best=best;current.dep=depOf(d,list,depCountry(best));
+  const oud=best?oldTxt(best):"",vers=oud?pool.find(x=>x.cur==="EUR"&&(x.folder||x.source==="Folder"||x.at&&!isOldT(x.at))):null;
   const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",hasMine()&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
-  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="${bigCls(eur(best.price))}">${eur(best.price)}</div></div>${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
+  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(best.place)}</span>`:""}</div></div><div class="${bigCls(eur(best.price))}">${eur(best.price)}</div></div>${oud?`<div class="asub oud">${esc(ucFirst(oud))}</div>`:""}${vers?`<div class="asub">Goedkoopst met een nieuwe prijs: ${esc(vers.shop)} ${eur(vers.price)}</div>`:""}${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
   current.rows=list;drawBorder(allRows);
   const hide=priceScope==="home"&&abroad.length,hn=country==="de"?"Duitsland":"Nederland";$("scopeHint").hidden=!hide;
   $("scopeHint").textContent=!hide?"":abroad.length===1?`Alleen prijzen uit ${hn}: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.`:`Alleen prijzen uit ${hn}: ${abroad.length} prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.`;
@@ -6393,8 +6678,8 @@ function render(){
   const priceRow=(x,i)=>{
     const dd=best&&x.cur==="EUR"?c2(x.price-best.price):null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
-    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
-    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div>${pbar(dd)}</div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
+    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.deal?`actie: ${x.deal}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Checkjebon"?`<span class="src">${esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div>${oldTxt(x)?`<div class="sub oudr">${esc(oldTxt(x))}</div>`:""}${pbar(dd)}</div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
   $("prices").innerHTML=list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
     :!hasMine()&&list.length>5
@@ -6403,6 +6688,7 @@ function render(){
     :nOthers(d.others)?`<li><div class="mut">Geen prijs voor precies dit product. Hieronder staan andere groottes en varianten.</div></li>`
     :`<li><div class="mut">Nog geen prijzen gevonden. Probeer hierboven de productnaam te typen, zoek via de links hieronder, of voeg zelf een prijs toe.</div></li>`;
   $("pricesNote").textContent=sourceNote(d.sources||{});
+  const kws=(d.sources||{}).koopwizer,isKw=!!kws&&kws.gevonden>0;$("kwSrc").hidden=!isKw;$("kwSrc").innerHTML=isKw?kwSrc(kws.url):"";
   const sameRows=(d.prices||[]).filter(x=>x.source==="Checkjebon");
   $("others").innerHTML=othersHTML(d.others,!(d.sources?.checkjebon?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(sameRows,d.others):null);
   $("house").innerHTML="";if(d.others&&sameRows.length&&typeof Deals!=="undefined")setTimeout(()=>renderHouse(d,sameRows),30);
@@ -6514,14 +6800,14 @@ $("prod").addEventListener("click",e=>{
 // Op het lijstje zonder geopend product (vaste boodschap, achter elkaar scannen, recept, winkelvondst). Staat het er al (in welk
 // vak ook), dan daar aantal +1. Prijs: die van de winkel waar het komt te staan (uit pm); nog zonder winkel: geen. Geeft de winkel terug.
 const onListToast=sh=>toast(sh?`Staat op je lijstje, bij ${sh}`:"Staat op je lijstje");
-function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null}){
+function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null,od=null}){
   const same=x=>(ean&&x.ean===ean)||(!ean&&!x.ean&&x.name.toLowerCase()===String(name).toLowerCase());
   const at=Object.keys(lists).find(k=>(lists[k]||[]).some(x=>same(x)&&!x.done))??Object.keys(lists).find(k=>(lists[k]||[]).some(same));
   if(at!=null)shop=at;
   const arr=lists[shop]=lists[shop]||[],ex=arr.find(x=>same(x)&&!x.done)||arr.find(same);
   const allPm=ex&&pm?{...(ex.pm||{}),...pm}:pm,price=shop&&allPm&&allPm[shop]!=null?allPm[shop]:null;
-  if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(allPm)ex.pm=allPm;if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;}
-  else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{})})}
+  if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(allPm)ex.pm=allPm;if(pm)setOld(ex,od);if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;}
+  else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(od?{od}:{})})}
   saveLists();renderLists();return shop;
 }
 /* ---------- Mijn winkels ---------- */
@@ -6569,7 +6855,7 @@ async function batchAdd(code){
   if(!p.name&&!names[code]&&!eurs.length){r.state="unknown";if(batch===b)drawBatch();return}
   const name=p.name?prodLabel(p.brand,p.name,p.qty):(names[code]||"EAN "+code);
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
-  const shop=addSimple(listTarget(),{ean:code,name,img:p.img||"",pm,mq:p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null});
+  const shop=addSimple(listTarget(),{ean:code,name,img:p.img||"",pm,od:oldOf(eurs,pm),mq:p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null});
   Object.assign(r,{state:"ok",name,shop,price:shop&&pm[shop]!=null?pm[shop]:null});b.n++;if(batch===b)drawBatch();
 }
 $("batchBtn").addEventListener("click",startBatch);
@@ -6585,7 +6871,10 @@ $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsD
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
 const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
-const NEWS={id:"2026-12-26b",items:[
+const NEWS={id:"2027-01-01",items:[
+  ["Nieuwere prijzen:","de prijzen van onder andere Albert Heijn, Jumbo, Dirk, Hoogvliet, DekaMarkt, Vomar en Poiesz komen nu elke nacht vers van KoopWizer."],
+  ["Oude prijs?","is een prijs ouder dan een week, dan staat de datum erbij en dat hij oud kan zijn."],
+  ["Losse flesjes of één fles:","een pak van 6 kleine flesjes telt niet meer als dezelfde fles cola."],
   ...(BOL_BASE?[["Samen-lijstje:","bij Lijstje zit nu een knop Samen, voor je huis, gezin of vereniging. Per product zie je de goedkoopste winkel. Deelde je al een lijstje, dan staat dat daar nu."],
   ["Scan je bon:","maak bij Samen een foto van je kassabon, dan vinkt de app af wat je gehaald hebt."]]:[]),
   ["Nieuwe look:","rood en geel zoals een weekfolder, met de goedkoopste prijs in een sticker. Alles werkt nog hetzelfde."],
@@ -6772,7 +7061,7 @@ async function findAlternatives(){
     if(chains)for(const it of items){
       const q=Match.buildQuery({name:it.name,brand:it.brand,qty:it.qty});
       const m=q.tokens.size?Match.findSame(chains,q):[];
-      if(m.length){const b=m[0];it.price=b.price;it.shop=Shops.chainInfo(b.chain).name;it.unit=b.unit}
+      if(m.length){const b=m[0];it.price=b.price;it.shop=Shops.chainInfo(b.chain).name;it.unit=b.unit;it.oud=oldTxt(b)}
     }
     // ★ gezonder én goedkoper per kilo/liter dan de goedkoopste prijs van dit product
     const ref=Deals.cheapestUnit((mine.data.prices||[]).filter(x=>x.source==="Checkjebon"));
@@ -6783,7 +7072,7 @@ async function findAlternatives(){
     const catTxt=mine.data.altCat?` · ${esc(lcFirst(mine.data.altCat))}`:"";
     const draw=()=>{out.innerHTML=`<p class="mut" style="margin:12px 0 0">${cur.grade?`Betere Nutri-Score dan ${cur.grade.toUpperCase()}`:"Producten met Nutri-Score A of B"}${catTxt}, ${priced.length?"goedkoopste eerst":"gezondst eerst"}:</p>`
       +(nb?`<p class="okx" style="margin:6px 0 0">★ ${nb} ${nb===1?"keuze is":"keuzes zijn"} gezonder én goedkoper per ${perUnit(ref.unit.label)}</p>`:"")
-      +shown.map(it=>`<div class="alt">${thumb(it.img,it.shop,true)}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${it.both?`<div class="sub okx">★ ook goedkoper (${eur(it.unit.v)}/${esc(it.unit.label)})</div>`:""}${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
+      +shown.map(it=>`<div class="alt">${thumb(it.img,it.shop,true)}<div><strong>${esc(it.name)}</strong><div class="sub">${esc([it.brand,it.qty].filter(Boolean).join(" · "))}</div>${it.both?`<div class="sub okx">★ ook goedkoper (${eur(it.unit.v)}/${esc(it.unit.label)})</div>`:""}${fit?`<div class="sub">✓ past bij je voorkeuren</div>`:""}</div><div class="altr">${gradeBadge(it.grade)}<div class="p">${it.price!=null?eur(it.price):"prijs onbekend"}</div>${it.price!=null?`<div class="sub">${esc(it.shop)}, online</div>`:""}${it.oud?`<div class="sub">${esc(it.oud)}</div>`:""}<button data-alt="${esc(it.code)}">Bekijk</button></div></div>`).join("")
       +`<p class="mut">Uit dezelfde productcategorie bij Open Food Facts. Controleer altijd de verpakking: Open Food Facts wordt door vrijwilligers ingevuld.${skip}</p>`};
     draw();
     // De zoekdienst geeft geen foto's mee: via de barcode ophalen en daarna opnieuw tekenen.
@@ -6838,8 +7127,12 @@ async function runDiag(){
       const ch=await withTimeout(loadCjb(),60000),n=ch.reduce((a,c)=>a+c.items.length,0);
       const m=Match.findMatches(ch,Match.buildQuery({q:"halfvolle melk 1 l"})),s=store.get("cjbStat",null);
       const dl=s?` · laatste download ${s.net?Diag.fmtBytes(s.net)+" via het netwerk, uitgepakt "+Diag.fmtBytes(s.size):"uitgepakt "+Diag.fmtBytes(s.size)+" (over het netwerk gecomprimeerd, ongeveer een kwart)"} in ${(s.ms/1000).toFixed(1).replace(".",",")} s`:"";
-      add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, bijgewerkt ${new Date(store.get("cjbTs",Date.now())).toLocaleDateString(LOC)} · testkoppeling: melk bij ${m.length} winkels${dl}`});
+      add("Supermarktprijzen",{level:m.length?"ok":"warn",detail:`${ch.length} winkels, ${n} producten, ${cjbDay?`bijgewerkt ${fmtD(cjbDay)}`:`gedownload ${fmtD(store.get("cjbTs",Date.now()))}`} · testkoppeling: melk bij ${m.length} winkels${dl}`});
     }catch(e){add("Supermarktprijzen",e.message==="timeout"?{level:"fail",detail:"geen antwoord binnen 60 seconden"}:Diag.httpProblem(0,e.message))}
+    if(HAS_KW){
+      x=await diagFetch(KoopWizer.searchUrl("pindakaas"));const k=x.json&&KoopWizer.parse(x.json);
+      add("KoopWizer",x.problem||(k&&k.items.length?{level:"ok",detail:`bereikbaar, ${pl(k.items.length,"product","producten")} voor pindakaas`}:{level:"fail",detail:"antwoord onleesbaar"}));
+    }
     if(typeof Barcodes!=="undefined"){
       const res=await Promise.all(Barcodes.DIAG.map(async d=>{
         const s=Barcodes.sourcesFor(d.code,{server:BOL_BASE}).find(x=>x.name===d.name);
@@ -6906,11 +7199,13 @@ function backToResults(){
   onProd(false);$("result").hidden=true;$("scanBox").hidden=false;$("backBar").hidden=true;
   $("eanInput").value=b.q;setClear();lastFull=!!b.full;setOut(markSeen(b.html,b.attr,b.val));scrollSeen("searchOut");
 }
-const pickHint=`<p class="mut" style="margin:8px 0 0">Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt.</p>`;
+const pickHint=old=>`<p class="mut" style="margin:8px 0 0">${old?"Deze prijzen kunnen oud zijn. Druk op Zoek voor de nieuwste prijzen en alle voedingsmiddelen.":"Druk op Zoek voor alle voedingsmiddelen, ook buiten de supermarkt."}</p>`;
 // Zoekresultaten: eerst de best passende kiezen, dan tonen van laag naar hoog (zonder prijs achteraan).
 const byMinPrice=a=>[...a].sort((x,y)=>(x.minPrice??Infinity)-(y.minPrice??Infinity));
 // Een supermarktresultaat (één product, laagste prijs en aantal winkels).
-const localRow=(g,hits)=>`<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`;
+// Tijdens het typen (live) zijn het de bewaarde prijzen: dan één regel onderaan in plaats van een melding per product.
+const localRow=(g,hits,live)=>{const old=live?"":oldTxt(g.offers&&g.offers[0]);return `<button class="sr wt" data-sq="${esc(g.q)}">${thumb(searchPhoto(hits,g.q),g.cheapest)}<span><strong>${esc(g.name)}</strong><span class="sub">${esc(g.size)}${old?`${g.size?" · ":""}${esc(old)}`:""}</span></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`};
+const kwIn=list=>(list||[]).some(g=>(g.offers||[]).some(o=>o.at)),kwNote=(list,url)=>kwIn(list)?`<p class="mut ksrc">${kwSrc(url)}</p>`:"";
 // Vanzelf per soort (afdeling op naam): snoep en fruit apart, het product zelf vóór een smaak. Eén soort: gewoon op prijs.
 // opt: groups (aantal soorten), per (producten per soort), single (aantal als er maar één soort is).
 function localHTML(res,err,hits,opt={groups:4,per:3,single:8}){
@@ -6918,8 +7213,9 @@ function localHTML(res,err,hits,opt={groups:4,per:3,single:8}){
   if(!res||!res.length)return `<p class="mut">Niet gevonden in de supermarktdata. Druk op Zoek om alle voedingsmiddelen te doorzoeken.</p>`;
   const good=res.filter(r=>r.score>=3),pool=good.length?good:res; // alleen een stukje middenin (aardappel bij appel) telt niet mee
   const kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(pool,Aisles.byName,opt):[];
-  if(kinds.length>1)return `<h3>In de supermarkt</h3>`+kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(g=>localRow(g,hits)).join("")).join("");
-  return `<h3>In de supermarkt</h3>`+byMinPrice(pool.slice(0,opt.single)).map(g=>localRow(g,hits)).join("");
+  if(kinds.length>1)return `<h3>In de supermarkt</h3>`+kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(g=>localRow(g,hits,opt.live)).join("")).join("")+kwNote(kinds.flatMap(k=>k.items),opt.kw);
+  const top=byMinPrice(pool.slice(0,opt.single));
+  return `<h3>In de supermarkt</h3>`+top.map(g=>localRow(g,hits,opt.live)).join("")+kwNote(top,opt.kw);
 }
 // Weekfolders laden: één keer per 6 uur, eerst jsDelivr, dan GitHub zelf.
 const FOLDER_URLS=["https://cdn.jsdelivr.net/gh/7ucardie/folder_scraper@main/data/offers.json","https://raw.githubusercontent.com/7ucardie/folder_scraper/main/data/offers.json"];
@@ -6969,9 +7265,9 @@ async function liveSearch(){
   const qq=fx.text;
   const [{res,err},w]=await Promise.all([localSearch(qq,5000),webSearch(qq,6)]);
   if(my!==sSeq)return;
-  const opt=w.length?{groups:3,per:2,single:5}:{groups:4,per:3,single:8}; // met webshops erbij: wat minder supermarkt
+  const opt={live:true,...(w.length?{groups:3,per:2,single:5}:{groups:4,per:3,single:8})}; // met webshops erbij: wat minder supermarkt
   const seen=offCache.get(qq.toLowerCase());
-  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${res.length||!w.length?localHTML(res,err,seen&&seen.items,opt):""}${webHTML(w)}${res.length||w.length?pickHint:""}</div>`);
+  setOut(`<div class="sres">${fixHint(fx,q,"data-exact")}${res.length||!w.length?localHTML(res,err,seen&&seen.items,opt):""}${webHTML(w)}${res.length||w.length?pickHint(res.slice(0,8).some(g=>oldTxt(g.offers&&g.offers[0]))):""}</div>`);
 }
 // Open Food Facts op naam: eerst de nieuwe zoekdienst, bij een fout of niets gevonden de oude. Alleen geslaagde zoekopdrachten worden bewaard.
 // Werkt de nieuwe dienst niet en de oude wel, dan slaat de app de nieuwe de rest van de sessie over (scheelt een verloren verzoek per zoekopdracht).
@@ -6999,13 +7295,17 @@ async function fullSearch(q0){
   const my=++sSeq;clearTimeout(sT);lastFull=true;
   const fx=await fixQuery(q0,exactQ===q0);if(my!==sSeq)return;
   const q=fx.text,hint=fixHint(fx,q0,"data-exact");
-  const bolP=bolSearch(q);
-  const [{res,err},w]=await Promise.all([localSearch(q,5000),webSearch(q,6)]);
+  const bolP=bolSearch(q),kwP=kwAsk(HAS_KW?KoopWizer.queryText({q}):"");
+  // Verse prijzen eerst, maar niet langer dan anderhalve seconde wachten; komen ze later, dan vullen we ze aan.
+  const wP=webSearch(q,6);let kw=await Promise.race([kwP,new Promise(r=>setTimeout(r,1500))]);
+  const late=kw===undefined;let {res,err}=await localSearch(q,5000);const w=await wP;
   if(my!==sSeq)return;
-  const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits,{groups:4,per:3,single:6}):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
+  const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits,{groups:4,per:3,single:6,kw:kw&&kw.url}):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
   setOut(head+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp);
+  if(late)kwP.then(async k=>{if(!k||my!==sSeq)return;kw=k;const n=await localSearch(q,5000);if(my!==sSeq)return;({res,err}=n);redraw()});
+  let redraw=()=>setOut(headOf([])+`<p class="mut">Zoeken bij Open Food Facts…</p>`+cmp);
   const [r,b]=await Promise.all([offNameSearch(q),bolP]);
   if(my!==sSeq)return;
   head=headOf(b,r.error?null:r.items);
@@ -7015,7 +7315,7 @@ async function fullSearch(q0){
   let shown=[];
   if(!r.error&&r.items.length){shown=Search.rankForPrefs(r.items,prefsOn()?prefs:null).slice(0,10);body=()=>shown.map(offRow).join("")+`<p class="mut" style="margin:6px 0 0">Uit Open Food Facts, door vrijwilligers ingevuld. Tik op een product voor prijzen, Nutri-Score en allergenen.</p>`;}
   const draw=()=>setOut(headOf(b,r.error?null:r.items)+(typeof body==="function"?body():body)+cmp);
-  draw();
+  redraw=draw;draw();
   // Foto's die de zoekdienst niet meegeeft: via de barcode ophalen en dan opnieuw tekenen.
   if(r.error||!HAS_PIC)return;
   const got=await Promise.all([
@@ -7059,11 +7359,12 @@ async function worldSearch(raw){
   const nm=code?await nameForCode(code):{name:fx.text,bolHit:null};
   if(my!==zSeq)return;
   const name=nm.name;
-  const [loc,w,b,e,fl]=await Promise.all([name?localSearch(name,ZOEK_SIMPEL?5000:8):{res:[]},name?webSearch(name,8):[],name?bolSearch(name):[],ebayGet(code||name),name?loadFolders():null]);
+  let kw=null;
+  const [loc,w,b,e,fl]=await Promise.all([name?kwAsk(HAS_KW?KoopWizer.queryText({q:name}):"").then(k=>{kw=k;return localSearch(name,ZOEK_SIMPEL?5000:8)}):{res:[]},name?webSearch(name,8):[],name?bolSearch(name):[],ebayGet(code||name),name?loadFolders():null]);
   if(my!==zSeq)return;
   const bols=b.concat(nm.bolHit&&nm.bolHit.price>0&&!b.some(x=>x.ean===nm.bolHit.ean)?[{ean:nm.bolHit.ean||code,name:nm.bolHit.name,price:nm.bolHit.price,url:nm.bolHit.url,img:nm.bolHit.img}]:[]);
   const web=mergeWeb(w,bols).map(g=>{const bh=bols.find(x=>x.ean&&x.ean===g.ean);return bh&&g.shops===1&&g.cheapest==="bol"?{...g,url:bh.url,img:g.img||bh.img}:g});
-  zLast={q:name||q,code,raw:q,fx,rows:World.rows({local:loc.res.slice(0,8),web,ebay:e.items}),loc:loc.res,e,locErr:!!loc.err,folders:fl?Folders.search(fl,name):[]};
+  zLast={q:name||q,code,raw:q,fx,rows:World.rows({local:loc.res.slice(0,8),web,ebay:e.items}),loc:loc.res,kw:kw&&kw.url,e,locErr:!!loc.err,folders:fl?Folders.search(fl,name):[]};
   drawWorld();
   if(name)loadWorldProducts(name,my);
   // Foto's bij supermarktresultaten (die hebben er zelf geen): één zoekopdracht bij Open Food Facts, dan via de barcode.
@@ -7116,7 +7417,7 @@ function prodSection(z){
 function worldRow(r){
   const where=r.src==="super"?(r.shops>1?`${r.shop} · ${r.shops} winkels`:`${r.shop} · online prijs`):r.src==="web"?(r.shops>1?`${r.shop} · ${r.shops} winkels`:r.shop):(r.market&&r.market!=="NL"?"eBay."+r.market.toLowerCase():"eBay");
   const sub=[where,r.src==="ebay"?r.cond:"",r.src==="ebay"&&r.country&&r.country!=="NL"?(LAND[r.country]||r.country):"",
-    r.ship!=null?(r.ship>0?`+ ${eur(r.ship)} verzending`:"gratis verzending"):r.src==="ebay"?"verzendkosten onbekend":""].filter(Boolean).join(" · ");
+    r.ship!=null?(r.ship>0?`+ ${eur(r.ship)} verzending`:"gratis verzending"):r.src==="ebay"?"verzendkosten onbekend":"",r.src==="super"?oldTxt(r.offers&&r.offers[0]):""].filter(Boolean).join(" · ");
   const inner=`${thumb(r.img||photoOf(r.q),r.src==="ebay"?"eBay":r.shop)}<span><strong>${esc(r.title)}</strong><span class="sub">${esc(sub)}</span></span><span class="r">${r.shops>1?"vanaf ":""}${eur(r.price)}</span>`;
   if(r.src==="super")return `<button class="sr wt" data-sq="${esc(r.q)}">${inner}</button>`;
   if(r.src==="web"&&r.ean)return `<button class="sr wt" data-code="${esc(r.ean)}">${inner}</button>`;
@@ -7138,7 +7439,8 @@ function simpleSuper(z){
   const res=z.loc||[],good=res.filter(r=>r.score>=3),pool=good.length?good:res;if(!pool.length)return "";
   const row=r=>worldRow(World.rows({local:[r]})[0]),kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(pool,Aisles.byName,{groups:4,per:3}):[];
   return `<h3 class="zh"><span>In de supermarkt</span><span>${kinds.length>1?"per soort, laag naar hoog":"laag naar hoog"}</span></h3>`
-    +(kinds.length>1?kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(row).join("")).join(""):byMinPrice(pool.slice(0,8)).map(row).join(""));
+    +(kinds.length>1?kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(row).join("")).join(""):byMinPrice(pool.slice(0,8)).map(row).join(""))
+    +kwNote(kinds.length>1?kinds.flatMap(k=>k.items):pool.slice(0,8),z.kw);
 }
 // Links naar winkels zonder prijzen: ingeklapt onderaan, zodat de prijzen het scherm vullen
 function moreLinks(z,links){
@@ -7162,7 +7464,7 @@ function drawWorld(){
   }
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
   let h=fixHint(z.fx,z.raw,"data-zexact")+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
-    +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")
+    +sec("nieuw","Nieuw in Nederland","laag naar hoog")+sec("tweedehands","Tweedehands","eBay")+sec("buitenland","Buitenland","eBay, in euro")+kwNote((z.loc||[]).slice(0,8),z.kw)
     +(z.folders&&z.folders.length&&(zFilter==="alles"||zFilter==="nieuw")?`<h3 class="zh"><span>In de folder deze week</span><span>aanbiedingen</span></h3>`+z.folders.map(folderRow).join(""):"")
     +prodSection(z)
     +moreLinks(z,links);
@@ -7248,6 +7550,7 @@ function addToList(row,to){
   const name=(p.name?[p.brand&&!p.name.toLowerCase().includes(p.brand.toLowerCase())?p.brand:"",p.name]:[d.query]).filter(Boolean).join(" ")||current.code;
   const eurs=homePrices().filter(x=>x.cur==="EUR"),best=eurs[0];
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
+  const od=oldOf(eurs,pm);
   const same=x=>(current.code&&x.ean===current.code)||(!x.ean&&x.name.toLowerCase()===name.toLowerCase());
   const found=Object.entries(lists).map(([s,a])=>[s,(a||[]).find(x=>same(x)&&!x.done)]).find(([,x])=>x)||Object.entries(lists).map(([s,a])=>[s,(a||[]).find(same)]).find(([,x])=>x);
   let shop=byRow?row.shop:to,ex=found?found[1]:null;
@@ -7257,8 +7560,8 @@ function addToList(row,to){
   const alt=price!=null&&best&&best.shop!==shop&&best.price<price-0.005?{shop:best.shop,price:best.price}:null;
   const q=!current.code&&d.query?d.query:"",mq=current.code&&p.name?{name:p.name,brand:p.brand||"",qty:p.qty||""}:null;
   const al=alOf(p),img=p.img||d.photo||"",ac=HAS_AISLES?Aisles.byCats(p.cats):null,dep=depStore(current.dep&&current.dep.country===countryOf(shop)?current.dep:depOf(d,collectPrices(),countryOf(shop)));
-  if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(ac)ex.ac=ac;if(dep)ex.dep=dep}
-  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(ac?{ac}:{}),...(dep?{dep}:{}),...(img?{img}:{})});
+  if(ex){if(img&&!ex.img)ex.img=img;ex.qty++;ex.done=false;ex.price=price;ex.alt=alt;ex.pm=pm;ex.upd=Date.now();ex.gone=false;if(q&&!ex.q)ex.q=q;if(mq)ex.mq=mq;if(al)ex.al=al;if(ac)ex.ac=ac;if(dep)ex.dep=dep;setOld(ex,od)}
+  else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:current.code||"",name,price,qty:1,done:false,alt,pm,upd:Date.now(),...(q?{q}:{}),...(mq?{mq}:{}),...(al?{al}:{}),...(ac?{ac}:{}),...(dep?{dep}:{}),...(img?{img}:{}),...(od?{od}:{})});
   saveLists();renderLists();onListToast(shop);
 }
 const countAll=()=>Object.values(lists).reduce((n,a)=>n+a.filter(x=>!x.done).length,0);
@@ -7269,6 +7572,8 @@ const oneState=()=>HAS_ONE?OneList.state(lists):{mode:"one",shops:[listShop],loo
 // Leeg lijstje met een gekozen winkel: daar komt het eerste product. Anders volgt het de stand van het lijstje.
 const listTarget=()=>!HAS_ONE||(!OneList.state(lists).n&&listShop)?listShop:OneList.target(lists);
 const priceIn=(x,shop)=>shop===LOOSE&&HAS_ONE?OneList.fromPrice(x):x.price;
+// Datum van de getoonde prijs als die oud is (x.od, zie oldOf), anders 0. Nog zonder winkel: de winkel met de laagste prijs.
+const oldIn=(x,shop)=>{if(!x.od)return 0;const s=shop===LOOSE&&HAS_ONE?(OneList.elsewhere(x,"")||{}).shop:shop;return x.price!=null||shop===LOOSE?x.od[s]||0:0};
 const allTodo=()=>Object.entries(lists).flatMap(([s,a])=>(a||[]).filter(x=>!x.done).map(x=>[x,s]));
 const oneSum=()=>Math.round(allTodo().reduce((t,[x,s])=>{const pr=priceIn(x,s);return pr!=null?t+pr*x.qty:t},0)*100)/100;
 function findIt(id){for(const [shop,arr] of Object.entries(lists)){const it=(arr||[]).find(x=>x.id===id);if(it)return {shop,arr,it}}return null}
@@ -7495,7 +7800,7 @@ $("recAdd").addEventListener("click",()=>{
   for(const x of recItems){
     if(!x.on)continue;n++;
     const m=x.sel!=null?x.opts[x.sel]:null;
-    if(m){const pm={};for(const o of m.offers||[])if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;sh=addSimple(sh,{name:recName(m),q:m.q,pm})}
+    if(m){const pm={};for(const o of m.offers||[])if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;sh=addSimple(sh,{name:recName(m),q:m.q,pm,od:oldOf(m.offers,pm)})}
     else sh=addSimple(sh,{name:x.name.charAt(0).toUpperCase()+x.name.slice(1)});
   }
   recItems=[];$("recText").value="";$("recOut").innerHTML="";$("recAdd").hidden=true;$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false");
@@ -7598,13 +7903,13 @@ let listMode=store.get("listMode",listGroup?"winkel":"maken"),priceEdit=null;
 // prijsalarm en prijsverloop achter een tik op de naam (liOpen). Open blijft open tot je weer op de naam tikt.
 const liOpen=new Set();
 const liHtml=(x,shop=listShop)=>{
-  const warn=listWarn(x),loose=shop===LOOSE,pr=priceIn(x,shop);
+  const warn=listWarn(x),loose=shop===LOOSE,pr=priceIn(x,shop),old=oldDay(oldIn(x,shop));
   const away=!loose&&x.price==null&&HAS_ONE?OneList.elsewhere(x,shop):null;
-  const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:"prijs onbekend"}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
+  const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:"prijs onbekend"}${old?` · ${esc(old)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
   const say=x.qty>1||pr==null||away||x.gone||x.dep||warn||x.alt,open=liOpen.has(x.id)||alarmEdit===x.id||priceEdit===x.id,own=!x.ean&&!x.q&&!x.mq||pr==null;
   return `<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div>`
   +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}</button>${dealLine(x)}`
-  +`<div class="sub"${say?"":" hidden"}>${sub}</div>`
+  +`<div class="sub"${say||old&&open?"":" hidden"}>${sub}</div>`
   +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${own&&!x.done?`<button class="del" data-act="price" data-id="${esc(x.id)}" aria-expanded="${priceEdit===x.id}">Eigen prijs</button>`:""}${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">🔔</button>`:""}</div>`
   +`${histLine(x)}${priceEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="priceVal" inputmode="decimal" placeholder="Prijs, bv. 2,49" aria-label="Eigen prijs in euro" value="${x.price!=null?esc(String(x.price).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="priceSave" data-id="${esc(x.id)}">Opslaan</button>${x.price!=null?`<button data-act="priceOff" data-id="${esc(x.id)}">Prijs weg</button>`:""}</div>`:""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div>`
   +`<div>${loose?(pr!=null?`<div class="lt from">vanaf ${eur(pr*x.qty)}</div>`:""):x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
@@ -7681,7 +7986,9 @@ function renderLists(){
     const left=Math.round((budget()-Spend.totals(spendLog,Date.now()).week.spent)*100)/100,sum=oneSum();
     budNote=sum>left?`Dit lijstje (${eur(sum)}) is ${eur(Math.round((sum-left)*100)/100)} meer dan je nog over hebt van je weekbudget (${eur(Math.max(0,left))}).`:`Past in je weekbudget: nog ${eur(left)}, na dit lijstje ${eur(Math.round((left-sum)*100)/100)}.`;
   }
-  $("listNote").textContent=[budNote,unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
+  const olds=todoAll.map(([x,sh])=>oldIn(x,sh)).filter(isOldT);
+  const oldNote=olds.length?olds.length===1?`1 prijs kan oud zijn (van ${fmtD(olds[0])}).`:`${olds.length} prijzen kunnen oud zijn (de oudste is van ${fmtD(Math.min(...olds))}).`:"";
+  $("listNote").textContent=[budNote,oldNote,unknown?`${unknown} ${unknown===1?"product heeft":"producten hebben"} geen prijs en ${unknown===1?"telt":"tellen"} niet mee.`:"",depNote].filter(Boolean).join(" ");
   const n=countAll();$("listCount").textContent=n?String(n):"";
   $("listN").textContent=`${todo.length} ${todo.length===1?"product":"producten"}`;
   if(typeof drawShopFound==="function"&&HAS_SF)drawShopFound();
@@ -7730,7 +8037,7 @@ async function refreshPrices(manual){
       const pm=Match.minByShop([...(d.prices||[]),...mine]);
       if(!Object.keys(pm).length)throw new Error("geen prijzen gevonden");
       const mqNew=job.ean&&d.product&&d.product.name?{name:d.product.name,brand:d.product.brand||"",qty:d.product.qty||""}:null;
-      for(const [shop,it] of job.refs){const n=Match.applyFresh(it,pm,shop,now);if(it.price!=null&&n.price!==it.price)changed++;Object.assign(it,n);const hit=Match.alarmHit(it);if(Match.newAlarm(it.hit,hit))alarms.push({name:it.name,...hit});it.hit=hit;if(!it.mq&&mqNew)it.mq=mqNew;if(!it.al&&d.product&&Array.isArray(d.product.alg))it.al=alOf(d.product)}
+      for(const [shop,it] of job.refs){const n=Match.applyFresh(it,pm,shop,now);if(it.price!=null&&n.price!==it.price)changed++;Object.assign(it,n);setOld(it,oldOf(d.prices,pm));const hit=Match.alarmHit(it);if(Match.newAlarm(it.hit,hit))alarms.push({name:it.name,...hit});it.hit=hit;if(!it.mq&&mqNew)it.mq=mqNew;if(!it.al&&d.product&&Array.isArray(d.product.alg))it.al=alOf(d.product)}
     }catch(e){failed++}
     refreshUI(true,++done,todo.length);
   };
@@ -7955,7 +8262,7 @@ function drawSamen(){
   for(const c of v.sections){
     const title=c.kind==="winkel"?`<span translate="no">${esc(c.shop)}</span>`:c.kind==="elders"?(g.doc.n===1?"Niet bij deze winkel":"Niet bij deze winkels"):"Nog geen prijs";
     const btn=c.kind!=="winkel"?"":c.free.length?`<button type="button" class="s-claim" data-s="claim" data-v="${esc(c.shop)}" aria-label="Ik haal dit bij ${esc(c.shop)}">Ik haal dit</button>`:c.mine?`<button type="button" class="s-claim on" data-s="drop" data-v="${esc(c.shop)}" aria-pressed="true">${sIc(SI.check,16,3.4)}Jij haalt dit</button>`:c.who!=null?`<span class="s-claim other">${esc(sWho(false,c.who))} haalt dit</span>`:"";
-    h+=`<div class="s-sec"><h3>${title}</h3><span class="s-sum">${c.sum?eur(c.sum):""}</span>${btn}</div>${c.items.map(i=>row(i,c)).join("")}`;
+    h+=`<div class="s-sec"><h3>${title}</h3><span class="s-sum">${c.sum?eur(c.sum):""}</span>${btn}</div>${c.kind==="winkel"&&oldShop(c.shop)?`<p class="s-note s-old">${oldShop(c.shop)}</p>`:""}${c.items.map(i=>row(i,c)).join("")}`;
   }
   if(!v.todo)h+=`<p class="s-none">${v.done.length?"Alles is gehaald. Typ hierboven wat er weer nodig is.":"Nog niets op dit lijstje. Typ hierboven wat jullie nodig hebben."}</p>`;
   if(v.done.length){
@@ -8301,7 +8608,7 @@ const homeSugg=res=>res.map(r=>({...r,offers:(r.offers||[]).filter(o=>o&&o.price
 $("liSugg").addEventListener("click",e=>{
   const b=(e.target.closest&&e.target.closest("[data-si]"))||e.target,r=sugg[+(b.dataset||{}).si];if(!r)return;
   const pm={};for(const o of r.offers)if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;
-  addSimple(listTarget(),{name:suggName(r),q:r.q,pm});
+  addSimple(listTarget(),{name:suggName(r),q:r.q,pm,od:oldOf(r.offers,pm)});
   $("liName").value="";sugg=[];++suggSeq;$("liSugg").hidden=true;$("liSugg").innerHTML="";
 });
 // ⋯: wat je minder vaak nodig hebt
@@ -8318,7 +8625,7 @@ $("listItems").addEventListener("click",e=>{
   if(act==="priceSave"||act==="priceOff"){
     const v=act==="priceOff"?null:parseEur($("priceVal").value);
     if(act==="priceSave"&&v==null){toast("Vul een geldige prijs in, bijvoorbeeld 2,49");return}
-    it.price=v;if(bk){it.pm={...(it.pm||{})};if(v==null)delete it.pm[bk];else it.pm[bk]=v}
+    it.price=v;if(bk&&it.od)delete it.od[bk];if(bk){it.pm={...(it.pm||{})};if(v==null)delete it.pm[bk];else it.pm[bk]=v}
     priceEdit=null;saveLists();renderLists();return;
   }
   if(act==="alarmSave"){
