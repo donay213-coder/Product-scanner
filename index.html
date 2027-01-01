@@ -937,7 +937,7 @@ html.s-lock{overflow:hidden}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-89c7f36";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-2cd16eb";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -7006,7 +7006,7 @@ async function lookup(code,q,back){
   if(batch)stopBatch();
   if(stream)stopCam();$("scanBox").hidden=true;$("backBar").hidden=false;$("nameForm").hidden=true;$("fixName").hidden=true;
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
-  $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("kwSrc").hidden=true;$("others").innerHTML="";$("house").innerHTML="";
+  $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("others").innerHTML="";$("house").innerHTML="";
   if($("scanView").hidden)showTab("scan");else toTop();
   let d;
   try{d=await fetchData(code,q)}catch(e){showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
