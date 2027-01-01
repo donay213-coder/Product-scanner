@@ -449,6 +449,7 @@ async function priceRoute(request, env, origin) {
 }
 
 export default {
+  tools: { json, cors, origins, ppSearch }, // voor melding.mjs
   async fetch(request, env = {}, ctx = { waitUntil() {} }) {
     if (env.OPSLAG && !env.LISTS) env = { ...env, LISTS: env.OPSLAG }; // opslag uit wrangler.jsonc
     const origin = (request.headers.get('origin') || '').replace(/\/$/, '');
@@ -473,6 +474,7 @@ export default {
         out.lists = !!(env.LIJSTEN || env.LISTS);
         out.live = !!env.LIJSTEN; // elk samen-lijstje een eigen opslagvak
         out.prices = !!(env.PRICES || env.LISTS); // kassabonprijzen delen
+        if (env.MELDINGEN) out.melding = true; // meldingen bij aanbiedingen (worker/melding.mjs)
         return json(out, 200, origin, { 'cache-control': 'no-store' });
       }
       if (u.pathname === '/tank') {

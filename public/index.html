@@ -657,6 +657,8 @@ html.s-lock{overflow:hidden}
 <section id="dealWrap" hidden>
   <h2>Deze week in de aanbieding</h2>
   <div class="hl" id="deals"></div>
+  <button class="linkbtn" type="button" id="dealMore" hidden></button>
+  <button class="linkbtn" type="button" id="meldTip" hidden>Melding krijgen als er iets in de aanbieding is</button>
   <p class="mut ksrc" id="dealSrc">Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstje staat.</p>
 </section>
 
@@ -694,6 +696,7 @@ html.s-lock{overflow:hidden}
   <div class="card lmenu" id="listMenu" hidden>
     <button type="button" class="mi" id="recBtn" aria-expanded="false" aria-controls="recPanel">Recept plakken</button>
     <label class="mi" for="rcFile" id="rcBtn">Kassabon fotograferen</label><input type="file" id="rcFile" accept="image/*" hidden>
+    <button type="button" class="mi" id="meldMenu" hidden>Melding bij aanbiedingen</button>
     <button type="button" class="mi" id="listClearDone">Gekochte weghalen</button>
     <button type="button" class="mi warnx" id="listClearAll">Lijstje leegmaken</button>
     <p class="mut lmnote">Je lijstje wordt op dit apparaat bewaard en is niet gesynchroniseerd met andere apparaten.</p>
@@ -806,6 +809,14 @@ html.s-lock{overflow:hidden}
     <div class="row" style="gap:8px"><select id="favEvery" aria-label="Hoe vaak"><option value="0">Nooit</option><option value="7">Elke week</option><option value="14">Om de week</option></select><select id="favDay" aria-label="Op welke dag"><option value="1">maandag</option><option value="2">dinsdag</option><option value="3">woensdag</option><option value="4">donderdag</option><option value="5">vrijdag</option><option value="6">zaterdag</option><option value="0">zondag</option></select></div>
     <p class="mut" id="favAutoInfo" style="margin:8px 0 0"></p>
   </details>
+  <details class="srow" id="meldBox" hidden>
+    <summary><span>Melding bij aanbiedingen</span><span class="sval" id="meldVal"></span></summary>
+    <p class="mut">Elke ochtend tussen 9 en 10 uur kijkt onze server of er iets van je lijstje of je vaste boodschappen in de aanbieding is. Alleen als er iets nieuws bij is, krijg je één melding.</p>
+    <button class="pri" type="button" id="meldBtn">Zet meldingen aan</button>
+    <button class="linkbtn" type="button" id="meldTest" hidden>Stuur nu een proefmelding</button>
+    <p id="meldInfo" aria-live="polite" hidden></p>
+    <p class="mut" id="meldNote">Daarvoor bewaart de server de namen van die producten, de winkels die je koos en het adres waarop hij je telefoon bereikt. Niet je naam of telefoonnummer. Zet je de meldingen uit, dan wordt dat gewist.</p>
+  </details>
   </div>
   <div class="card sgroup">
     <label class="pl setting srow"><input type="checkbox" id="scanSound"> Geluidje bij een gelukte scan</label>
@@ -865,6 +876,7 @@ html.s-lock{overflow:hidden}
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
           <li>voor de supermarktprijzen gaan alleen productnamen en zoekwoorden naar KoopWizer (www.koopwizer.com): van het product dat je opent of scant, wat je zoekt, wat je typt bij Scannen, Lijstje of Samen (zodra je even stopt met typen), de producten op je lijstje bij verversen en bestellen, de ingrediënten van een recept, en de soort product voor goedkopere en gezondere keuzes;</li>
           <li>aanbiedingen: de naam van het product dat je opent of scant, je zoekwoorden na Zoek, en de namen van je vaste boodschappen en van de producten op je lijstje, naar onze eigen server (bij Cloudflare) en van daar naar PrijsProfeet (www.prijsprofeet.nl). PrijsProfeet ziet alleen onze server, niet jouw telefoon of IP-adres;</li>
+          <li>meldingen bij aanbiedingen, alleen als je ze aanzet: de namen en barcodes van je vaste boodschappen en van wat op je lijstje staat (hooguit 30), de winkels die je koos, je taal en het adres waarop je telefoon meldingen ontvangt, naar onze eigen server (bij Cloudflare). Die bewaart dit en zoekt elke ochtend de aanbiedingen op bij PrijsProfeet. De melding gaat versleuteld via de bezorgdienst van je telefoon of browser (Apple, Google, Mozilla of Microsoft); die kan de tekst niet lezen. Zet je de meldingen uit, of open je de app 60 dagen niet, dan wordt alles gewist;</li>
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
@@ -1185,6 +1197,7 @@ function ppSave(){clearTimeout(ppSaveT);ppSaveT=unref(setTimeout(async()=>{try{c
 // De aanbiedingen die nu gelden bij deze zoekwoorden; [] als het niet lukt (dan blijven de weekfolders over). patient: mag op zijn beurt wachten.
 async function ppAsk(text,patient){
   if(!HAS_PP||!text||text.length<2)return [];
+  text=PrijsProfeet.ask(text);
   const db=await ppOpen(),key=text.toLowerCase(),had=PrijsProfeet.get(db,key,Date.now()),back=()=>ppLive(PrijsProfeet.get(db,key,Date.now(),true));
   if(had)return ppLive(had);
   if(navigator.onLine===false||Date.now()<ppDown)return back();
@@ -1921,7 +1934,8 @@ $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsD
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
 const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
-const NEWS={id:"2027-01-01b",items:[
+const NEWS={id:"2027-01-01c",items:[
+  ...(HAS_PP?[["Melding bij aanbiedingen:","krijg 's ochtends een melding als er iets van je lijstje in de aanbieding is. Zet het aan bij Meer."]]:[]),
   ...(HAS_PP?[["Meer aanbiedingen:","je ziet nu de aanbiedingen van deze week bij bijna alle supermarkten, ook Plus, SPAR, Lidl, Dirk en Coop."]]:[]),
   ["Nieuwere prijzen:","de supermarktprijzen komen nu van KoopWizer. Plus en SPAR zitten daar niet bij: van die winkels zie je alleen de aanbiedingen."],
   ["Oude prijs?","is een prijs ouder dan een week, dan staat de datum erbij en dat hij oud kan zijn."],
@@ -2218,7 +2232,7 @@ async function checkUpdate(){
     if(v&&v!==window.APP_VERSION){$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
   }catch(e){}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}else if(typeof liveFlush==="function")liveFlush()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}else{if(typeof liveFlush==="function")liveFlush();if(meldT)meldSync(true)}});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
@@ -2579,12 +2593,14 @@ const parseEur=t=>{const v=parseFloat(String(t||"").replace(/[€\s]/g,"").repla
 const alarmText=a=>`🔔 Richtprijs gehaald: ${a.name} ${eur(a.price)} bij ${a.shop}`;
 const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeout(refreshDeals,800)};
 /* ---------- Aanbiedingen voor jouw boodschappen (folders van deze week) ---------- */
-let dealsFor=[],dealT=0,dealN=0;
+let dealsFor=[],dealT=0,dealN=0,dealsAll=false,dealGo=0; // dealGo: net op een melding getikt, dan naar de aanbiedingen toe
+const favItems=()=>favs.map(f=>({key:keyOf(f),name:f.name,code:f.code||"",q:f.q||""}));
+const listItems=()=>Object.values(lists).flat().filter(x=>x&&!x.done).map(x=>({key:listKey(x),name:x.mq?prodLabel(x.mq.brand,x.mq.name,x.mq.qty):x.name,code:x.ean||"",q:x.q||x.name}));
 const listKey=x=>x.ean?"c:"+x.ean:"n:"+String(x.name||"").toLowerCase();
 async function refreshDeals(){
   if(typeof Folders==="undefined"||!Folders.forItems)return;
-  const items=[...favs.map(f=>({key:keyOf(f),name:f.name,code:f.code||"",q:f.q||""})),
-    ...Object.values(lists).flat().filter(x=>x&&!x.done).map(x=>({key:listKey(x),name:x.mq?prodLabel(x.mq.brand,x.mq.name,x.mq.qty):x.name,code:x.ean||"",q:x.q||x.name}))];
+  const items=[...favItems(),...listItems()];
+  if(HAS_PP)meldSync();
   const my=++dealN;let l=null,pp=[];
   if(items.length){try{l=await loadFolders()}catch(e){}if(HAS_PP)pp=ppLive(PrijsProfeet.all(await ppOpen(),Date.now()))}
   if(my!==dealN)return;
@@ -2599,10 +2615,91 @@ function dealText(o){return `${esc(o.shop)}: ${dealWhat(o)}${nbEur(Folders.label
 function drawDeals(){
   $("dealWrap").hidden=!dealsFor.length;const pp=dealsFor.some(x=>x.offers.some(o=>o.pp));
   $("dealSrc").innerHTML=pp?`<span>Voor je vaste boodschappen en wat op je lijstje staat.</span> ${PP_SRC}`:"Uit de folders van deze week, voor je vaste boodschappen en wat op je lijstje staat.";
-  $("deals").innerHTML=dealsFor.slice(0,8).map(x=>`<button type="button" class="hrow" data-dk="${esc(x.key)}">${thumb((favs.find(f=>keyOf(f)===x.key)||{}).img,"")}<span><strong>${esc(x.name)}</strong><span class="sub">${x.offers.map(dealText).join("<br>")}</span></span></button>`).join("");
+  $("dealMore").hidden=dealsAll||dealsFor.length<=8;$("dealMore").textContent=`Alle ${dealsFor.length} laten zien`;
+  $("deals").innerHTML=(dealsAll?dealsFor:dealsFor.slice(0,8)).map(x=>`<button type="button" class="hrow" data-dk="${esc(x.key)}">${thumb((favs.find(f=>keyOf(f)===x.key)||{}).img,"")}<span><strong>${esc(x.name)}</strong><span class="sub">${x.offers.map(dealText).join("<br>")}</span></span></button>`).join("");
+  if(dealGo&&dealsFor.length){if(Date.now()-dealGo<3e4)$("dealWrap").scrollIntoView({block:"start",behavior:"smooth"});dealGo=0}
 }
 $("deals").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-dk]"))||e.target,k=(t.dataset||{}).dk;if(!k)return;const x=dealsFor.find(y=>y.key===k);if(!x)return;if(x.code)lookup(x.code);else lookup("",x.q||x.name)});
-const dealLine=x=>{const h=dealsFor.find(y=>y.key===listKey(x));if(!h)return "";const o=h.offers[0];const t=`${dealWhat(o)}${nbEur(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`;return o.pp?(o.exact?`<div class="sub dealline">Aanbieding bij ${esc(o.shop)}: ${t}</div>`:`<div class="sub dealline">Lijkt erop, bij ${esc(o.shop)}: ${t}</div>`):`<div class="sub dealline">In de folder bij ${esc(o.shop)}: ${t}</div>`};
+const dealLine=x=>{const h=dealsFor.find(y=>y.key===listKey(x));if(!h)return "";const o=h.offers[0];const t=`${dealWhat(o)}${nbEur(Folders.label(o))}${o.until?" · t/m "+fmtDay(o.until):""}`;const any=!x.ean&&!x.mq&&HAS_MATCH&&!Match.parseSize(x.name); // "melk": dan is elke melk goed
+  return o.pp?(o.exact||any?`<div class="sub dealline">Aanbieding bij ${esc(o.shop)}: ${t}</div>`:`<div class="sub dealline">Lijkt erop, bij ${esc(o.shop)}: ${t}</div>`):`<div class="sub dealline">In de folder bij ${esc(o.shop)}: ${t}</div>`};
+$("dealMore").addEventListener("click",()=>{dealsAll=true;drawDeals()});
+/* ---------- Melding op de telefoon als iets van je lijstje in de aanbieding is (server: worker/melding.mjs) ---------- */
+let meld=store.get("melding",null),meldT=0,meldBusy=false,meldMsg=""; // {id, sent: wat de server weet, t: wanneer gestuurd}
+const meldCan=()=>"serviceWorker" in navigator&&typeof PushManager!=="undefined"&&typeof Notification!=="undefined";
+const onHome=()=>navigator.standalone===true||!!(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+const isApple=()=>/iphone|ipad|ipod/i.test(navigator.userAgent||"")||(/Macintosh/.test(navigator.userAgent||"")&&navigator.maxTouchPoints>1);
+const meldNo=()=>meldCan()?"":!isApple()?"Deze browser kan geen meldingen ontvangen. Probeer het in Chrome, Edge of Firefox.":onHome()?"Hiervoor heb je iOS 16.4 of nieuwer nodig. Werk je iPhone bij en probeer het opnieuw."
+  :"Op een iPhone werkt dit alleen als de app op je beginscherm staat. Tik in Safari op Deel en kies Zet op beginscherm. Open de app daarna vanaf je beginscherm en zet de meldingen daar aan. Staat je lijstje daar nog niet? Maak dan hier een back-up (bij Meer) en zet die daar terug.";
+function drawMeld(){
+  const show=HAS_PP&&(country!=="de"||!!meld),no=meldNo(),msg=meldMsg||no;
+  $("meldBox").hidden=$("meldMenu").hidden=!show;$("meldTip").hidden=!show||!!meld;
+  $("meldVal").textContent=meld?"aan":"uit";
+  $("meldBtn").hidden=!!no&&!meld;$("meldBtn").disabled=meldBusy;$("meldBtn").className=meld?"":"pri";$("meldBtn").textContent=meldBusy?"Even geduld…":meld?"Zet meldingen uit":"Zet meldingen aan";
+  $("meldTest").hidden=!meld||meldBusy;$("meldInfo").hidden=!msg;$("meldInfo").textContent=msg;
+}
+const meldCall=(path,o)=>fetch(BOL_BASE+"melding"+path,{cache:"no-store",...o});
+// Zet het abonnement en het lijstje op de server. fresh: net aangezet, dan altijd een nieuw abonnement met de sleutel van de server.
+async function meldPut({fresh=false,force=false}={}){
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+  if(!fresh&&Notification.permission!=="granted"){await meldClear();return null} // in de telefoon zelf uitgezet
+  if(fresh&&sub){await sub.unsubscribe();sub=null}
+  const seen=new Set(),items=[...listItems(),...favItems()].filter(x=>!seen.has(x.key)&&seen.add(x.key)).slice(0,30).map(x=>({name:x.name,...(x.code?{code:x.code}:{})}));
+  const info={items,shops:mineShops(),lang:LANG},sig=()=>JSON.stringify([sub.endpoint,info]);
+  if(sub&&!force&&meld&&meld.sent===sig()&&Date.now()-meld.t<864e5)return null;
+  if(!sub){
+    const k=await meldCall("");if(!k.ok)throw new Error("sleutel");
+    const key=Uint8Array.from(atob((await k.json()).key.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  }
+  const r=await meldCall("",{method:"POST",keepalive:true,body:JSON.stringify({sub:sub.toJSON(),...info})});if(!r.ok)throw new Error("server");
+  const j=await r.json();meld={id:j.id,sent:sig(),t:Date.now()};store.set("melding",meld);
+  return j;
+}
+// Alles weg, ook op de server. Lukt dat nu niet (geen internet), dan bij de volgende keer openen.
+async function meldClear(){
+  const gone=[...new Set([...store.get("meldWeg",[]),...(meld?[meld.id]:[])])];meld=null;store.set("melding",null);store.set("meldWeg",gone);
+  const left=[];for(const id of gone){try{const r=await meldCall("/"+id,{method:"DELETE"});if(!r.ok)left.push(id)}catch(e){left.push(id)}}
+  store.set("meldWeg",left);return !left.length;
+}
+// Lijstje, vaste boodschappen of winkels veranderd: een paar tellen na de laatste wijziging naar de server.
+function meldSync(now){
+  drawMeld();clearTimeout(meldT);meldT=0;if(!meld||meldBusy||!meldCan())return;
+  const go=()=>{meldT=0;meldPut().then(drawMeld,()=>{})};
+  if(now)go();else meldT=setTimeout(go,4000);
+}
+async function meldOn(){
+  let ok=false;meldBusy=true;meldMsg="";
+  try{
+    const ask=Notification.requestPermission();drawMeld();const p=await ask; // meteen vragen: een iPhone staat dat alleen vlak na een tik toe
+    if(p==="denied")meldMsg="Meldingen zijn voor deze app geblokkeerd. Zet ze aan in de instellingen van je telefoon of browser, en probeer het daarna opnieuw.";
+    else if(p!=="granted")meldMsg="Er is nog geen toestemming gegeven. Tik nog een keer en kies Sta toe.";
+    else{await meldPut({fresh:true});ok=true;meldMsg="Gelukt. Binnen een minuut krijg je de eerste melding."}
+  }catch(e){meldMsg="Aanzetten lukte niet. Controleer je internet en probeer het later opnieuw."}
+  meldBusy=false;drawMeld();return ok;
+}
+async function meldOff(){
+  meldBusy=true;meldMsg="";drawMeld();
+  try{const s=await (await navigator.serviceWorker.ready).pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}
+  meldMsg=await meldClear()?"Meldingen staan uit. Wat de server bewaarde, is gewist.":"Meldingen staan uit. Wat de server bewaarde, wordt gewist zodra je de app weer met internet opent.";
+  meldBusy=false;drawMeld();
+}
+async function meldProef(){
+  meldBusy=true;meldMsg="";drawMeld();
+  try{
+    const r=await meldCall(`/${meld.id}/proef`,{method:"POST"});
+    if(r.status===404)await meldPut({force:true});else if(r.status!==429&&!r.ok)throw new Error("server");
+    meldMsg=r.status===429?"Er ging net al een melding weg. Probeer het over een paar minuten nog eens.":"Onderweg. Binnen een minuut krijg je een melding.";
+  }catch(e){meldMsg="Dat lukte niet. Controleer je internet en probeer het later opnieuw."}
+  meldBusy=false;drawMeld();
+}
+$("meldBtn").addEventListener("click",()=>meldBusy?null:meld?meldOff():meldOn());
+$("meldTest").addEventListener("click",()=>meldBusy||!meld?null:meldProef());
+const meldShow=()=>{showTab("more");$("meldBox").open=true;$("meldBox").scrollIntoView({block:"start"})};
+$("meldMenu").addEventListener("click",meldShow);$("meldTip").addEventListener("click",meldShow);
+// Op een melding getikt: naar "Deze week in de aanbieding" op het beginscherm.
+function openDeals(){dealGo=Date.now();dealsAll=true;showTab("scan");if($("scanView").dataset.mode==="prod")newScan();if(dealsFor.length)drawDeals();else if(dealN)refreshDeals()} // dealN 0: de app start net, dan komt refreshDeals vanzelf
+if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.open==="aanbiedingen")openDeals()});
+if(store.get("meldWeg",[]).length)setTimeout(()=>meld?null:meldClear(),5000);
 let toastT=0;
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},2200)}
 // Op het lijstje. to: waar het heen moet (hoofdknop: de gekozen winkel, "" = nog zonder winkel); zonder to de winkel van de rij (plusknop).
@@ -3530,6 +3627,7 @@ function clearHash(){try{history.replaceState(null,"",location.pathname+location
 function checkIncoming(){
   const h=location.hash||"";
   if(h.startsWith("#samen=")){liveIncoming(h.slice(7));return}
+  if(h==="#aanbiedingen"){clearHash();openDeals();return}
   if(!h.startsWith("#lijst=")||typeof Deals==="undefined")return;
   incoming=Deals.decodeList(h.slice(7));
   if(!incoming){clearHash();return}

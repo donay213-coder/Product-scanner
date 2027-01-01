@@ -356,3 +356,15 @@ test('zoeken op verse groente en fruit: trostomaten zijn tomaten, aardappels gee
   assert.deepStrictEqual(kinds('melk'), [['zuivel', 'Campina Halfvolle melk']], 'chocolademelk is geen melk');
   assert.deepStrictEqual(kinds('wortels'), [['groente', 'Winterpeen'], ['conserven', 'Hak Wortelen extra fijn']]);
 });
+
+test('kindOf: past een aanbieding bij wat iemand intikte? Het gewoonste product eerst, iets wat ervan gemaakt is niet', () => {
+  const A = require('../lib/aisles'), k = (q, n, b) => S.kindOf(q, n, A.byName, b);
+  for (const [q, n] of [['melk', 'Arla Bio halfvolle melk'], ['bananen', 'Chiquita Groene bananen'], ['eieren', 'Scharreleieren wit s/m 20 st.'], ['koffie', 'Douwe Egberts Mildcafé filterkoffie'],
+    ['wc papier', 'Page Compleet schoon toiletpapier'], ['kaas', 'Old Amsterdam Kaas 35+ plakken'], ['Coca-Cola Zero', 'Coca-Cola Zero sugar 8-pack'], ["Lay's Paprika", "Lay's Chips paprika"], ['bloem', 'Luna E Terra Tarwebloem'], ['gehakt', 'Rundergehakt']])
+    assert.notStrictEqual(k(q, n), null, `${q} ← ${n}`);
+  for (const [q, n] of [['melk', 'Melkan halfvolle koffiemelk'], ['melk', 'Harvest Moon Plantaardige variatie op melk'], ['melk', 'Den Eelder Geiten melk'], ['bananen', 'Oriental Spekkoek Banaan'], ['bananen', 'XXL Nutrition Whey isolate banaan'], ['eieren', 'Plus Gevulde eieren'],
+    ['eieren', 'Optimel Magere kwark aardbei'], ['koffie', 'Starbucks ijskoffie gekoeld'], ['wortels', 'AH 80% Groentesap paprika wortel'], ['zalm', 'Catisfactions Zalm'], ['Coca-Cola Zero', 'Coca-Cola Regular'], ['suiker', 'Taksi Tropisch fruit geen suiker toegevoegd'],
+    ['appels', 'Jumbo Aardappelen Kruimig 1 kg'], ['rode ui', 'AH Excellent Chutney rode ui&balsamico'], ['', 'Melk'], ['melk', '']])
+    assert.strictEqual(k(q, n), null, `${q} ≠ ${n}`);
+  assert.ok(k('cola', 'First Choice cola', 'First Choice') < k('cola', 'Coca-Cola Lemon'), 'hoe gewoner, hoe beter');
+});

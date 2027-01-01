@@ -183,7 +183,8 @@ Instellen:
    zelf aan (stap 4 is dan niet nodig) en zet de server na elke wijziging op `main` opnieuw online. Koppelingen (bindings) horen dan in
    `wrangler.jsonc`; sleutels vul je in Cloudflare zelf in en die blijven staan (`keep_vars`).
    Een server weggooien laat de opslag staan: verwijder bij opnieuw beginnen ook `product-scanner-opslag` onder *KV*, anders stopt de build.
-   Of met de hand: maak een Worker met *Start with Hello World* en plak de inhoud van `worker/bol-worker.mjs` erin. Upload het bestand niet
+   De server begint bij `worker/index.mjs`: alles uit `bol-worker.mjs`, plus de meldingen.
+   Of met de hand (zonder meldingen): maak een Worker met *Start with Hello World* en plak de inhoud van `worker/bol-worker.mjs` erin. Upload het bestand niet
    als *static files*: dan wordt de code niet uitgevoerd en kun je geen opslag koppelen. Beide werken al zonder bol.
 2. Voor bol: meld je aan bij het bol-partnerprogramma en maak bij Account → Open API een Client ID en Client secret.
    Zet bij Settings → Variables and Secrets `BOL_CLIENT_ID` en `BOL_CLIENT_SECRET` (als Secret) en `BOL_SITE_ID` (je site-ID, voor de vergoeding).
@@ -203,6 +204,10 @@ Instellen:
    maximaal 5 bonnen per verbinding per dag, met een gehashte teller die binnen een dag vervalt). Per winkel en product bewaart de server
    de laatste 3 prijzen van de afgelopen 30 dagen; de app toont de middelste bij een winkel zonder andere prijs, en niet als die meer dan
    de helft afwijkt van de andere prijzen. Elke gedeelde bon kost één wijziging (plus één voor de teller).
+   **Meldingen bij aanbiedingen** (`/melding`, `/status` meldt `"melding": true`) werken alleen gekoppeld via GitHub en gaan dan vanzelf: niets in
+   te vullen, de server maakt zijn eigen sleutel. Elke telefoon krijgt een eigen opslagvak (Durable Object `MELDINGEN`) met een wekker, die elke
+   ochtend tussen 9 en 10 uur kijkt (`worker/melding.mjs`, de tekst staat in `worker/bericht.mjs`, het versturen in `worker/push.mjs`).
+   Dezelfde aanbieding wordt één keer gemeld. Gewist na uitzetten, of als de app 60 dagen niet geopend is.
 5. Bouw de app met het adres van de Worker: `BOL_BASE=https://<naam>.<account>.workers.dev/ python3 build-static.py`.
    Zonder `BOL_BASE` doet de app geen verzoeken naar de server (dan geen bol en geen UPCitemdb; MusicBrainz alleen rechtstreeks).
 

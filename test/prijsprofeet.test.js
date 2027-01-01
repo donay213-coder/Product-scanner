@@ -119,3 +119,20 @@ test('lijstje: geen aanbieding van een duidelijk andere grootte, per winkel de b
   assert.deepStrictEqual(r, [['Albert Heijn', 1.99, true], ['Coop', 2.29, false]]);
   assert.strictEqual(F.forItems(list, [{ key: 'a', name: 'Coca-Cola Zero' }])[0].offers.length, 3, 'zonder grootte op het lijstje: alles wat erop lijkt');
 });
+
+test('lijstje: gewone woorden vinden het echte product, geen Regular bij Zero, en iets anders met dat woord erin niet', () => {
+  const list = P.parse({ source: 'PrijsProfeet', items: [
+    { r: 'aldi', n: 'Langlekker houdbare melk', b: 'CAMPINA', q: '1 l', p: 0.89, t: 'limited', d: ['OP=OP'] },
+    { r: 'aldi', n: 'Halfvolle koffiemelk', b: 'Melkan', q: '500 ml', p: 0.8, t: 'percentage', d: [] },
+    { r: 'vomar', n: 'Scharreleieren', b: '', q: 'Tray 20 stuks, maat S/M', p: 3.99, t: 'percentage', d: [] },
+    { r: 'dirk', n: 'Magere kwark aardbei', b: 'Optimel', q: '500 g', p: 1.69, t: 'percentage', d: [] },
+    { r: 'dirk', n: 'Coca-Cola Regular', b: 'Coca-Cola', q: '330 ml', p: 0.59, t: 'percentage', d: [] },
+    { r: 'coop', n: 'Compleet Schoon toiletpapier', b: 'Page', q: 'pak 6 rollen', p: 4.95, t: 'percentage', d: [] },
+  ] });
+  const of = (name) => (F.forItems(list, [{ key: 'a', name }])[0] || { offers: [] }).offers.map((o) => o.product);
+  assert.deepStrictEqual(of('melk'), ['CAMPINA Langlekker houdbare melk']);
+  assert.deepStrictEqual(of('eieren'), ['Scharreleieren']);
+  assert.deepStrictEqual(of('Coca-Cola Zero'), []);
+  assert.deepStrictEqual(of('wc papier'), ['Page Compleet Schoon toiletpapier']);
+  assert.strictEqual(P.ask('wc papier'), 'toiletpapier');
+});
