@@ -156,7 +156,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .chips details.more{flex-basis:100%}.chips details.more summary{font-size:14px;color:var(--mut)}
 .chips a{font-size:14px;min-height:40px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;background:var(--card)}
 .add{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px}
-@media(max-width:480px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add button{grid-column:1/-1}}
+@media(max-width:480px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.add>button{grid-column:1/-1;justify-content:center}}.add>.chips:not([hidden]){grid-column:1/-1;display:flex;flex-wrap:wrap}
 .hist button{min-height:40px;font-weight:400;font-size:14px;border-color:var(--line)}
 .msg{padding:12px 14px;border-radius:10px;background:var(--card);border:1px dashed var(--line);font-size:15px}
 .err{border-color:var(--red)}
@@ -607,10 +607,12 @@ html.s-lock{overflow:hidden}
     <form class="wrong" id="wrongForm" hidden>
       <p class="wl" id="wrongLab">Bij welke winkel?</p>
       <div class="chips toggles" id="wrongShops" role="group" aria-labelledby="wrongLab"></div>
+      <div id="wrongUnitRow" hidden><p class="wl" id="wrongUnitLab">Per stuk of per kilo?</p><div class="chips toggles" id="wrongUnit" role="group" aria-labelledby="wrongUnitLab"></div></div>
       <label class="wl" for="wrongPrice">Welke prijs zag je?</label>
       <div class="wr"><input id="wrongPrice" inputmode="decimal" autocomplete="off" placeholder="bv. 2,49"><button class="pri" type="submit">Opslaan</button></div>
       <p class="warnx" id="wrongMsg" role="alert"></p>
-      <p class="mut">De app rekent dan verder met jouw prijs, alleen op deze telefoon. Krijgt de app later een nieuwe prijs binnen, dan geldt die weer.</p>
+      <label class="mut rcshare" id="wrongShareRow" hidden><input type="checkbox" id="wrongShare"> Deel deze prijs met andere gebruikers, zonder naam. Noemen 3 mensen dezelfde prijs, dan ziet iedereen die.</label>
+      <p class="mut">De app rekent dan verder met jouw prijs. Krijgt de app later een nieuwe prijs binnen, dan geldt die weer.</p>
     </form>
     <button class="linkbtn fixname" id="fixName" type="button" hidden>Verkeerd product? Zoek op naam</button>
     <details class="srcinfo"><summary>Over deze prijzen</summary><p class="mut" id="pricesNote"></p></details>
@@ -649,8 +651,11 @@ html.s-lock{overflow:hidden}
     <select id="shop" aria-label="Winkel"></select>
     <input id="newShop" hidden placeholder="Naam van de winkel" aria-label="Naam van de nieuwe winkel" style="grid-column:1/-1" maxlength="40">
     <input id="price" inputmode="decimal" placeholder="Prijs, bv. 2,49" aria-label="Prijs in euro" required>
+    <div class="chips toggles" id="addUnit" role="group" aria-label="Per stuk of per kilo?" hidden></div>
     <button class="pri" type="submit">Opslaan</button>
   </form>
+    <p class="warnx" id="addMsg" role="alert"></p>
+    <label class="mut rcshare" id="addShareRow" hidden><input type="checkbox" id="addShare"> Deel deze prijs met andere gebruikers, zonder naam. Noemen 3 mensen dezelfde prijs, dan ziet iedereen die.</label>
     <p class="mut">Prijzen die je zelf invoert worden op dit apparaat bewaard en tellen mee in de vergelijking.</p>
     <h3>Zoek in de supermarkt</h3>
     <div class="chips" id="chips"></div>
@@ -878,7 +883,7 @@ html.s-lock{overflow:hidden}
     <h3>Privacy</h3>
     <ul>
       <li>Er is geen account, geen advertenties, geen tracking en geen statistieken.</li>
-      <li>Alles wat je invoert (lijstjes, eigen prijzen, winkels, productnamen, voorkeuren en allergieën) blijft op dit apparaat. Niemand anders kan erbij, ook de maker van de app niet. Je wist het door je browsergegevens voor deze site te wissen.</li>
+      <li>Alles wat je invoert (lijstjes, eigen prijzen, winkels, productnamen, voorkeuren en allergieën) blijft op dit apparaat, behalve wat je zelf deelt (zie hieronder). Niemand anders kan erbij, ook de maker van de app niet. Je wist het door je browsergegevens voor deze site te wissen.</li>
       <li>Je voorkeuren en allergieën worden nooit verstuurd: het filteren gebeurt op je telefoon.</li>
       <li>Wat de telefoon wel verlaat:
         <ul>
@@ -893,7 +898,7 @@ html.s-lock{overflow:hidden}
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
           <li>eBay: als je in het tabblad Zoeken zoekt, je zoekwoorden of barcode naar onze eigen server (bij Cloudflare) en van daar naar eBay (Nederland, Duitsland en België). Tik je op een eBay-resultaat, dan opent de advertentie bij eBay. De knoppen voor Marktplaats, Amazon, 2dehands en Google Shopping openen alleen hun eigen zoekpagina; de app haalt daar zelf niets op;</li>
           <li>Tanken in Duitsland: alleen als je op "Zoek tankstations bij mij" tikt, je locatie (afgerond op ongeveer 1 km) en de gekozen brandstof naar onze eigen server (bij Cloudflare) en van daar naar Tankerkönig, voor de prijzen van de Markttransparenzstelle für Kraftstoffe.</li>
-          <li>Kassabonprijzen delen (alleen met onze eigen server, en alleen als je bij een kassabon "Deel de prijzen" aan laat staan): de winkel, de datum van de bon en per product op je lijstje de naam, de barcode en de prijs per stuk. Geen foto, geen naam en geen IP-adres; tegen misbruik telt de server per verbinding hoeveel bonnen er vandaag kwamen (een onherkenbare code die binnen een dag vervalt). Prijzen ouder dan 30 dagen worden niet meer getoond. Bij een product haalt de app één lijst met gedeelde prijzen op (3 uur bewaard).</li>
+          <li>prijzen delen, alleen als het vinkje om te delen aan staat (bij "Prijs klopt niet?", bij zelf een prijs invoeren en bij een kassabon): de winkel, het product (naam, barcode of artikelnummer), de prijs die de app liet zien, de prijs die jij zag, de dag en een willekeurige code, naar onze eigen server (bij Cloudflare). De code is bij elk product anders: zo telt iedereen één keer mee en is niet te zien wat iemand allemaal deelt. Geen naam, geen foto en geen IP-adres; tegen misbruik telt de server per verbinding hoeveel er vandaag kwam (een onherkenbare code die elke nacht gewist wordt). Andere gebruikers zien alleen de prijs en door hoeveel mensen hij gezien is. Haal je jouw prijs weg, dan verdwijnt hij ook van de server; na een jaar gebeurt dat vanzelf. De app haalt hooguit eens per uur één lijst met gedeelde prijzen op;</li>
           <li>in het tabblad Zoeken ook je zoekwoorden naar Open Food Facts, Open Beauty Facts, Open Products Facts en Open Library, en de barcodes van de gevonden producten naar Open Food Facts en Open Prices (voor foto en gebruikersprijs);</li>
           <li>de webshopprijzen: één bestand per dag van GitHub, gemaakt uit de productbestanden van partnerprogramma's (zoals Awin, TradeTracker, Daisycon en bol). Links naar webshops kunnen partnerlinks zijn: tik je erop en koop je iets, dan krijgt de app een vergoeding van de winkel. Jij betaalt niets extra, maar de winkel en het netwerk zien dat je via de app kwam;</li>
           <li>bij "Deel lijstje": alleen wat jij deelt, met wie jij kiest. Het lijstje zit in de link zelf (na het #-teken) en gaat niet via een server van deze app. Wie de link heeft, kan het lijstje lezen;</li>
@@ -946,7 +951,7 @@ html.s-lock{overflow:hidden}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-ac832ab";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-eb421e9";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1192,22 +1197,22 @@ const HOUR = 3600e3;
 function minByShop(prices) {
   const pm = {};
   for (const x of prices || []) {
-    if (!x || x.cur !== 'EUR' || !(x.price > 0)) continue;
+    if (!x || x.cur !== 'EUR' || !(x.price > 0) || x.weak) continue; // weak: nog maar door een of twee mensen gezien
     if (pm[x.shop] == null || x.price < pm[x.shop]) pm[x.shop] = x.price;
   }
   return pm;
 }
 // Prijzen met die van de gebruiker erbij. Was de prijs van de bron fout (w = die foute prijs), dan komt de eigen prijs ervoor in de plaats;
-// geeft de bron ondertussen iets anders, dan is hij bijgewerkt en geldt die weer.
+// geeft de bron ondertussen iets anders, dan is hij bijgewerkt en geldt die weer. src: de prijs van de bron, als andere gebruikers iets anders zagen.
 function withOwn(prices, mine) {
-  const out = [...(prices || [])], cents = (n) => Math.round(n * 100);
+  const out = [...(prices || [])], cents = (n) => Math.round(n * 100), src = (x) => cents(x.src || x.price);
   for (const m of mine || []) {
     if (m.w > 0) {
       const at = out.filter((x) => x.shop === m.shop && x.source !== 'Jij');
-      if (at.length && !at.some((x) => cents(x.price) === cents(m.w))) continue;
-      for (let i = out.length - 1; i >= 0; i--) if (at.includes(out[i]) && cents(out[i].price) === cents(m.w)) out.splice(i, 1);
+      if (at.length && !at.some((x) => src(x) === cents(m.w))) continue;
+      for (let i = out.length - 1; i >= 0; i--) if (at.includes(out[i]) && src(out[i]) === cents(m.w)) out.splice(i, 1);
     }
-    out.push({ ...m, cur: 'EUR', source: 'Jij', mine: true });
+    out.push({ ...m, cur: 'EUR', source: 'Jij', mine: true, ...(m.u ? { unit: { v: m.price, label: m.u === 'kg' ? 'kg' : 'stuk' } } : {}) });
   }
   return out;
 }
@@ -1282,9 +1287,9 @@ const NOISE = new Set(['original', 'originele', 'taste', 'regular', 'reg', 'clas
   'sugar', 'gekoeld', 'bier', 'multipack', 'krat', 'draaidop', 'energy', 'drink', 'frisdrank',
   'icetea', 'flavour', 'flavor', 'value', 'pack', 'uitdeelzak', 'uitdeelverpakking', 'voordeelverpakking', 'voordeelpak', 'toegevoegd']); // extra omschrijving die sommige winkels erbij zetten (Amstel Pilsener bier, Coca-Cola Zero sugar); niet 'pils': bij een biermerk is dat de soort (Brand Pils ≠ Brand Dubbelbock) // niet 'premium': Ketjap manis premium is een ander product // '100' = 100% (pinda, fruit); 'naturel' staat vaak alleen in de naam
 function toRow(key, it, s, high = 0.85) {
-  const up = unitPrice(it.p, it.size);
+  const up = it.per ? { v: it.p, label: it.per === 'kg' ? 'kg' : 'stuk' } : unitPrice(it.p, it.size);
   return { chain: key, name: it.n, link: it.l, price: it.p, size: it.s, unit: up ? { v: Math.round(up.v * 100) / 100, label: up.label } : null, score: Math.round(s * 100) / 100, confidence: s >= high ? 'hoog' : 'middel',
-    ...(it.at ? { at: it.at, ...(it.kw ? { kw: true, ...(it.ok ? { ok: true } : {}), ...(it.fix ? { fix: it.fix } : {}) } : {}), ...(it.pp ? { pp: true } : {}), url: it.url || '', was: it.was || 0, deal: it.deal || '', ...(it.promo ? { promo: true } : {}) } : {}) }; // lib/koopwizer.js en lib/prijsprofeet.js
+    ...(it.at ? { at: it.at, ...(it.kw ? { kw: true, ...(it.ok ? { ok: true } : {}), ...(it.fix ? { fix: it.fix } : {}) } : {}), ...(it.pp ? { pp: true } : {}), ...(it.src ? { src: it.src } : {}), ...(it.seen ? { seen: it.seen } : {}), ...(it.hint ? { hint: it.hint } : {}), url: it.url || '', was: it.was || 0, deal: it.deal || '', ...(it.promo ? { promo: true } : {}) } : {}) }; // lib/koopwizer.js en lib/prijsprofeet.js
 }
 const fmtNum = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
 function fmtSize(z) {
@@ -1514,6 +1519,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 (function (root) {
   const M = () => (typeof module !== 'undefined' && module.exports ? require('./match') : root.Match);
   const A = () => (typeof module !== 'undefined' && module.exports ? require('./aisles') : root.Aisles);
+  const G = () => (typeof module !== 'undefined' && module.exports ? require('./gemeld') : root.Gemeld);
   const DAY = 864e5;
   const KEEP = 7 * DAY, AGAIN = 6 * 3600e3, MAXP = 3000, MAXQ = 300; // bewaren: 7 dagen, hooguit 3000 producten; na 6 uur opnieuw vragen
   const OLD = 7 * DAY;      // ouder: de app zegt erbij dat de prijs oud kan zijn
@@ -1685,20 +1691,30 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   // Zet betere prijzen over die van KoopWizer heen (past de winkels aan; nog een keer doen kan geen kwaad).
   // normal: gewone prijzen van PrijsProfeet {artikel: {p, t}}. own: zelf ingevuld {artikel: {p, w, t}}, w = de prijs die niet klopte:
   // geeft de bron een andere prijs, dan is hij bijgewerkt en geldt die weer.
-  function correct(chains, { normal = {}, own = {} } = {}) {
+  // shared: wat andere gebruikers in de winkel zagen (lib/gemeld.js); wat je zelf invulde gaat voor.
+  function correct(chains, { normal = {}, own = {}, shared = null, today = '' } = {}) {
     for (const c of chains) for (const it of c.items) {
-      if (!it.kw) continue;
+      if (!it.kw && !it.pp) continue;
       if (it.art === undefined) it.art = artOf(c.key, it.url);
+      if (!it.kw && it.kp === undefined) { it.kp = it.p; it.kwas = it.was; it.kat = it.at; it.kpromo = it.promo; } // aanbieding van PrijsProfeet
       if (it.kp === undefined) continue;
       it.p = it.kp; it.was = it.kwas; it.at = it.kat; it.ok = false; it.fix = '';
-      const n = it.art && normal[it.art], e = it.art && own[it.art];
+      if (!it.kw) it.promo = it.kpromo;
+      if (it.src || it.hint) { delete it.src; delete it.seen; delete it.hint; delete it.per; } // wat er van de vorige keer nog stond
+      const n = it.kw && it.art && normal[it.art], e = it.kw && it.art && own[it.art];
       if (n) { if (!it.was) { it.p = n.p; it.at = Math.max(it.at, n.t); it.ok = true; } else if (n.p > it.p) it.was = n.p; }
-      if (e && !it.was && Math.round(e.w * 100) === Math.round(it.p * 100)) { it.p = e.p; it.at = e.t; it.ok = false; it.fix = it.art; }
+      if (shared) {
+        const o = G().seen(shared, it.art, it.p, today);
+        G().put(it, o);
+        if (it.seen) { it.ok = false; it.at = Math.max(it.at, time(o.d)); if (it.was <= it.p) { it.was = 0; if (!it.kw) it.promo = false; } }
+      }
+      const src = it.src || it.p;
+      if (e && !it.kwas && Math.round(e.w * 100) === Math.round(src * 100)) { it.p = e.p; it.at = e.t; it.ok = false; it.fix = it.art; it.src = src; it.per = e.u || ''; delete it.seen; delete it.hint; }
     }
     return chains;
   }
   // Kan deze prijs (uit de prijslijst van een product) in de winkel hoger zijn?
-  const unsure = (x) => !!x && x.source !== 'Folder' && !!x.kw && !x.ok && !x.fix && !x.folder && BEHIND.has(x.chain);
+  const unsure = (x) => !!x && x.source !== 'Folder' && !!x.kw && !x.ok && !x.fix && !x.seen && !x.folder && BEHIND.has(x.chain);
   // Rijen van laag naar hoog. Staat er een onzekere prijs bovenaan, dan een winkel die er zo dicht op zit dat hij ook de
   // goedkoopste kan zijn: liefst een waarvan de prijs wel zeker is.
   function rival(rows) {
@@ -2723,6 +2739,7 @@ const CHECK = {
   spent: (v) => Array.isArray(v) && v.every((x) => isObj(x) && typeof x.t === 'number'),
   listGroup: (v) => typeof v === 'boolean', scanSound: (v) => typeof v === 'boolean', tankType: isStr,
   prijsFix: (v) => isObj(v) && Object.values(v).every((x) => isObj(x) && x.p > 0 && x.w > 0 && typeof x.t === 'number'),
+  rcShare: (v) => typeof v === 'boolean', // prijzen delen uitgezet: dat blijft zo
   aisleFix: (v) => isObj(v) && Object.values(v).every(isStr),
   groups: (v) => Array.isArray(v) && v.every((x) => isObj(x) && isStr(x.id) && isObj(x.doc) && Array.isArray(x.doc.items)),
   samenMe: (v) => isObj(v) && isStr(v.k),
@@ -5068,6 +5085,60 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 
 })();</script>
 <script>(function(){
+// Gedeelde prijzen: wat andere gebruikers in de winkel zagen (worker/prijzen.mjs telt de meldingen).
+// Bij een prijs van een bron hoort een uitkomst alleen zolang die bron dezelfde prijs geeft: {a: artikel, w: die prijs, p: wat de meesten zagen}.
+// Bij een winkel zonder bron hoort hij bij de barcode of de naam. ok: genoeg mensen zijn het eens. tie: twee prijzen even vaak.
+(function (root) {
+  const MM = () => (typeof module !== 'undefined' && module.exports ? require('./match') : root.Match);
+  const cents = (n) => Math.round(Number(n) * 100), price = (n) => typeof n === 'number' && n > 0 && n < 1000;
+  const good = (o) => !!o && price(o.p) && o.c > 0;
+  const empty = () => ({ t: 0, fix: {}, items: [] });
+  // Antwoord van de server → {fix: {"artikel~695": uitkomst}, items: [uitkomst]}. null: geen bruikbaar antwoord.
+  function parse(j, now) {
+    if (!j || !Array.isArray(j.items)) return null;
+    const out = { t: now, fix: {}, items: j.items.filter((o) => good(o) && o.s && o.n).slice(0, 6000) };
+    for (const o of Array.isArray(j.fix) ? j.fix : []) if (good(o) && o.a && price(o.w)) out.fix[o.a + '~' + cents(o.w)] = o;
+    return out;
+  }
+  const valid = (db) => (db && db.fix && Array.isArray(db.items) ? db : empty());
+  const live = (o, today) => !!o && !(o.x && o.x < today);
+  // Wat zien anderen bij dit artikel, als de bron deze prijs geeft?
+  function seen(db, art, src, today) { const o = art && db ? db.fix[art + '~' + cents(src)] : null; return live(o, today) ? o : null; }
+  // Zet een uitkomst op een product of een prijsregel (p: naam van het veld met de prijs). Genoeg mensen: die prijs geldt. Anders staat hij er alleen bij.
+  function put(x, o, p = 'p') {
+    delete x.seen; delete x.src; delete x.hint; delete x.per;
+    if (!o) return x;
+    if (!o.ok) { x.hint = { p: o.p, c: o.c, ...(o.tie ? { tie: 1 } : {}), ...(o.u ? { u: o.u } : {}) }; return x; }
+    x.src = x[p]; x[p] = o.p; x.seen = o.c; if (o.u) x.per = o.u;
+    return x;
+  }
+  // Prijzen bij winkels zonder bron, voor één product. q: lib/match.js buildQuery. Per winkel de uitkomst met de meeste mensen.
+  function rows(db, q, code, keyOf, today) {
+    const M = MM(), out = [], list = (db ? db.items : []).filter((o) => live(o, today)), name = (s) => M.canon(M.stripSize(s));
+    const add = (o, unit) => { if (o && !out.some((r) => r.o === o)) out.push({ o, unit, chain: keyOf(o.s) }); };
+    const unit = (o) => { if (o.u) return { v: o.p, label: o.u === 'kg' ? 'kg' : 'stuk' }; const it = M.prepareItem({ n: o.n, p: o.p, s: '' }), u = it && M.unitPrice(o.p, it.size); return u ? { v: Math.round(u.v * 100) / 100, label: u.label } : null; };
+    for (const o of list) if (code && o.e === code) add(o, unit(o));
+    if (q && q.tokens.size && q.size) {
+      const by = new Map();
+      list.forEach((o, i) => { const it = M.prepareItem({ n: o.n, p: o.p, s: '', l: String(i) }); if (!it || !it.size) return; const k = keyOf(o.s); if (!by.has(k)) by.set(k, []); by.get(k).push(it); });
+      for (const m of M.findSame([...by].map(([key, items]) => ({ key, items })), q)) add(list[+m.link], m.unit);
+    } else if (q && q.text) { const n = name(q.text); for (const o of list) if (n && !M.parseSize(o.n) && name(o.n) === n) add(o, unit(o)); } // los fruit of groente, zonder inhoud: precies dezelfde naam
+    out.sort((a, b) => !!b.o.ok - !!a.o.ok || b.o.c - a.o.c || (b.o.d > a.o.d ? 1 : -1));
+    return out.filter((r, i) => out.findIndex((x) => x.chain === r.chain) === i);
+  }
+  const people = (n) => (n === 1 ? '1 persoon' : n + ' mensen');
+  // Waar een melding bij hoort. De code maakt de telefoon uit een eigen geheim en dit: voor elk product een andere.
+  const keyOf = (x) => x.a || `${x.s}|${x.e || MM().norm(x.n)}`.toLowerCase();
+  async function code(secret, key, C = root.crypto) {
+    const d = await C.subtle.digest('SHA-256', new TextEncoder().encode(secret + '|' + key));
+    return [...new Uint8Array(d)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  const API = { parse, valid, empty, seen, put, rows, people, keyOf, code, live };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Gemeld = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+})();</script>
+<script>(function(){
 // Winkel zoeken bij Lijstjes, en wat open bronnen weten over een winkel die de app nog niet kende:
 // de webshopcatalogus (partnerfeeds), de weekaanbiedingen (folders) en Open Prices (door gebruikers ingestuurde prijzen).
 // Alleen pure functies; de app doet de verzoeken.
@@ -5690,7 +5761,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Alle winkels", "All shops"],
   ["Allergenen", "Allergens"],
   ["Alles", "Everything"],
-  ["Alles wat je invoert (lijstjes, eigen prijzen, winkels, productnamen, voorkeuren en allergieën) blijft op dit apparaat. Niemand anders kan erbij, ook de maker van de app niet. Je wist het door je browsergegevens voor deze site te wissen.", "Everything you enter (lists, your own prices, shops, product names, preferences and allergies) stays on this device. Nobody else can access it, not even the maker of the app. You erase it by clearing your browser data for this site."],
+  ["Alles wat je invoert (lijstjes, eigen prijzen, winkels, productnamen, voorkeuren en allergieën) blijft op dit apparaat, behalve wat je zelf deelt (zie hieronder). Niemand anders kan erbij, ook de maker van de app niet. Je wist het door je browsergegevens voor deze site te wissen.", "Everything you enter (lists, your own prices, shops, product names, preferences and allergies) stays on this device, except what you choose to share (see below). Nobody else can get to it, not even the maker of the app. You erase it by clearing your browser data for this site."],
   ["Andere winkels", "Other shops"],
   ["Annuleren", "Cancel"],
   ["Back-up", "Backup"],
@@ -5803,7 +5874,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Bij welke winkel?", "At which shop?"],
   ["Welke prijs zag je?", "What price did you see?"],
   ["bv. 2,49", "e.g. 2.49"],
-  ["De app rekent dan verder met jouw prijs, alleen op deze telefoon. Krijgt de app later een nieuwe prijs binnen, dan geldt die weer.", "The app then uses your price, on this phone only. If the app receives a new price later, that one applies again."],
+  ["De app rekent dan verder met jouw prijs. Krijgt de app later een nieuwe prijs binnen, dan geldt die weer.", "The app then uses your price. If the app gets a new price later, that one counts again."],
   ["Kies eerst een winkel.", "Choose a shop first."],
   ["Vul een prijs in, bijvoorbeeld 2,49.", "Enter a price, for example 2.49."],
   ["Deze prijs staat er al.", "That is already the price shown."],
@@ -5875,7 +5946,26 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Alleen prijzen van nu:", "Only current prices:"],
   ["het prijsverloop en de prijzen van een maand geleden zijn weg.", "the price history and the prices from a month ago are gone."],
   ["Deel de prijzen met andere gebruikers (zonder naam: alleen winkel, product en prijs)", "Share the prices with other users (anonymous: only shop, product and price)"],
-  ["kassabon van ⟨x⟩", "receipt from ⟨1⟩"],
+  ["Deel deze prijs met andere gebruikers, zonder naam. Noemen 3 mensen dezelfde prijs, dan ziet iedereen die.", "Share this price with other users, without your name. If 3 people report the same price, everyone sees it."],
+  ["Andere winkel", "Other shop"],
+  ["Per stuk of per kilo?", "Per item or per kilo?"],
+  ["Per stuk", "Per item"],
+  ["Per kilo", "Per kilo"],
+  ["Kies eerst per stuk of per kilo.", "First choose per item or per kilo."],
+  ["Opgeslagen en gedeeld: ⟨x⟩ €⟨x⟩", "Saved and shared: ⟨1⟩ €⟨2⟩"],
+  ["Opgeslagen en gedeeld", "Saved and shared"],
+  ["gezien door 1 persoon", "seen by 1 person"],
+  ["gezien door ⟨n⟩ mensen", "seen by ⟨1⟩ people"],
+  ["iemand zag €⟨x⟩ per kilo", "someone saw €⟨1⟩ per kilo"],
+  ["iemand zag €⟨x⟩ per stuk", "someone saw €⟨1⟩ per item"],
+  ["iemand zag €⟨x⟩", "someone saw €⟨1⟩"],
+  ["⟨n⟩ mensen zagen €⟨x⟩ per kilo", "⟨1⟩ people saw €⟨2⟩ per kilo"],
+  ["⟨n⟩ mensen zagen €⟨x⟩ per stuk", "⟨1⟩ people saw €⟨2⟩ per item"],
+  ["⟨n⟩ mensen zagen €⟨x⟩", "⟨1⟩ people saw €⟨2⟩"],
+  ["prijs onzeker: mensen zien verschillende prijzen", "price uncertain: people see different prices"],
+  ["Prijzen met \"gezien door\" komen van andere gebruikers", "Prices with \"seen by\" come from other users"],
+  ["Samen betere prijzen:", "Better prices together:"],
+  ["zie je in de winkel een andere prijs, tik dan op Prijs klopt niet? en vul hem in. Noemen 3 mensen dezelfde prijs, dan ziet iedereen die. Delen gaat zonder naam en kan uit.", "if you see a different price in the shop, tap Price wrong? and fill it in. If 3 people report the same price, everyone sees it. Sharing is without your name and can be turned off."],
   ["vandaag", "today"],
   ["gisteren", "yesterday"],
   ["Folder", "Leaflet"],
@@ -5912,7 +6002,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["je ziet nu de aanbiedingen van deze week bij bijna alle supermarkten, ook Plus, SPAR, Lidl, Dirk en Coop.", "you now see this week's offers at almost every supermarket, including Plus, SPAR, Lidl, Dirk and Coop."],
   ["aanbiedingen: de naam van het product dat je opent of scant, je zoekwoorden na Zoek, en de namen van je vaste boodschappen en van de producten op je lijstje, naar onze eigen server (bij Cloudflare) en van daar naar PrijsProfeet (www.prijsprofeet.nl). PrijsProfeet ziet alleen onze server, niet jouw telefoon of IP-adres;", "offers: the name of the product you open or scan, your search words after Search, and the names of your regular groceries and the products on your list, to our own server (at Cloudflare) and from there to PrijsProfeet (www.prijsprofeet.nl). PrijsProfeet only sees our server, not your phone or IP address;"],
   [": aanbiedingen van deze week bij negentien supermarkten, elke nacht bijgewerkt, opgevraagd per product met bronvermelding. Ze kunnen afwijken: kijk voor de echte prijs bij de winkel.", ": this week's offers at nineteen supermarkets, updated every night, requested per product with attribution. They may differ: check the shop for the actual price."],
-  ["Kassabonprijzen delen (alleen met onze eigen server, en alleen als je bij een kassabon \"Deel de prijzen\" aan laat staan): de winkel, de datum van de bon en per product op je lijstje de naam, de barcode en de prijs per stuk. Geen foto, geen naam en geen IP-adres; tegen misbruik telt de server per verbinding hoeveel bonnen er vandaag kwamen (een onherkenbare code die binnen een dag vervalt). Prijzen ouder dan 30 dagen worden niet meer getoond. Bij een product haalt de app één lijst met gedeelde prijzen op (3 uur bewaard).", "Sharing receipt prices (only with our own server, and only if you leave \"Share the prices\" on for a receipt): the shop, the date of the receipt and, for each product on your list, the name, the barcode and the price per item. No photo, no name and no IP address; against abuse the server counts per connection how many receipts came in today (an unrecognisable code that expires within a day). Prices older than 30 days are no longer shown. For a product, the app fetches one list of shared prices (kept for 3 hours)."],
+  ["prijzen delen, alleen als het vinkje om te delen aan staat (bij \"Prijs klopt niet?\", bij zelf een prijs invoeren en bij een kassabon): de winkel, het product (naam, barcode of artikelnummer), de prijs die de app liet zien, de prijs die jij zag, de dag en een willekeurige code, naar onze eigen server (bij Cloudflare). De code is bij elk product anders: zo telt iedereen één keer mee en is niet te zien wat iemand allemaal deelt. Geen naam, geen foto en geen IP-adres; tegen misbruik telt de server per verbinding hoeveel er vandaag kwam (een onherkenbare code die elke nacht gewist wordt). Andere gebruikers zien alleen de prijs en door hoeveel mensen hij gezien is. Haal je jouw prijs weg, dan verdwijnt hij ook van de server; na een jaar gebeurt dat vanzelf. De app haalt hooguit eens per uur één lijst met gedeelde prijzen op;", "sharing prices, only if the box for sharing is ticked (under \"Price wrong?\", when you enter a price yourself and with a receipt): the shop, the product (name, barcode or item number), the price the app showed, the price you saw, the day and a random code, to our own server (at Cloudflare). The code is different for every product: that way everyone counts once and nobody can see everything one person shares. No name, no photo and no IP address; against abuse the server counts how many came in today per connection (an unrecognisable code that is erased every night). Other users only see the price and how many people have seen it. If you remove your price, it also disappears from the server; after a year that happens by itself. The app fetches one list of shared prices at most once an hour;"],
   ["Lijstje is klaar:", "List is ready:"],
   ["maak eerst je lijstje. Tik daarna op Lijstje is klaar, dan staat alles op volgorde van de winkel en vink je af.", "make your list first. Then tap List is ready: everything is put in shop order and you tick things off."],
   ["Rustiger:", "Calmer:"],
@@ -6835,7 +6925,7 @@ function loadSuper(){
   return supP;
 }
 // Betere prijzen dan die van KoopWizer: de gewone prijs van PrijsProfeet, en wat je zelf invulde bij "Prijs klopt niet?". Zo rekent de hele app ermee.
-function fixSup(){if(sup&&HAS_KW)KoopWizer.correct(sup,{normal:HAS_PP&&ppDb?PrijsProfeet.normals(ppDb,Date.now()):{},own:store.get("prijsFix",{})})}
+function fixSup(){if(sup&&HAS_KW)KoopWizer.correct(sup,{normal:HAS_PP&&ppDb?PrijsProfeet.normals(ppDb,Date.now()):{},own:store.get("prijsFix",{}),shared:HAS_GM&&srvPrices()?gmDb():null,today:ppToday()})}
 // Nieuwe producten ook meteen in de zoeklijst.
 const supAdded=add=>{if(add.length&&sIndexFor===sup)Search.addToIndex(sIndex,add.map(a=>({shop:Shops.chainInfo(a.key).name,item:a.item})))};
 /* ---------- KoopWizer (lib/koopwizer.js): prijzen per product of zoekwoord opgevraagd ---------- */
@@ -7030,16 +7120,16 @@ async function viaBrowser(code,qText,strict,known,live){ // known: {name,brand,q
   const q=Match.buildQuery({name:product?.name,brand:product?.brand,qty:product?.qty,q:qText});
   const folderP=typeof Folders!=="undefined"&&Folders.priceRows?loadFolders().catch(()=>null):null; // tegelijk ophalen
   // KoopWizer en PrijsProfeet: niet voor boeken en muziek, die verkopen supermarkten niet
-  const kwText=HAS_KW&&q.tokens.size&&!(extra&&/Open Library|MusicBrainz/.test(extra.src))?KoopWizer.queryText({name:product?.name,brand:product?.brand,q:qText}):"",kwP=kwAsk(kwText,strict),ppP=ppAsk(kwText,strict);
+  const kwText=HAS_KW&&q.tokens.size&&!(extra&&/Open Library|MusicBrainz/.test(extra.src))?KoopWizer.queryText({name:product?.name,brand:product?.brand,q:qText}):"",kwP=kwAsk(kwText,strict),ppP=ppAsk(kwText,strict),gmP=sharedPrices();
   let others=null,cands=[],end=0;
   const LAAT={},tijdig=async(p,alt)=>{if(!live||!live.cap)return p;const x=await soon(Promise.resolve(p).catch(()=>alt),Math.max(0,end-Date.now()),LAAT);if(x!==LAAT)return x;live.late=true;return alt};
   let ppGot=null;const ppQ=async()=>ppGot||(ppGot=await tijdig(ppP,[]));
   try{
-    const kw=await kwP;end=Date.now()+(live&&live.cap||0);await ppQ();const chains=await loadSuper();
+    const kw=await kwP;end=Date.now()+(live&&live.cap||0);await ppQ();await tijdig(gmP,null);const chains=await loadSuper();
     cands=q.tokens.size?Match.findCandidates(chains,q):[];others=Match.groupOthers(cands,q);
     const m=Match.pickSame(cands.filter(x=>!x.pp));
     // source "Supermarkt" = online supermarktprijs van KoopWizer (at: wanneer die gezien is)
-    for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Supermarkt",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:x.url||(c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""),at:x.at,...(x.kw?{kw:true}:{}),...(x.ok?{ok:true}:{}),...(x.fix?{fix:x.fix}:{}),...(x.nosize?{nosize:true}:{}),...(x.was>x.price?{was:x.was,promo:true}:{}),...(x.deal?{deal:x.deal}:{})})}
+    for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Supermarkt",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:x.url||(c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""),at:x.at,...(x.kw?{kw:true}:{}),...(x.ok?{ok:true}:{}),...(x.fix?{fix:x.fix}:{}),...(x.src?{src:x.src}:{}),...(x.seen?{seen:x.seen}:{}),...(x.hint?{hint:x.hint}:{}),...(x.nosize?{nosize:true}:{}),...(x.was>x.price?{was:x.was,promo:true}:{}),...(x.deal?{deal:x.deal}:{})})}
     sources.supermarkten={status:!kwText||kw?"ok":"niet bereikbaar",gevonden:m.length,url:kw?kw.url:""};
   }catch(e){sources.supermarkten={status:"niet bereikbaar",gevonden:0,fout:String(e.message||e)}}
   const pr=code?await tijdig(prP,null):null,open=[];if(code)sources.openprices=pr&&pr.status!=="fulfilled"?"niet bereikbaar":"ok";
@@ -7057,7 +7147,7 @@ async function viaBrowser(code,qText,strict,known,live){ // known: {name,brand,q
     if(fl.length&&q.tokens.size)for(const r of Folders.priceRows(fl,q,code)){
       const o=r.offer,place=`${o.pp?"aanbieding":"folderprijs"}${o.until?` t/m ${o.guessed?"±":""}${dmy(o.until)}`:""}${o.deal?` · ${o.deal}`:""}${o.pp&&o.note?` · ${o.note}`:""}`;if(o.pp)sources.prijsprofeet.gevonden++;
       const ex=prices.find(x=>x.source==="Supermarkt"&&x.chain===o.key);
-      if(ex){const old=!!oldTxt(ex);if(old||o.price<ex.price-0.005){ex.was=o.normal&&o.normal>o.price?o.normal:old?0:ex.price;ex.folder=true;if(o.pp)ex.pp=true;ex.deal="";ex.price=o.price;ex.promo=true;ex.place=place;if(r.unit)ex.unit=r.unit}continue}
+      if(ex){const old=!!oldTxt(ex);if(old||o.price<ex.price-0.005){ex.was=o.normal&&o.normal>o.price?o.normal:old?0:ex.price;ex.folder=true;if(o.pp)ex.pp=true;ex.deal="";ex.price=o.price;ex.promo=true;ex.place=place;if(r.unit)ex.unit=r.unit;ex.au=o.pp?o.url:"";delete ex.src;delete ex.seen;delete ex.hint}continue}
       if(prices.some(x=>(x.source==="Folder"||x.source==="PrijsProfeet")&&x.chain===o.key))continue;
       prices.push({source:o.pp?"PrijsProfeet":"Folder",...(o.pp?{pp:true}:{}),shop:o.shop,chain:o.key,place,price:o.price,cur:"EUR",promo:true,...(o.normal&&o.normal>o.price?{was:o.normal}:{}),unit:r.unit,url:o.url});
     }
@@ -7067,14 +7157,18 @@ async function viaBrowser(code,qText,strict,known,live){ // known: {name,brand,q
       prices.push({source:"PrijsProfeet",pp:true,shop:c.name,chain:x.chain,place:"gewone prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,deal:x.deal,url:x.url||""});
     }
   }catch(e){}
-  // Kassabonprijzen van andere gebruikers: bij een winkel zonder prijs, alleen als ze niet ver afwijken van de andere prijzen.
+  // Wat andere gebruikers in de winkel zagen: ook bij een aanbieding, en als prijs bij een winkel zonder bron (niet als die ver afwijkt van de rest).
   try{
-    const sp=await tijdig(sharedPrices(),null);
-    for(const r of sharedRows(sp,q,code)){
-      if(prices.some(x=>x.chain===r.chain))continue;
-      const other=prices.filter(x=>x.cur==="EUR"&&x.price>0).map(x=>x.price).sort((a,b)=>a-b),med=other.length?other[Math.floor((other.length-1)/2)]:null;
-      if(med&&(r.x.p<med*0.5||r.x.p>med*2))continue; // uitschieter
-      prices.push({source:"Kassabon",shop:r.x.s,chain:r.chain,place:`kassabon van ${agoDay(r.x.d)}`,price:r.x.p,cur:"EUR",unit:r.unit});
+    await tijdig(gmP,null);
+    if(HAS_GM&&srvPrices()){
+      for(const x of prices)gmRow(x);
+      for(const r of Gemeld.rows(gmDb(),q,code,s=>Shops.chainInfo(s).key,ppToday())){
+        if(prices.some(x=>x.chain===r.chain))continue;
+        const other=prices.filter(x=>x.cur==="EUR"&&x.price>0).map(x=>x.price).sort((a,b)=>a-b),med=other.length?other[Math.floor((other.length-1)/2)]:null,o=r.o;
+        if(med&&(o.p<med*0.5||o.p>med*2))continue; // uitschieter
+        prices.push({source:"Gemeld",shop:Shops.chainInfo(o.s).name,chain:r.chain,place:o.tie?TWIJFEL:`gezien door ${Gemeld.people(o.c)}`,price:o.p,cur:"EUR",unit:r.unit,at:Date.parse(o.d),gm:{n:o.n,...(o.e?{e:o.e}:{})},...(o.ok?{}:{weak:true})});
+      }
+      if(prices.some(x=>x.seen||x.gm))sources.gemeld=true;
     }
   }catch(e){}
   // Webshops (dagelijkse catalogus uit partnerprogramma's): exact op barcode, en hetzelfde product op naam
@@ -7164,13 +7258,16 @@ function drawScope(){
 }
 function collectPrices(){
   const mine=store.get(mineKey(),[]),out=Match.withOwn(current.data.prices,mine);
-  if(mine.length)for(let i=out.length-1;i>=0;i--)if(out[i].source==="Kassabon"&&mine.some(m=>m.shop===out[i].shop))out.splice(i,1); // je eigen bon gaat voor
+  if(mine.length)for(let i=out.length-1;i>=0;i--)if(out[i].gm&&out.some(m=>m.mine&&m.shop===out[i].shop))out.splice(i,1); // je eigen prijs gaat voor
   return out.filter(x=>x.cur==="EUR").sort((a,b)=>a.price-b.price||unsure(a)-unsure(b)).concat(out.filter(x=>x.cur!=="EUR"));
 }
 // Albert Heijn en Jumbo: de bron loopt daar soms achter (lib/koopwizer.js). Bij een oude prijs staat de datum er al bij.
 const unsure=x=>HAS_KW&&KoopWizer.unsure(x);
 const unsureTxt=x=>unsure(x)&&!oldTxt(x)?"kan iets hoger zijn":"";
 const ownTxt=x=>x.fix?`jouw prijs van ${fmtDay(x.at)}`:"";
+// Wat andere gebruikers zagen: genoeg mensen (dan geldt die prijs), of nog maar een of twee.
+const seenTxt=x=>x.seen?`gezien door ${Gemeld.people(x.seen)}`:"";
+const hintTxt=({hint:h})=>!h?"":h.tie?TWIJFEL:(h.c===1?`iemand zag ${eur(h.p)}`:`${h.c} mensen zagen ${eur(h.p)}`)+(h.u==="kg"?" per kilo":h.u?" per stuk":"");
 const chipHTML=a=>(a||[]).map(l=>`<a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener">${esc(l.name)} ↗</a>`).join("");
 /* ---------- Andere groottes, verpakkingen en smaken (apart, ingeklapt) ---------- */
 // Andere smaken alleen als er geen andere grootte of verpakking van hetzelfde product is.
@@ -7397,6 +7494,7 @@ function sourceNote(s){
   if(s.webshops)t.push(s.webshops.status==="ok"?`Webshops (bijgewerkt ${s.webshops.bijgewerkt}; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)`:"Webshops niet bereikbaar");
   if(s.bol)t.push(s.bol.status==="niet bereikbaar"?"bol niet bereikbaar":"bol (live opgevraagd; links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra)");
   if(s.openprices&&s.openprices!=="niet gevraagd")t.push(s.openprices==="ok"?"Gebruikersprijzen zijn door mensen ingestuurd":"Gebruikersprijzen nu niet bereikbaar");
+  if(s.gemeld)t.push("Prijzen met \"gezien door\" komen van andere gebruikers");
   return t.join(" · ")+". Supermarktprijzen zijn online prijzen; check de actie-links voor weekaanbiedingen.";
 }
 const NOVA={1:"onbewerkt",2:"bewerkte ingrediënten",3:"bewerkt",4:"ultrabewerkt"};
@@ -7416,7 +7514,8 @@ const PLUSSVG='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" strok
 function pickBest(list){
   const eurs=list.filter(x=>x.cur==="EUR"),split=typeof Shops!=="undefined"&&Shops.splitMine?Shops.splitMine(list,mineShops(),mineOpts()):{mine:list,rest:[]};
   const mineE=split.mine.filter(x=>x.cur==="EUR"),useMine=hasMine()&&mineE.length>0;
-  return {eurs,split,mineE,useMine,best:useMine?mineE[0]:eurs[0]};
+  const top=useMine?mineE:eurs;
+  return {eurs,split,mineE,useMine,best:top.find(x=>!x.weak)||top[0]}; // weak: nog maar door een of twee mensen gezien
 }
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
@@ -7491,19 +7590,19 @@ function render(){
   $("grades").innerHTML=p.nonfood?"":gradesHTML(d.product);
   const allRows=collectPrices(),{home:list,abroad}=splitHome(allRows);
   // Mijn winkels: goedkoopst bij jouw winkels; is het elders goedkoper, dan zeggen we dat erbij
-  const {eurs,split,mineE,useMine,best}=pickBest(list),pool=useMine?mineE:eurs;
+  const {eurs,split,mineE,useMine,best}=pickBest(list),pool=(useMine?mineE:eurs).filter(x=>!x.weak||x===best);
   current.best=best;current.dep=depOf(d,list,depCountry(best));
   const oud=best?oldTxt(best):"",vers=oud?pool.find(x=>x.cur==="EUR"&&(x.folder||x.source==="Folder"||x.source==="PrijsProfeet"||x.at&&!isOldT(x.at))):null;
   const next=best&&!oud&&HAS_KW?KoopWizer.rival(pool):null;
-  const elders=useMine&&eurs[0]&&eurs[0].price<best.price-0.005?eurs[0]:null;
+  const top=useMine?eurs.find(x=>!x.weak):null,elders=top&&top.price<best.price-0.005?top:null,lijkt=next||best&&best.weak;
   const bsub=[best&&best.unit?`${eur(best.unit.v)} per ${best.unit.label==="l"?"liter":best.unit.label==="kg"?"kilo":"stuk"}`:"",pool.length>1?`tot ${eur(pool[pool.length-1].price-best.price)} goedkoper dan ${useMine?"je andere winkels":"elders"}`:"",hasMine()&&!useMine&&best?"niet gevonden bij jouw winkels":""].filter(Boolean).join(" · ");
-  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${next?(useMine?"Bij jouw winkels waarschijnlijk het goedkoopst":"Waarschijnlijk het goedkoopst"):useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(ownTxt(best)||best.place)}</span>`:""}</div></div><div class="${bigCls(eur(best.price))}">${eur(best.price)}</div></div>${oud?`<div class="asub oud">${esc(ucFirst(oud))}</div>`:""}${vers?`<div class="asub">Goedkoopst met een nieuwe prijs: ${esc(vers.shop)} ${eur(vers.price)}</div>`:""}${next?`<div class="asub"><span>De prijs bij ${esc(best.shop)} kan iets hoger zijn.</span> ${next.price>best.price+0.005?`<span>${esc(next.shop)} zit er vlak achter met ${eur(next.price)}.</span>`:`<span>${esc(next.shop)} heeft dezelfde prijs.</span>`}</div>`:""}${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
+  $("best").innerHTML=best?`<div class="answer"><div class="arow"><div><div class="alab">${lijkt?(useMine?"Bij jouw winkels waarschijnlijk het goedkoopst":"Waarschijnlijk het goedkoopst"):useMine?"Bij jouw winkels het goedkoopst":"Hier het goedkoopst"}</div><div class="where">${esc(best.shop)}${best.place?`<span class="place">${esc(ownTxt(best)||seenTxt(best)||best.place)}</span>`:""}</div></div><div class="${bigCls(eur(best.price))}">${eur(best.price)}</div></div>${oud?`<div class="asub oud">${esc(ucFirst(oud))}</div>`:""}${vers?`<div class="asub">Goedkoopst met een nieuwe prijs: ${esc(vers.shop)} ${eur(vers.price)}</div>`:""}${next?`<div class="asub"><span>De prijs bij ${esc(best.shop)} kan iets hoger zijn.</span> ${next.price>best.price+0.005?`<span>${esc(next.shop)} zit er vlak achter met ${eur(next.price)}.</span>`:`<span>${esc(next.shop)} heeft dezelfde prijs.</span>`}</div>`:""}${bsub?`<div class="asub">${esc(bsub)}</div>`:""}${elders?`<div class="asub else">Elders goedkoper: ${esc(elders.shop)} ${eur(elders.price)}</div>`:""}${current.dep?`<div class="asub dep">${esc(depLine(current.dep))} · krijg je terug bij inleveren</div>`:""}<button class="abtn" data-add="${list.indexOf(best)}">${PLUSSVG} Op je lijstje</button></div>`:"";
   current.rows=list;drawBorder(allRows);
   const hide=priceScope==="home"&&abroad.length,hn=country==="de"?"Duitsland":"Nederland";$("scopeHint").hidden=!hide;
   $("scopeHint").textContent=!hide?"":abroad.length===1?`Alleen prijzen uit ${hn}: 1 prijs uit het buitenland verborgen. Zet hem aan bij Meer opties.`:`Alleen prijzen uit ${hn}: ${abroad.length} prijzen uit het buitenland verborgen. Zet ze aan bij Meer opties.`;
   // Bekend: een naam (of op naam geopend) én prijzen. Dan geen tweede zoekveld, alleen "Verkeerd product?".
   const known=(!!p.name||!!(d.query&&!current.code))&&list.length>0;$("nameForm").hidden=known;$("fixName").hidden=!known;
-  $("wrongBtn").hidden=!wrongRows().length;wrongClose();
+  $("wrongBtn").hidden=!wrongRows().length;wrongClose();addDraw();shareDraw();
   // Mijn winkels bovenaan; andere winkels ingeklapt (de knoppen houden hun plaats in current.rows)
   // Prijsbalkje: hoeveel duurder dan de goedkoopste, de duurste = volle lengte (alleen euro's, minstens twee verschillende prijzen)
   const c2=n=>Math.round(n*100)/100,maxD=best?Math.max(0,...list.filter(x=>x.cur==="EUR").map(x=>c2(x.price-best.price))):0;
@@ -7511,8 +7610,8 @@ function render(){
   const priceRow=(x,i)=>{
     const dd=best&&x.cur==="EUR"?c2(x.price-best.price):null,u=safeUrl(x.url);
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
-    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.nosize?"inhoud niet vermeld":"",x.deal?`actie: ${x.deal}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
-    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Supermarkt"&&!x.pp?`<span class="src">${x.source==="Open Prices"?"gebruikersprijs":esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub${x.pp||x.folder?" heel":""}">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div>${x.fix?`<div class="sub own"><span>${esc(ownTxt(x))}</span> <button class="del" data-unfix="${esc(x.fix)}">weghalen</button></div>`:oldTxt(x)?`<div class="sub oudr">${esc(oldTxt(x))}</div>`:unsureTxt(x)?`<div class="sub soft">${unsureTxt(x)}</div>`:""}${pbar(dd)}</div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
+    const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.nosize&&!x.unit?"inhoud niet vermeld":"",x.deal?`actie: ${x.deal}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
+    return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Supermarkt"&&!x.pp?`<span class="src">${x.source==="Open Prices"||x.gm?"gebruikersprijs":esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub${x.pp||x.folder?" heel":""}">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div>${x.fix?`<div class="sub own"><span>${esc(ownTxt(x))}</span> <button class="del" data-unfix="${esc(x.fix)}">weghalen</button></div>`:x.seen?`<div class="sub soft">${seenTxt(x)}</div>`:(oldTxt(x)?`<div class="sub oudr">${esc(oldTxt(x))}</div>`:unsureTxt(x)&&!x.hint?`<div class="sub soft">${unsureTxt(x)}</div>`:"")+(x.hint?`<div class="sub soft">${hintTxt(x)}</div>`:"")}${pbar(dd)}</div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
   const near=d.near&&d.near.length&&!atShop(d)?nearHTML(d.near,!!current.code||!!Match.parseSize(d.query||"")):"";
   $("prices").innerHTML=(list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
@@ -7554,16 +7653,24 @@ function render(){
 /* ---------- "Prijs klopt niet?": de echte prijs invullen ---------- */
 // Bij KoopWizer hoort de verbetering bij het artikel van die winkel: dan klopt hij ook bij zoeken, recepten en het lijstje. Bij andere
 // bronnen (en bij een aanbieding) hoort hij bij dit product, als eigen prijs in plaats van de foute.
-let wrongAt=null,wrongSure="";
-const wrongRows=()=>current&&current.data?(current.rows||[]).filter(x=>x.cur==="EUR"&&x.price>0&&!x.mine&&["Supermarkt","PrijsProfeet","Folder"].includes(x.source)):[];
+let wrongAt=null,wrongSure="",wrongU="",addU="";
+const wrongRows=()=>current&&current.data?(current.rows||[]).filter(x=>x.cur==="EUR"&&x.price>0&&!x.mine&&["Supermarkt","PrijsProfeet","Folder","Gemeld"].includes(x.source)):[];
 const fixKey=x=>x.source==="Supermarkt"&&x.kw&&!x.folder&&!x.promo&&HAS_KW?x.fix||KoopWizer.artOf(x.chain,x.url):"";
-function wrongClose(){$("wrongForm").hidden=true;$("wrongBtn").setAttribute("aria-expanded","false");$("wrongPrice").value="";$("wrongMsg").textContent="";wrongAt=null;wrongSure=""}
-function wrongDraw(){$("wrongShops").innerHTML=wrongRows().map(x=>`<button type="button" data-wshop="${esc(x.shop)}" aria-pressed="${wrongAt===x.shop}">${esc(x.shop)} ${eur(x.price)}</button>`).join("")}
+function wrongClose(){$("wrongForm").hidden=true;$("wrongBtn").setAttribute("aria-expanded","false");$("wrongPrice").value="";$("wrongMsg").textContent="";wrongAt=null;wrongSure="";wrongU=""}
+// Los fruit, groente of brood zonder inhoud: dan zegt een prijs pas iets met "per stuk" of "per kilo" erbij.
+const unitBtns=u=>[["st","Per stuk"],["kg","Per kilo"]].map(([k,t])=>`<button type="button" data-unit="${k}" aria-pressed="${u===k}">${t}</button>`).join("");
+const noUnit=x=>!!x&&!x.unit;
+function addDraw(){const p=current&&current.data&&current.data.product||{},need=!!current&&!Match.parseSize([p.name,p.qty,p.name?"":current.data.query].filter(Boolean).join(" "))&&!(current.rows||[]).some(x=>x.unit&&!x.mine&&x.unit.label!=="stuk"&&x.unit.label!=="kg");$("addUnit").hidden=!need;$("addUnit").innerHTML=need?unitBtns(addU):"";if(!need)addU="";return need}
+function wrongDraw(){$("wrongShops").innerHTML=wrongRows().map(x=>`<button type="button" data-wshop="${esc(x.shop)}" aria-pressed="${wrongAt===x.shop}">${esc(x.shop)} ${eur(x.price)}</button>`).join("")+`<button type="button" data-welse="1">Andere winkel</button>`;const x=wrongRows().find(r=>r.shop===wrongAt);$("wrongUnitRow").hidden=!noUnit(x);$("wrongUnit").innerHTML=unitBtns(wrongU)}
 $("wrongBtn").addEventListener("click",()=>{
   if(!$("wrongForm").hidden){wrongClose();return}
-  const r=wrongRows();wrongAt=r.length===1?r[0].shop:null;wrongDraw();$("wrongForm").hidden=false;$("wrongBtn").setAttribute("aria-expanded","true");
+  const r=wrongRows();wrongAt=r.length===1?r[0].shop:null;wrongDraw();shareDraw();$("wrongForm").hidden=false;$("wrongBtn").setAttribute("aria-expanded","true");
 });
-$("wrongShops").addEventListener("click",e=>{const s=e.target.dataset?.wshop;if(!s)return;wrongAt=s;wrongSure="";$("wrongMsg").textContent="";wrongDraw();$("wrongPrice").focus()});
+$("wrongUnit").addEventListener("click",e=>{const u=e.target.dataset?.unit;if(!u)return;wrongU=u;$("wrongMsg").textContent="";wrongDraw();$("wrongPrice").focus()});
+$("addUnit").addEventListener("click",e=>{const u=e.target.dataset?.unit;if(!u)return;addU=u;$("addMsg").textContent="";addDraw()});
+$("wrongShops").addEventListener("click",e=>{
+  if(e.target.dataset?.welse){wrongClose();shareDraw();const f=$("addForm"),d=f.closest&&f.closest("details");if(d)d.open=true;f.scrollIntoView({block:"center"});return} // een winkel die er niet bij staat: zelf een prijs invoeren
+  const s=e.target.dataset?.wshop;if(!s)return;wrongAt=s;wrongSure="";$("wrongMsg").textContent="";wrongDraw();$("wrongPrice").focus()});
 // Staat dit product al op je lijstje, dan klopt de prijs daar ook meteen.
 function listPrice(shop,was,now){
   let n=0;const c=x=>Math.round(x*100);
@@ -7581,26 +7688,29 @@ $("wrongForm").addEventListener("submit",e=>{
   const v=Math.round(parseFloat($("wrongPrice").value.replace(/[€\s]/g,"").replace(",","."))*100)/100;
   if(!(v>0&&v<10000)){msg("Vul een prijs in, bijvoorbeeld 2,49.");$("wrongPrice").focus();return}
   if(Math.abs(v-x.price)<0.005){msg("Deze prijs staat er al.");return}
+  if(noUnit(x)&&!wrongU){msg("Kies eerst per stuk of per kilo.");return}
   if((v>x.price*3||v<x.price/3)&&wrongSure!==x.shop+v){wrongSure=x.shop+v;msg(`${eur(v)} is heel anders dan ${eur(x.price)}. Klopt het? Tik dan nog een keer op Opslaan.`);return}
-  const k=fixKey(x),was=x.price,now=Date.now();
+  const k=fixKey(x),was=x.price,now=Date.now(),src=x.src||was,u=noUnit(x)?wrongU:"",m=gmOn()?gmItem(x.shop,x,v,u):null;
   if(k){
-    const all=store.get("prijsFix",{}),w=x.fix&&all[k]?all[k].w:was;
+    const all=store.get("prijsFix",{}),w=src;
     if(Math.round(w*100)===Math.round(v*100)){dropFix(k);return} // toch weer de prijs van de bron
-    all[k]={p:v,w,t:now};
+    all[k]={p:v,w,t:now,...(u?{u}:{})};
     store.set("prijsFix",Object.fromEntries(Object.entries(all).sort((a,b)=>b[1].t-a[1].t).slice(0,500)));
-    fixSup();const row=current.data.prices.find(r=>r===x)||x;setRow(row,v);row.fix=k;row.at=now;delete row.ok;
+    fixSup();const row=current.data.prices.find(r=>r===x)||x;setRow(row,v);row.fix=k;row.src=w;row.at=now;if(u)row.unit={v,label:u==="kg"?"kg":"stuk"};delete row.ok;delete row.seen;delete row.hint;
   }else{
     const key=mineKey(),arr=store.get(key,[]).filter(m=>m.shop!==x.shop);
-    arr.push({id:now.toString(36),shop:x.shop,price:v,w:was,date:ppToday()});store.set(key,arr);
+    arr.push({id:now.toString(36),shop:x.shop,price:v,w:src,date:ppToday(),...(u?{u}:{}),...(m?{m:gmKey(m)}:{})});store.set(key,arr);
   }
   listPrice(x.shop,was,v);render();
   const more=$("prices").querySelector?.("details");if(more)more.open=true; // de winkel kan in het ingeklapte deel staan: laat zien wat er veranderd is
-  toast(`Opgeslagen: ${x.shop} ${eur(v)}`);
+  if(m)gmShare([m]);
+  toast(`${m?"Opgeslagen en gedeeld":"Opgeslagen"}: ${x.shop} ${eur(v)}`);
 });
 function dropFix(k){
   const all=store.get("prijsFix",{}),f=all[k];if(!f)return;delete all[k];store.set("prijsFix",all);fixSup();
+  if(gmCan())gmShare([{s:Shops.chainInfo(k.split("|")[0]).name,a:k,w:f.w,p:0}]); // ook niet meer gedeeld
   const x=(current.data.prices||[]).find(r=>r.fix===k);
-  if(x){const own=x.price;setRow(x,f.w);delete x.fix;const c=sup&&sup.find(c=>c.key===x.chain),it=c&&c.items.find(i=>i.art===k);x.at=it?it.at:x.at;if(it&&it.ok)x.ok=true;listPrice(x.shop,own,f.w)}
+  if(x){const own=x.price,c=sup&&sup.find(c=>c.key===x.chain),it=c&&c.items.find(i=>i.art===k);setRow(x,it?it.p:f.w);delete x.fix;delete x.src;if(f.u)x.unit=null;x.at=it?it.at:x.at;if(it)for(const y of ["ok","src","seen","hint"])if(it[y])x[y]=it[y];listPrice(x.shop,own,x.price)}
   render();
 }
 /* ---------- Eigen prijzen & geschiedenis ---------- */
@@ -7608,19 +7718,21 @@ $("addForm").addEventListener("submit",e=>{
   e.preventDefault();if(!current)return;
   const v=parseFloat($("price").value.replace(/[€\s]/g,"").replace(",","."));
   if(!(v>0)){$("price").focus();return}
+  if(addDraw()&&!addU){$("addMsg").textContent="Kies eerst per stuk of per kilo.";return}
   let shop=$("shop").value;
   if(shop==="__new"){shop=addCustomShop($("newShop").value);if(!shop){$("newShop").focus();return}$("newShop").value=""}
-  const k=mineKey(),arr=store.get(k,[]);
-  const i=arr.findIndex(x=>x.shop===shop);const row={id:Date.now().toString(36),shop,price:v,date:new Date().toISOString().slice(0,10)};
+  const k=mineKey(),arr=store.get(k,[]),u=addU,bron=(current.rows||[]).find(x=>x.shop===shop&&x.cur==="EUR"&&!x.mine&&["Supermarkt","PrijsProfeet","Gemeld"].includes(x.source));
+  const m=gmOn()&&!(bron&&!bron.gm&&Math.abs((bron.src||bron.price)-v)<0.005)?gmItem(shop,bron,v,u):null; // klopt de prijs van de bron, dan valt er niets te melden
+  const i=arr.findIndex(x=>x.shop===shop);const row={id:Date.now().toString(36),shop,price:v,date:new Date().toISOString().slice(0,10),...(u?{u}:{}),...(m?{m:gmKey(m)}:{})};
   if(i>=0)arr[i]=row;else arr.push(row);
-  store.set(k,arr);store.set("lastShop",shop);fillShopSelect(shop);$("price").value="";render();
+  store.set(k,arr);store.set("lastShop",shop);fillShopSelect(shop);$("price").value="";addU="";$("addMsg").textContent="";render();if(m){gmShare([m]);toast(`Opgeslagen en gedeeld: ${shop} ${eur(v)}`)}
 });
 $("prices").addEventListener("click",e=>{
   const nb=(e.target.closest&&e.target.closest("button"))||e.target;if(nb.dataset?.sq){lookup("",nb.dataset.sq,true);return}
   const ai=e.target.dataset?.add;if(ai!=null&&ai!==""){addToList(current.rows[+ai]);return}
   const uf=e.target.dataset?.unfix;if(uf){dropFix(uf);return}
   const id=e.target.dataset?.del;if(!id)return;
-  const k=mineKey(),all=store.get(k,[]),gone=all.find(x=>x.id===id);store.set(k,all.filter(x=>x.id!==id));if(gone&&gone.w>0)listPrice(gone.shop,gone.price,gone.w);render();
+  const k=mineKey(),all=store.get(k,[]),gone=all.find(x=>x.id===id);store.set(k,all.filter(x=>x.id!==id));if(gone&&gone.w>0)listPrice(gone.shop,gone.price,gone.w);if(gone&&gone.m)gmShare([{...gone.m,p:0}]);render();
 });
 /* ---------- Laatst bekeken (scans én zoekopdrachten, met prijs) ---------- */
 function addHistory(c){if(typeof Recent==="undefined")return;store.set("hist",Recent.add(store.get("hist",[]),c));drawHistory()}
@@ -7738,7 +7850,7 @@ async function batchAdd(code){
   const b=batch;if(!b)return;const r={code,state:"busy"};b.items.unshift(r);drawBatch();
   let d;try{d=await fetchData(code,names[code]||undefined)}catch(e){r.state="fail";if(batch===b)drawBatch();return}
   const p=d.product||{};
-  const eurs=splitHome(Match.withOwn(d.prices,store.get("mine:"+code,[]))).home.filter(x=>x.cur==="EUR"&&x.price>0).sort((a,c)=>a.price-c.price);
+  const eurs=splitHome(Match.withOwn(d.prices,store.get("mine:"+code,[]))).home.filter(x=>x.cur==="EUR"&&x.price>0&&!x.weak).sort((a,c)=>a.price-c.price);
   if(!p.name&&!names[code]&&!eurs.length){r.state="unknown";if(batch===b)drawBatch();return}
   const name=p.name?prodLabel(p.brand,p.name,p.qty):(names[code]||"EAN "+code);
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
@@ -7758,7 +7870,8 @@ $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsD
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
 const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
-const NEWS={id:"2027-01-01e",items:[
+const NEWS={id:"2027-01-01f",items:[
+  ...(BOL_BASE?[["Samen betere prijzen:","zie je in de winkel een andere prijs, tik dan op Prijs klopt niet? en vul hem in. Noemen 3 mensen dezelfde prijs, dan ziet iedereen die. Delen gaat zonder naam en kan uit."]]:[]),
   ["Prijs klopt niet?","tik onder de prijzen op Prijs klopt niet? en vul in wat je in de winkel zag. De app rekent dan met jouw prijs."],
   ["Albert Heijn en Jumbo:","prijzen van deze winkels lopen soms achter. Dat staat er nu bij, en waar het kan gebruikt de app een nieuwere prijs."],
   ["Recepten:","tik bij Zoeken op Recepten en zoek een gerecht of ingrediënt. Alle ingrediënten zet je in één keer op je lijstje."],
@@ -8589,7 +8702,7 @@ function addToList(row,to){
   if(!row)return;
   const d=current.data,p=d.product||{},byRow=to===undefined;
   const name=(p.name?[p.brand&&!p.name.toLowerCase().includes(p.brand.toLowerCase())?p.brand:"",p.name]:[d.query]).filter(Boolean).join(" ")||current.code;
-  const eurs=homePrices().filter(x=>x.cur==="EUR"),best=eurs[0];
+  const eurs=homePrices().filter(x=>x.cur==="EUR"&&!x.weak),best=eurs[0]; // weak: nog maar door een of twee mensen gezien
   const pm={};for(const x of eurs){if(pm[x.shop]==null||x.price<pm[x.shop])pm[x.shop]=x.price}
   const od=oldOf(eurs,pm);
   const same=x=>(current.code&&x.ean===current.code)||(!x.ean&&x.name.toLowerCase()===name.toLowerCase());
@@ -8984,11 +9097,11 @@ $("rcFile").addEventListener("change",async e=>{
   rc={...r,items:r.items.map(x=>({...x,on:true})),shop:r.shop||listShop||(country==="de"&&DE_NAMES[0])||BASESHOPS[0]};
   $("rcStatus").textContent=`${r.items.length} ${r.items.length===1?"product":"producten"} gelezen${r.date?` (bon van ${new Date(r.date+"T12:00:00").toLocaleDateString(LOC)})`:""}. Controleer de regels en bedragen.`;
   $("rcShop").innerHTML=rcShops(rc.shop);$("rcShop").value=rc.shop;$("rcShopRow").hidden=false;
-  $("rcShareRow").hidden=!srvPrices();$("rcShare").checked=store.get("rcShare",true)!==false;
+  $("rcShareRow").hidden=!gmCan();$("rcShare").checked=store.get("rcShare",true)!==false;
   drawRc();
 });
 $("rcShop").addEventListener("change",drawRc);
-$("rcShare").addEventListener("change",e=>store.set("rcShare",!!(e.target||$("rcShare")).checked));
+$("rcShare").addEventListener("change",e=>shareSet(!!(e.target||$("rcShare")).checked));
 $("rcOut").addEventListener("click",e=>{const t=(e.target.closest&&e.target.closest("[data-ri]"))||e.target,i=(t.dataset||{}).ri;if(!rc||i==null)return;const x=rc.items[+i];if(x){x.on=!x.on;drawRc()}});
 $("rcOut").addEventListener("change",e=>{const d=e.target.dataset||{};if(!rc||d.rp==null)return;const x=rc.items[+d.rp],v=parseEur(e.target.value);if(x&&v!=null&&v>=0){x.paid=v;drawRc()}});
 $("rcCancel").addEventListener("click",()=>{rc=null;$("rcPanel").hidden=true});
@@ -8997,11 +9110,11 @@ $("rcSave").addEventListener("click",()=>{
   const shop=$("rcShop").value||rc.shop,arr=Object.values(lists).flat(),m=Receipt.match(rc.items,arr);
   const now=Date.now(),day=rc.date?Date.parse(rc.date+"T12:00:00"):NaN,t=Number.isFinite(day)&&day<now&&now-day<60*864e5&&new Date(day).toDateString()!==new Date(now).toDateString()?day:now;
   const date=new Date(t).toISOString().slice(0,10);let ticked=0,extra=0;
-  const share=[];
+  const share=[],sure=Receipt.link(rc.items,arr);
   rc.items.forEach((x,i)=>{
     if(!x.on)return;
     const unit=Math.round(x.paid/x.qty*100)/100,it=m[i]?arr.find(y=>y.id===m[i]):null;
-    if(it&&(it.ean||it.q)&&unit>0)share.push({n:String(it.q||it.name).slice(0,80),...(it.ean?{e:it.ean}:{}),p:unit}); // alleen echte producten (barcode of naam met grootte)
+    if(it&&(it.ean||it.q)&&unit>0&&sure[i]&&sure[i].sure&&sure[i].id===it.id)share.push({it:{ean:it.ean,q:it.q,name:it.name,mq:it.mq},p:unit,k:"mine:"+(it.ean||it.q),id:now.toString(36)+i}); // alleen echte producten (barcode of naam met grootte)
     if(it){
       it.price=unit;if(!it.done)ticked++;it.done=true;it.upd=now;
       const k=it.ean||it.q;
@@ -9009,7 +9122,7 @@ $("rcSave").addEventListener("click",()=>{
       if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{...it,qty:x.qty},shop,t);
     }else{extra++;if(typeof Spend!=="undefined")spendLog=Spend.replace(spendLog,{id:"bon"+now.toString(36)+i,name:x.name,price:unit,qty:x.qty,pm:{}},shop,t)}
   });
-  if(share.length&&srvPrices()&&$("rcShare").checked)liveReq("POST","prijzen",{shop,date,items:share}).catch(()=>{}); // anoniem delen
+  if($("rcShare").checked)gmBon(shop,date,share).catch(()=>{}); // delen, zonder naam
   store.set("spent",spendLog);saveLists();rc=null;$("rcPanel").hidden=true;renderLists();
   toast(`Kassabon opgeslagen: ${ticked} afgevinkt op je lijstje${extra?`, ${extra} extra bij je uitgaven`:""}`);
 });
@@ -9213,24 +9326,79 @@ async function liveReq(method,path,body){
   let j=null;try{j=await r.json()}catch(e){}
   return {status:r.status,j};
 }
-// Kassabonprijzen van anderen (eigen server): één lijst, 3 uur bewaard. Alleen prijzen van de afgelopen 30 dagen.
+/* ---------- Prijzen delen: wat mensen in de winkel zien (lib/gemeld.js, worker/prijzen.mjs) ---------- */
+const HAS_GM=HAS_KW&&typeof Gemeld!=="undefined"&&typeof Shops!=="undefined",TWIJFEL="prijs onzeker: mensen zien verschillende prijzen";
 const srvPrices=()=>!!BOL_BASE&&(store.get("liveSrv",{})||{}).prices===true;
-async function sharedPrices(){
-  if(!srvPrices())return null;const c=store.get("sharedP",null);if(c&&Date.now()-c.t<3*3600e3)return c.items;
-  try{const r=await liveReq("GET","prijzen");if(r.status===200&&r.j&&Array.isArray(r.j.items)){store.set("sharedP",{t:Date.now(),items:r.j.items});return r.j.items}}catch(e){}
-  return c?c.items:null;
+let gmMem=null,gmP=null;
+const gmDb=()=>gmMem||(gmMem=Gemeld.valid(store.get("sharedP",null)));
+// Eén lijst met alle uitkomsten, hooguit eens per uur opgehaald. Lukt het niet, dan blijft de vorige gelden.
+function sharedPrices(){
+  if(!HAS_GM||!srvPrices())return Promise.resolve(null);
+  if(Date.now()-gmDb().t<3600e3)return Promise.resolve(gmMem);
+  return gmP||(gmP=liveReq("GET","prijzen").then(r=>{const db=r.status===200?Gemeld.parse(r.j,Date.now()):null;if(db){gmMem=db;store.set("sharedP",db);fixSup()}return gmDb()},()=>gmDb()).finally(()=>{gmP=null}));
 }
-const agoDay=d=>{const n=Math.round((Date.parse(new Date().toISOString().slice(0,10))-Date.parse(d))/864e5);return n<=0?"vandaag":n===1?"gisteren":`${n} dagen geleden`};
-function sharedRows(items,q,code){
-  if(!items||!items.length||typeof Match==="undefined")return [];
-  const out=[],key=s=>typeof Shops!=="undefined"?Shops.chainInfo(s).key:String(s).toLowerCase();
-  for(const x of items)if(code&&x.e===code)out.push({x,unit:null});
-  if(q&&q.tokens.size&&q.size){
-    const by=new Map();items.forEach((x,i)=>{const it=Match.prepareItem({n:x.n,p:x.p,s:"",l:String(i)});if(!it||!it.size)return;const k=key(x.s);if(!by.has(k))by.set(k,[]);by.get(k).push(it)});
-    for(const m of Match.findSame([...by].map(([k,a])=>({key:k,items:a})),q)){const x=items[+m.link];if(x&&!out.some(o=>o.x===x))out.push({x,unit:m.unit})}
+// Het artikel waar een prijsregel bij hoort; leeg bij een papieren folder (die geldt maar een week).
+const artOfRow=x=>!HAS_KW||x.source==="Folder"||x.folder&&!x.au?"":["Supermarkt","PrijsProfeet"].includes(x.source)?KoopWizer.artOf(x.chain,x.au||x.url):"";
+// Een aanbieding op het scherm: zien anderen een andere prijs?
+function gmRow(x){
+  if(x.src||x.seen||x.hint||x.fix||!(x.pp||x.folder))return;
+  const was=x.price,o=Gemeld.seen(gmDb(),artOfRow(x),was,ppToday());if(!o)return;
+  Gemeld.put(x,o,"price");if(!x.seen)return;
+  x.unit=x.per?{v:x.price,label:x.per==="kg"?"kg":"stuk"}:x.unit?{...x.unit,v:Math.round(x.unit.v/was*x.price*100)/100}:x.unit;
+  if(!(x.was>x.price)){delete x.was;x.promo=false;x.place="";x.deal=""} // toch geen aanbieding
+}
+const gmCan=()=>HAS_GM&&srvPrices()&&!!globalThis.crypto?.subtle,gmOn=()=>gmCan()&&store.get("rcShare",true)!==false;
+function gmId(){let s=store.get("gmId","");if(!s){s=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");store.set("gmId",s)}return s}
+// In de winkel is vaak geen bereik: meldingen wachten op de telefoon tot het lukt. p = 0: weghalen.
+async function gmShare(list){
+  if(!list.length||!gmCan())return;const d=new Date().toISOString().slice(0,10),add=[];
+  for(const x of list)add.push({d,...x,v:await Gemeld.code(gmId(),Gemeld.keyOf(x))});
+  store.set("gmQ",[...store.get("gmQ",[]),...add].slice(-200));await gmSend();
+}
+let gmBusy=false;
+async function gmSend(){
+  if(gmBusy||!srvPrices())return;gmBusy=true;
+  try{for(let q;(q=store.get("gmQ",[])).length;){
+    const part=q.slice(0,80),r=await liveReq("POST","prijzen",{items:part});
+    if(r.status>=500)break; // straks opnieuw
+    store.set("gmQ",store.get("gmQ",[]).slice(part.length));
+  }}catch(e){}finally{gmBusy=false}
+}
+// Loopt er bij deze winkel een aanbieding voor dit product en is de prijs lager dan gewoon? Dan telt de melding tot de einddatum.
+function offerEnd(chain,p,q,code,src){
+  if(!HAS_PP||!ppDb||src&&p>=src)return "";
+  const today=ppToday(),all=PrijsProfeet.all(ppDb,Date.now()).filter(o=>o.key===chain&&o.until&&PrijsProfeet.live(o,today));
+  const hit=all.length?Folders.forProduct(all,{name:q.text,ean:code||"",q}).find(o=>o.exact):null;return hit?hit.until:"";
+}
+// Zonder bron hoort een prijs bij de barcode en de naam met inhoud.
+function gmName(){const d=current.data,p=d.product||{};return (p.name?[prodQ(d),p.qty].filter(Boolean).join(" "):d.query||"").slice(0,80)}
+// Wat er gedeeld wordt als iemand bij deze winkel prijs v zag. x: de prijsregel die niet klopt (null: de winkel had nog geen prijs).
+function gmItem(shop,x,v,u){
+  const p=current.data.product||{},q=Match.buildQuery({name:p.name,brand:p.brand,qty:p.qty,q:p.name?"":current.data.query}),a=x&&!x.gm?artOfRow(x):"";
+  if(x&&!x.gm&&!a)return null;
+  const src=x?x.src||x.price:0,end=offerEnd(Shops.chainInfo(shop).key,v,q,current.code,x&&!x.gm?src:0);
+  const who=a?{a,w:src}:x?x.gm:{n:gmName(),...(current.code?{e:current.code}:{})};
+  return a||who.n?{s:shop,...who,p:v,...(u?{u}:{}),...(end?{x:end}:{})}:null;
+}
+const gmKey=m=>({s:m.s,...(m.a?{a:m.a,w:m.w}:{n:m.n,...(m.e?{e:m.e}:{})})}); // genoeg om hem later weg te halen
+// Kassabon: alleen regels die zeker bij het product horen. Is er een bron, dan telt alleen een andere prijs op een verse bon.
+async function gmBon(shop,date,lines){
+  if(!gmOn()||!lines.length)return;
+  const key=Shops.chainInfo(shop).key,chains=(await loadSuper()).filter(c=>c.key===key),fresh=Date.now()-Date.parse(date)<4*864e5,out=[];
+  const put=(l,m)=>{out.push(m);const mine=store.get(l.k,[]),r=mine.find(y=>y.id===l.id);if(r){r.m=gmKey(m);store.set(l.k,mine)}}; // haal je de prijs weg, dan ook op de server
+  for(const l of lines){
+    const {it,p}=l,q=Match.buildQuery(it.mq||{q:it.q||it.name}),cands=q.tokens.size?Match.findCandidates(chains,q):[];
+    const rows=[...Match.pickSame(cands.filter(x=>!x.pp)),...Match.pickSame(cands.filter(x=>x.pp))],src=x=>x.src||x.price;
+    if(!rows.length){put(l,{s:shop,n:String(it.q||it.name).slice(0,80),...(it.ean?{e:it.ean}:{}),p,d:date});continue}
+    const x=rows[0],a=KoopWizer.artOf(key,x.url);
+    if(!a||!fresh||rows.some(r=>Math.abs(src(r)-p)<0.005)||p<src(x)*0.65||p>src(x)*1.35)continue;
+    const end=offerEnd(key,p,q,it.ean,src(x));put(l,{s:shop,a,w:src(x),p,d:date,...(end?{x:end}:{})});
   }
-  return out.map(o=>({...o,chain:key(o.x.s)}));
+  await gmShare(out);
 }
+for(const id of ["wrongShare","addShare"])$(id).addEventListener("change",e=>shareSet(!!(e.target||$(id)).checked));
+function shareSet(on){store.set("rcShare",on);if(!on)store.set("gmQ",store.get("gmQ",[]).filter(x=>!x.p));shareDraw()}
+function shareDraw(){for(const id of ["wrongShare","addShare"]){$(id).checked=store.get("rcShare",true)!==false;$(id+"Row").hidden=!gmCan()}}
 /* -- heen en weer met de server -- */
 function sTake(g,doc){const server=Sync.norm(doc);g.doc=Sync.merge(g.doc,server,Date.now());g.v=doc.v;g.seen=Sync.sig(server)}
 async function sSync(g,pull){
@@ -9614,7 +9782,8 @@ liveTick();drawFavAuto();favAutoRun();
 (async()=>{
   if(!BOL_BASE)return;const c=store.get("liveSrv",null);if(c&&Date.now()-c.at<864e5&&"prices" in c)return;
   try{const r=await liveReq("GET","status");if(r.status===200&&r.j){store.set("liveSrv",{ok:r.j.lists===true,prices:r.j.prices===true,at:Date.now()});drawSamen()}}catch(e){}
-})();
+})().then(()=>{sharedPrices();gmSend()});
+if(window.addEventListener)window.addEventListener("online",()=>gmSend());
 $("basketAll").checked=!!store.get("basketAll",false);
 $("basketAll").addEventListener("change",()=>{store.set("basketAll",$("basketAll").checked);renderBasket()});
 // Winkel zoeken bij Lijstjes. Een winkel zonder supermarktprijzen (nieuw, of bv. Hema, Action, REWE) haalt één keer op
