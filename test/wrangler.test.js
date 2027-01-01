@@ -23,11 +23,12 @@ test('wrangler: opslag OPSLAG zonder vast id (Cloudflare maakt hem aan), en geen
 });
 
 test('wrangler: elk samen-lijstje en elke telefoon met meldingen een eigen opslagvak (Durable Object, gratis plan)', async () => {
-  assert.deepStrictEqual(cfg.durable_objects, { bindings: [{ name: 'LIJSTEN', class_name: 'Lijst' }, { name: 'MELDINGEN', class_name: 'Melding' }] });
-  assert.deepStrictEqual(cfg.migrations, [{ tag: 'v1', new_sqlite_classes: ['Lijst'] }, { tag: 'v2', new_sqlite_classes: ['Melding'] }], 'niet wijzigen: Cloudflare onthoudt welke stappen al gedaan zijn');
+  assert.deepStrictEqual(cfg.durable_objects, { bindings: [{ name: 'LIJSTEN', class_name: 'Lijst' }, { name: 'MELDINGEN', class_name: 'Melding' }, { name: 'PRIJZEN', class_name: 'Prijzen' }] });
+  assert.deepStrictEqual(cfg.migrations, [{ tag: 'v1', new_sqlite_classes: ['Lijst'] }, { tag: 'v2', new_sqlite_classes: ['Melding'] }, { tag: 'v3', new_sqlite_classes: ['Prijzen'] }], 'niet wijzigen: Cloudflare onthoudt welke stappen al gedaan zijn');
   const mod = await import(require('url').pathToFileURL(path.join(root, cfg.main)).href);
   assert.strictEqual(typeof mod.Lijst, 'function', 'de server levert dit vak');
   assert.strictEqual(typeof mod.Melding, 'function', 'en dit vak');
+  assert.strictEqual(typeof mod.Prijzen, 'function', 'en dit vak');
 });
 
 test('publiceren: de app wijst naar de server die Cloudflare uit deze repository bouwt, in een vorm die de build aanneemt', () => {

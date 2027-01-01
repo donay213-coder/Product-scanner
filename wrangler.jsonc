@@ -12,6 +12,7 @@
   // Samen-lijstjes: elk lijstje een eigen opslagvak, zodat tegelijk opslaan elkaar niet overschrijft. Zit in het gratis plan.
   // "migrations" niet wijzigen of weghalen: Cloudflare onthoudt welke stappen al gedaan zijn (een nieuwe stap komt eronder, met een nieuwe tag).
   // Meldingen bij aanbiedingen: elke telefoon een eigen opslagvak met een wekker.
-  "durable_objects": { "bindings": [{ "name": "LIJSTEN", "class_name": "Lijst" }, { "name": "MELDINGEN", "class_name": "Melding" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lijst"] }, { "tag": "v2", "new_sqlite_classes": ["Melding"] }]
+  // Gedeelde prijzen: één opslagvak voor alle meldingen (worker/prijzen.mjs).
+  "durable_objects": { "bindings": [{ "name": "LIJSTEN", "class_name": "Lijst" }, { "name": "MELDINGEN", "class_name": "Melding" }, { "name": "PRIJZEN", "class_name": "Prijzen" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lijst"] }, { "tag": "v2", "new_sqlite_classes": ["Melding"] }, { "tag": "v3", "new_sqlite_classes": ["Prijzen"] }]
 }
