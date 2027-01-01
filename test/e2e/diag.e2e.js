@@ -21,6 +21,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
       if (u.startsWith('https://api.upcitemdb.com/')) return r({ code: 'OK', total: 1, items: [{ title: 'Heteluchtpistool' }] });
       if (u.includes('prices.openfoodfacts')) return r({ items: [{ price: 3 }], total: 12 });
       if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(cjb));
+      if (u.includes('koopwizer.com/api')) return r({ data: [{ id: '1', name: 'Pindakaas 350 g', brand: 'Calvé', offers: [{ retailer: 'jumbo', priceCents: 349, url: '', observedAt: '2027-01-01T01:00:00Z' }] }], meta: {} });
     },
   });
   ok(a.els.diagCard && a.els.diagCard.hidden === false, 'testkaart zichtbaar');
@@ -28,7 +29,8 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
   ok(/^\d{4}-\d\d-\d\d-[0-9a-f]{7}$/.test(a.els.appVersion.textContent), 'versienummer op de Over-pagina: ' + a.els.appVersion.textContent);
   a.click('diagBtn'); a.click('diagBtn'); await a.wait(700);
   const L = lines(a); console.log(L.join('\n'));
-  ok(L.length === 10, '10 controles (' + L.length + ')');
+  ok(L.length === 11, '11 controles (' + L.length + ')');
+  ok(/^✓ KoopWizer.*bereikbaar, 1 product voor pindakaas/.test(line(a, 'KoopWizer')), 'KoopWizer bereikbaar: ' + line(a, 'KoopWizer'));
   ok(/^✓ Boeken, muziek en meer/.test(line(a, 'Boeken, muziek')), 'extra barcodebronnen bereikbaar');
   ok(/^✓ Beveiligde verbinding/.test(line(a, 'Beveiligde verbinding')), 'https in orde');
   ok(/^✓ Opslag op dit apparaat/.test(line(a, 'Opslag')), 'opslag in orde');
@@ -84,7 +86,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
   ok(/^✗ Supermarktprijzen/.test(line(b, 'Supermarktprijzen')), 'supermarktdata niet bereikbaar');
   ok(/^✗ Open Food Facts zoeken op naam/.test(line(b, 'zoeken op naam')), 'zoeken op naam: probleem');
   ok(/^✗ Boeken, muziek en meer.*Open Library: fout 404.*MusicBrainz: fout 404/.test(line(b, 'Boeken, muziek')), 'extra barcodebronnen allemaal stuk: ' + line(b, 'Boeken, muziek'));
-  ok(/7 problemen, 2 waarschuwingen/.test(b.strip(b.els.diagSum.innerHTML)), 'samenvatting: ' + b.strip(b.els.diagSum.innerHTML));
+  ok(/8 problemen, 2 waarschuwingen/.test(b.strip(b.els.diagSum.innerHTML)), 'samenvatting: ' + b.strip(b.els.diagSum.innerHTML));
   // C. nieuwe zoekdienst faalt, oude werkt: reden in het resultaat
   const sc = setup({
     scripts: 'load', navigator: { mediaDevices: { getUserMedia() {} } },

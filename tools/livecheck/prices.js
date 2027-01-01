@@ -4,7 +4,7 @@
 // Draait op GitHub (workflow "Controle met echte producten"). Geen sleutels nodig; er wordt niets opgeslagen.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '../..');
-const M = require(path.join(root, 'lib/match')), S = require(path.join(root, 'lib/search')), Shops = require(path.join(root, 'lib/shops'));
+const M = require(path.join(root, 'lib/match')), S = require(path.join(root, 'lib/search')), Shops = require(path.join(root, 'lib/shops')), K = require(path.join(root, 'lib/koopwizer'));
 const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const CJB_URLS = JSON.parse(/const CJB_URLS=(\[[^\]]+\])/.exec(html)[1]); // precies dezelfde adressen als de app
 const REPO = process.env.GITHUB_REPOSITORY || 'donay213-coder/Product-scanner';
@@ -44,6 +44,20 @@ async function get(url, headers = {}) {
     log(`- Laatst bijgewerkt door Checkjebon: ${d.slice(0, 10)} (${Math.floor(age)} dagen geleden)`);
     if (age > 14) bad(`supermarktprijzen zijn ${Math.floor(age)} dagen oud`);
   } catch (e) { log(`- Datum van de supermarktdata niet opgehaald (${e.message})`); }
+  log('');
+
+  // 1b. KoopWizer: bereikbaar vanuit een webpagina, en prijzen van de laatste dagen
+  try {
+    const r = await fetch(K.searchUrl('calvé pindakaas'), { headers: { ...UA, Origin: 'https://example.org' } });
+    if (!r.ok) throw new Error(String(r.status));
+    const got = K.parse(await r.json()), offers = got ? got.items.flatMap((x) => x.o) : [];
+    if (!offers.length) throw new Error('antwoord zonder prijzen');
+    if (r.headers.get('access-control-allow-origin') !== '*') bad('KoopWizer staat opvragen vanuit de app niet meer toe');
+    const newest = Math.max(...offers.map((o) => o.at)), age = (Date.now() - newest) / 864e5;
+    log(`- KoopWizer: ${got.items.length} producten, ${new Set(offers.map((o) => o.c)).size} winkels, nieuwste prijs van ${new Date(newest).toISOString().slice(0, 10)}`);
+    if (age > 4) bad(`prijzen van KoopWizer zijn ${Math.floor(age)} dagen oud`);
+    log(`- Toegevoegd aan de supermarktdata: ${K.apply(chains, got.items, { now: Date.now() }).length} producten`);
+  } catch (e) { bad(`KoopWizer niet bruikbaar (${e.message})`); }
   log('');
 
   // 2. Zoeken op naam zoals in de app: vaste boodschappen moeten bij meerdere winkels te vinden zijn

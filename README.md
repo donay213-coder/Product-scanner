@@ -3,7 +3,7 @@
 Scan een barcode met je telefooncamera en zie bij welke winkel het product het goedkoopst is.
 De app is een PWA: je kunt hem op je beginscherm zetten. Online: https://donay213-coder.github.io/Product-scanner/
 
-Bronnen: Open Food Facts, Open Prices, Checkjebon, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops
+Bronnen: Open Food Facts, Open Prices, KoopWizer, Checkjebon, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops
 via partnerprogramma's en (na aansluiten) bol en eBay live via `worker/bol-worker.mjs`.
 Links naar webshops kunnen partnerlinks zijn: koop je via zo'n link iets, dan krijgt de app een vergoeding van de winkel. Je betaalt niets extra.
 
@@ -14,7 +14,7 @@ Privacy: geen account en geen tracking; lijstjes, voorkeuren en allergieën blij
 Deze repository bevat alles: de broncode én de gepubliceerde app.
 
 - **Broncode:** `public/index.html` (de app), `lib/*.js` (bouwstenen), `test/` (tests), `build-static.py` (bouwt `dist/`),
-  `tools/feeds/` (webshopcatalogus), `worker/` (eigen server bij Cloudflare).
+  `tools/feeds/` (webshopcatalogus), `tools/datums/` (datum van de supermarktprijzen per winkel), `worker/` (eigen server bij Cloudflare).
 - **Gepubliceerd:** `index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg` en `icons/` in de hoofdmap. **Niet met de hand aanpassen:**
   GitHub maakt ze opnieuw.
 - **Zo gaat een wijziging online:** pas de broncode aan, draai `npm run test:all`, en push naar `main`. De workflow
@@ -43,7 +43,8 @@ De camera werkt alleen via **https** (of localhost). Voor gebruik op je telefoon
 |---|---|---|
 | Open Food Facts | productnaam, merk, inhoud, foto, Nutri-Score, categorie, vegetarisch/vegan en allergenen | gratis, op barcode; ook zoeken per categorie voor gezondere alternatieven. Gegevens onder de ODbL-licentie: bron vermelden |
 | Open Prices | prijzen die gebruikers hebben ingestuurd, incl. "aanbieding"-vlag | dun voor NL-producten |
-| Checkjebon (MIT) | online prijzen van o.a. AH, Jumbo, Plus, Dirk, Hoogvliet, Vomar, Coop, SPAR, Jan Linders | geen barcodes: de app koppelt op merk + naam + inhoud |
+| KoopWizer (gratis API, met bronvermelding) | online prijzen van AH, Jumbo, Dirk, Hoogvliet, DekaMarkt, Vomar, Poiesz, Aldi en Ekoplaza, elke nacht bijgewerkt | per product of zoekwoord opgevraagd, niet tijdens het typen; hooguit 45 vragen per minuut; antwoorden blijven 7 dagen op de telefoon (`lib/koopwizer.js`) |
+| Checkjebon (MIT) | reserve, en winkels die KoopWizer niet heeft: online prijzen van o.a. AH, Jumbo, Plus, Dirk, Hoogvliet, Vomar, Coop, SPAR, Jan Linders | geen barcodes: de app koppelt op merk + naam + inhoud |
 | UPCitemdb | naam en webshopaanbiedingen voor niet-voedingsproducten | gratis proefversie, beperkt aantal per dag |
 | Webshops (partnerprogramma's) | actuele prijzen van o.a. Coolblue, Praxis, Hema, Blokker, bol: van weegschaal en koelkast tot boormachine en cement | dagelijks bestand `catalog.json` op de tak `catalogus`, gemaakt door de taak Webshopcatalogus uit de productbestanden van Awin, TradeTracker, Daisycon en dergelijke. Links kunnen partnerlinks zijn (vergoeding bij een aankoop) |
 | Eigen invoer | prijzen die je zelf toevoegt | blijft op je telefoon |
@@ -127,7 +128,8 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Gezondere alternatieven en voorkeuren (vegetarisch, vegan, allergenen) komen uit Open Food Facts, ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" bij een duidelijke melding; ontbreken ingrediënten, dan is het "onbekend" en wordt zo'n alternatief overgeslagen. Dit is geen medisch advies; controleer altijd de verpakking. Alleen in de statische versie.
 - Open Food Facts staat 10 zoekopdrachten en 15 productopvragen per minuut per IP toe; bij rechtstreekse aanvragen vanaf de telefoon geldt dat per gebruiker. Zoekresultaten worden per sessie bewaard.
 - Prijzen in de lijstjes worden ververst met de knop "Prijzen verversen" en, als de instelling aan staat, automatisch bij het openen van het lijstje (als ze ouder zijn dan 12 uur). Dit werkt in de statische versie (`dist/`, GitHub Pages). Mislukt een bron, dan blijven de oude prijzen staan. Handmatig toegevoegde producten worden niet ververst.
-- Verversen haalt de laatste beschikbare data op. Supermarktprijzen (Checkjebon) worden ongeveer dagelijks bijgewerkt, ingestuurde prijzen (Open Prices) kunnen ouder zijn.
+- Verversen haalt de laatste beschikbare data op. Supermarktprijzen komen eerst van KoopWizer (elke nacht bijgewerkt) en anders van Checkjebon; ingestuurde prijzen (Open Prices) kunnen ouder zijn.
+- Is een supermarktprijs ouder dan een week, dan staat erbij van wanneer hij is en dat hij oud kan zijn. Voor Checkjebon maakt de taak Webshopcatalogus daarvoor elke dag `supermarkten.json` (per winkel de dag waarop de prijzen voor het laatst veranderd zijn). Is de datum onbekend, dan zegt de app niets.
 
 ## Webshopprijzen aansluiten
 

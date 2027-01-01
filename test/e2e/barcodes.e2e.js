@@ -40,6 +40,7 @@ const prod = (t) => t.strip(t.mk('prod').innerHTML);
   await t.scan('9780140328721'); await t.wait(400);
   t.ok(/Fantastic Mr\. Fox/.test(prod(t)) && /Roald Dahl/.test(prod(t)), 'boek gevonden via Open Library: ' + prod(t).slice(0, 90));
   t.ok(JSON.stringify(ext(t, n)) === '["openlibrary.org"]', 'alleen Open Library gevraagd: ' + ext(t, n));
+  t.ok(!t.calls.some((u) => String(u).includes('koopwizer')), 'een boek: niets naar KoopWizer');
   t.ok(/Open Library/.test(t.mk('pricesNote').textContent), 'bron genoemd: ' + t.mk('pricesNote').textContent.slice(-120));
   // 2. muziek: MusicBrainz, UPCitemdb niet nodig
   n = t.calls.length;

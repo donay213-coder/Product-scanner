@@ -80,7 +80,7 @@ test('Over en privacy: licenties, wat de telefoon verlaat en geen medisch advies
 test('privacy: elke dienst die de app zelf aanroept staat in de privacytekst', () => {
   const html = fs.readFileSync(pub('index.html'), 'utf8');
   const about = (html.match(/<details class="[^"]*" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/) || [, ''])[1];
-  const lib = ['match.js', 'shops.js', 'health.js', 'diag.js', 'backup.js', 'search.js', 'barcodes.js'].map((n) => fs.readFileSync(path.join(root, 'lib', n), 'utf8')).join('\n');
+  const lib = ['match.js', 'shops.js', 'health.js', 'diag.js', 'backup.js', 'search.js', 'barcodes.js', 'koopwizer.js'].map((n) => fs.readFileSync(path.join(root, 'lib', n), 'utf8')).join('\n');
   const script = (html.match(/<script>([\s\S]*)<\/script>/) || [, ''])[1] + lib;
   // adressen die de app zelf ophaalt (fetch, script src), niet de links waar je zelf op tikt
   const auto = new Set([...script.matchAll(/(?:fetch\(|getJSON\(|\.src=|CJB_URLS=\[|searchUrl[^`]*`)[^`"]*?["`]https:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1]));
@@ -90,7 +90,7 @@ test('privacy: elke dienst die de app zelf aanroept staat in de privacytekst', (
   for (const u of ((script.match(/NONFOOD_DBS=\[([^;]*)\];/) || [, ''])[1]).matchAll(/"(world\.[a-z.]+)"/g)) auto.add(u[1]);
   const name = { 'world.openfoodfacts.org': 'Open Food Facts', 'prices.openfoodfacts.org': 'Open Prices', 'cdn.jsdelivr.net': 'jsDelivr', 'raw.githubusercontent.com': 'GitHub', 'unpkg.com': 'unpkg.com', 'search.openfoodfacts.org': 'search.openfoodfacts.org', 'api.github.com': 'api.github.com',
     'world.openbeautyfacts.org': 'Open Beauty Facts', 'world.openproductsfacts.org': 'Open Products Facts', 'world.openpetfoodfacts.org': 'Open Pet Food Facts',
-    'openlibrary.org': 'Open Library', 'covers.openlibrary.org': 'covers.openlibrary.org', 'musicbrainz.org': 'MusicBrainz', 'api.upcitemdb.com': 'UPCitemdb' };
+    'www.koopwizer.com': 'www.koopwizer.com', 'openlibrary.org': 'Open Library', 'covers.openlibrary.org': 'covers.openlibrary.org', 'musicbrainz.org': 'MusicBrainz', 'api.upcitemdb.com': 'UPCitemdb' };
   assert.ok(auto.size >= 5, 'gevonden: ' + [...auto]);
   for (const h of auto) assert.ok(name[h] && about.includes(name[h]), `${h} wordt aangeroepen maar staat niet in de privacytekst`);
 });
