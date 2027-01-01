@@ -1,19 +1,15 @@
 'use strict';
-// Wekelijkse controle met echte prijzen: haalt de supermarktdata op zoals de app dat doet en kijkt of zoeken,
-// "zelfde product" en foto's nog werken, en of de prijsgeschiedenis bijgehouden wordt.
-// Draait op GitHub (workflow "Controle met echte producten"). Geen sleutels nodig; er wordt niets opgeslagen.
+// Wekelijkse controle met echte prijzen: vraagt de prijzen op bij KoopWizer zoals de app dat doet en kijkt of zoeken,
+// "zelfde product" en foto's nog werken. Draait op GitHub (workflow "Controle met echte producten").
+// Geen sleutels nodig; er wordt niets opgeslagen.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '../..');
 const M = require(path.join(root, 'lib/match')), S = require(path.join(root, 'lib/search')), Shops = require(path.join(root, 'lib/shops')), K = require(path.join(root, 'lib/koopwizer'));
-const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
-const CJB_URLS = JSON.parse(/const CJB_URLS=(\[[^\]]+\])/.exec(html)[1]); // precies dezelfde adressen als de app
-const REPO = process.env.GITHUB_REPOSITORY || 'donay213-coder/Product-scanner';
-const UA = { 'User-Agent': 'Prijsscanner-controle/1.0 (github.com/donay213-coder/Product-scanner)' };
+const UA = { 'User-Agent': 'boodschappen-app/1.0' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const lines = [], problems = [], log = (s = '') => { console.log(s); lines.push(s); };
 const bad = (s) => { problems.push(s); log('**PROBLEEM:** ' + s); };
 const eur = (p) => '€ ' + Number(p).toFixed(2).replace('.', ',');
-const days = (iso) => (Date.now() - new Date(iso).getTime()) / 864e5;
 async function get(url, headers = {}) {
   for (let i = 0; ; i++) {
     const r = await fetch(url, { headers: { ...UA, ...headers } });
@@ -23,46 +19,34 @@ async function get(url, headers = {}) {
   }
 }
 
+const staples = ['halfvolle melk 1 l', 'calvé pindakaas', 'coca cola zero 1,5 l', 'hagelslag puur', 'bananen', 'eieren 10 stuks'];
+
 (async () => {
   log('## Controle prijzen met echte gegevens'); log('');
-  // 1. Supermarktdata (Checkjebon) via beide adressen van de app
-  let raw = null;
-  for (const u of CJB_URLS) {
-    try { const j = await get(u); log(`- ${new URL(u).host}: bereikbaar, ${Array.isArray(j) ? j.length : 0} ketens`); if (!raw && Array.isArray(j)) raw = j; }
-    catch (e) { log(`- ${new URL(u).host}: niet bereikbaar (${e.message})`); }
+  // 1. KoopWizer: bereikbaar vanuit een webpagina, en prijzen van de laatste dagen
+  const chains = [], name = (k) => Shops.chainInfo(k).name, offers = [];
+  // Zoals in de app: bij een soort product ook de goedkoopste, of het verse product.
+  async function ask(text) {
+    const q = K.queryText({ q: text }), one = async (x, cheap) => { const g = K.parse(await get(K.searchUrl(x, cheap))); if (!g) throw new Error('antwoord onleesbaar'); await sleep(1500); return g.items; };
+    const items = await one(q, false), more = K.second(q, items);
+    if (more) items.push(...await one(more.q, more.cheap));
+    K.apply(chains, items, { now: Date.now() }); offers.push(...items.flatMap((x) => x.o));
   }
-  if (!raw) { bad('supermarktdata via geen van beide adressen bereikbaar'); return finish(); }
-  const chains = raw.filter((c) => c && Array.isArray(c.d)).map((c) => ({ key: String(c.n), items: c.d.map(M.prepareItem).filter(Boolean) }));
-  const name = (k) => Shops.chainInfo(k).name;
-  log(`- Producten per winkel: ${chains.map((c) => `${name(c.key)} ${c.items.length}`).join(', ')}`);
-  const filled = chains.filter((c) => c.items.length >= 1000);
-  if (filled.length < 8) bad(`maar ${filled.length} winkels met prijzen (verwacht 8 of meer)`);
-  try {
-    const h = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
-    const [c] = await get('https://api.github.com/repos/supermarkt/checkjebon/commits?path=data/supermarkets.json&per_page=1', h);
-    const d = c.commit.committer.date, age = days(d);
-    log(`- Laatst bijgewerkt door Checkjebon: ${d.slice(0, 10)} (${Math.floor(age)} dagen geleden)`);
-    if (age > 14) bad(`supermarktprijzen zijn ${Math.floor(age)} dagen oud`);
-  } catch (e) { log(`- Datum van de supermarktdata niet opgehaald (${e.message})`); }
-  log('');
-
-  // 1b. KoopWizer: bereikbaar vanuit een webpagina, en prijzen van de laatste dagen
   try {
     const r = await fetch(K.searchUrl('calvé pindakaas'), { headers: { ...UA, Origin: 'https://example.org' } });
     if (!r.ok) throw new Error(String(r.status));
-    const got = K.parse(await r.json()), offers = got ? got.items.flatMap((x) => x.o) : [];
-    if (!offers.length) throw new Error('antwoord zonder prijzen');
     if (r.headers.get('access-control-allow-origin') !== '*') bad('KoopWizer staat opvragen vanuit de app niet meer toe');
-    const newest = Math.max(...offers.map((o) => o.at)), age = (Date.now() - newest) / 864e5;
-    log(`- KoopWizer: ${got.items.length} producten, ${new Set(offers.map((o) => o.c)).size} winkels, nieuwste prijs van ${new Date(newest).toISOString().slice(0, 10)}`);
-    if (age > 4) bad(`prijzen van KoopWizer zijn ${Math.floor(age)} dagen oud`);
-    log(`- Toegevoegd aan de supermarktdata: ${K.apply(chains, got.items, { now: Date.now() }).length} producten`);
-  } catch (e) { bad(`KoopWizer niet bruikbaar (${e.message})`); }
+    for (const q of [...staples, 'halfvolle melk', 'coca cola zero sugar', 'tomaten']) await ask(q);
+  } catch (e) { bad(`KoopWizer niet bruikbaar (${e.message})`); return finish(); }
+  const newest = Math.max(0, ...offers.map((o) => o.at)), shops = new Set(offers.map((o) => o.c));
+  log(`- KoopWizer: ${offers.length} prijzen van ${shops.size} winkels, nieuwste van ${new Date(newest).toISOString().slice(0, 10)}`);
+  log(`- Producten per winkel in deze test: ${chains.map((c) => `${name(c.key)} ${c.items.length}`).join(', ')}`);
+  if (shops.size < 7) bad(`maar ${shops.size} winkels met prijzen (verwacht 7 of meer)`);
+  if (Date.now() - newest > 4 * 864e5) bad(`prijzen van KoopWizer zijn ${Math.floor((Date.now() - newest) / 864e5)} dagen oud`);
   log('');
 
   // 2. Zoeken op naam zoals in de app: vaste boodschappen moeten bij meerdere winkels te vinden zijn
   const index = S.buildIndex(chains, name);
-  const staples = ['halfvolle melk 1 l', 'calvé pindakaas', 'coca cola zero 1,5 l', 'hagelslag puur', 'bananen', 'eieren 10 stuks'];
   const tops = [];
   for (const q of staples) {
     const res = S.searchLocal(index, q, { max: 3 }), top = res[0];

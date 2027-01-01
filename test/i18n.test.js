@@ -35,9 +35,9 @@ test('met " · " samengesteld: per deel; onbekende delen (namen) blijven', () =>
 
 test('veiligheid: een kort patroon slokt geen hele zin op; " · "-delen gaan voor', () => {
   const E = I.compile([['⟨x⟩ winkel⟨x⟩', '⟨1⟩ shop⟨s1⟩'], ['Open Prices (gebruikersprijzen)', 'Open Prices (user prices)'], ['⟨n⟩ product⟨x⟩', '⟨1⟩ product⟨s1⟩']]);
-  const s = 'Supermarktprijzen uit Checkjebon (4 winkels gekoppeld) · Open Prices (gebruikersprijzen)';
-  assert.strictEqual(I.text(s, E), 'Supermarktprijzen uit Checkjebon (4 winkels gekoppeld) · Open Prices (user prices)');
-  assert.strictEqual(I.text('Supermarktprijzen uit Checkjebon (4 winkels gekoppeld, bijgewerkt vandaag)', E), null, 'weggelaten stuk te lang: patroon telt niet');
+  const s = 'Supermarktprijzen uit Voorbeeld (4 winkels gekoppeld) · Open Prices (gebruikersprijzen)';
+  assert.strictEqual(I.text(s, E), 'Supermarktprijzen uit Voorbeeld (4 winkels gekoppeld) · Open Prices (user prices)');
+  assert.strictEqual(I.text('Supermarktprijzen uit Voorbeeld (4 winkels gekoppeld, bijgewerkt vandaag)', E), null, 'weggelaten stuk te lang: patroon telt niet');
   assert.strictEqual(I.text('3 winkels', E), '3 shops');
   assert.strictEqual(I.text('12 producten', E), '12 products');
   assert.strictEqual(I.text('alle 2 producten', E), null, '⟨n⟩ is alleen een getal');

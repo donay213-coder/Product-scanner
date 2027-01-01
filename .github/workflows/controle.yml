@@ -20,6 +20,4 @@ jobs:
         run: node tools/livecheck/food.js
       - name: Prijzen, zoeken en foto's met echte gegevens
         if: always()
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: node tools/livecheck/prices.js

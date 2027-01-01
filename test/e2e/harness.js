@@ -38,4 +38,34 @@ function setup({ routes = () => null, ls = {}, clock = null, extra = {}, navigat
   const addIdx = (shop) => { const m = els.prices.innerHTML.match(new RegExp('data-add="(\\d+)" aria-label="Op lijstje ' + shop + '"')); return m ? m[1] : null; };
   return { els, handlers, ls, calls, ctx, state, mk, strip, wait, fire, click, submit, ok, scan, addIdx, resp };
 }
+// Nagemaakt antwoord van KoopWizer op een zoekvraag (u), uit gewone winkelgegevens: [{n: 'ah', d: [{n: naam, p: prijs, s: inhoud}]}].
+// Net als het echte: hooguit 20 producten, de best passende eerst of (sort=cheapest) de goedkoopste, de inhoud alleen in de link,
+// en een tikfout geeft toch wat erop lijkt. Extra velden per product: b (merk), at (dagen geleden gezien), id, url.
+const M = require('../../lib/match');
+const RETAILER = { ah: 'albertheijn' };
+function near(a, b) { // hooguit twee letters verschil
+  if (Math.abs(a.length - b.length) > 2) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const cur = [i]; for (let j = 1; j <= b.length; j++) cur[j] = Math.min(row[j] + 1, cur[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = cur; }
+  return row[b.length] <= (a.length > 5 ? 2 : 1);
+}
+function kw(shops, u, now = Date.now()) {
+  const p = new URL(u).searchParams, q = p.get('q') || '', want = M.tokens(q), cheap = p.get('sort') === 'cheapest', all = [];
+  const slug = (s) => M.norm(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const link = (c, it, i) => { // zoals de echte winkels: AH met het artikelnummer vooraan, Jumbo achteraan
+    const name = [slug(it.n), slug(String(it.s || '').replace(/^per /i, ''))].filter(Boolean).join('-');
+    return c === 'ah' ? `https://www.ah.nl/producten/product/wi${(/^wi(\d+)/.exec(it.l || '') || [0, 1000 + i])[1]}/${name}` : c === 'jumbo' ? `https://www.jumbo.com/producten/${name}-${100000 + i}STK` : `https://www.${c}.nl/producten/${name}/${i}`;
+  };
+  (shops || []).forEach((c) => (c.d || []).forEach((it, i) => {
+    const have = M.tokens(it.n), words = M.canon(it.n).split(' '), hit = (f) => want.filter((w) => have.some((h) => f(w, h)) || words.some((h) => f(w, h))).length;
+    const exact = hit((w, h) => h === w || h.startsWith(w) || (w.length > 3 && h.includes(w))), loose = exact || hit((w, h) => w.length > 3 && near(w, h));
+    if (!(Number(it.p) > 0) || (want.length && !loose)) return;
+    all.push({ score: exact * 10 + loose - have.length / 10, full: exact === want.length, p: { id: it.id || `${c.n}-${i}-${slug(it.n)}`, name: it.n, brand: it.b === undefined ? null : it.b, offers: [{ retailer: RETAILER[c.n] || c.n, retailerName: c.n,
+      priceCents: Math.round(it.p * 100), regularPriceCents: null, url: it.url || link(c.n, it, i), observedAt: new Date(now - (it.at || 0.2) * 864e5).toISOString(), promo: null }] } });
+  }));
+  const list = cheap && all.some((x) => x.full) ? all.filter((x) => x.full).sort((a, b) => a.p.offers[0].priceCents - b.p.offers[0].priceCents) : all.sort((a, b) => b.score - a.score);
+  return { data: list.slice(0, 20).map((x) => x.p), meta: { canonical: 'https://www.koopwizer.com/search?q=' + encodeURIComponent(q) } };
+}
+setup.kw = kw;
+setup.isKw = (u) => String(u).includes('koopwizer.com/api');
 module.exports = setup;

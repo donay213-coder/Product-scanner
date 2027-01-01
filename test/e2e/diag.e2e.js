@@ -20,8 +20,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
       if (u.startsWith('https://musicbrainz.org/ws/2/release/')) return r({ releases: [{ title: '25', barcode: '602537479870', 'artist-credit': [{ name: 'Adele' }] }] });
       if (u.startsWith('https://api.upcitemdb.com/')) return r({ code: 'OK', total: 1, items: [{ title: 'Heteluchtpistool' }] });
       if (u.includes('prices.openfoodfacts')) return r({ items: [{ price: 3 }], total: 12 });
-      if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(cjb));
-      if (u.includes('koopwizer.com/api')) return r({ data: [{ id: '1', name: 'Pindakaas 350 g', brand: 'Calvé', offers: [{ retailer: 'jumbo', priceCents: 349, url: '', observedAt: '2027-01-01T01:00:00Z' }] }], meta: {} });
+      if (setup.isKw(u)) return r(setup.kw(JSON.parse(cjb), u));
     },
   });
   ok(a.els.diagCard && a.els.diagCard.hidden === false, 'testkaart zichtbaar');
@@ -30,7 +29,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
   a.click('diagBtn'); a.click('diagBtn'); await a.wait(700);
   const L = lines(a); console.log(L.join('\n'));
   ok(L.length === 11, '11 controles (' + L.length + ')');
-  ok(/^✓ KoopWizer.*bereikbaar, 1 product voor pindakaas/.test(line(a, 'KoopWizer')), 'KoopWizer bereikbaar: ' + line(a, 'KoopWizer'));
+  ok(/^✓ KoopWizer.*bereikbaar, \d product(en)? voor pindakaas/.test(line(a, 'KoopWizer')), 'KoopWizer bereikbaar: ' + line(a, 'KoopWizer'));
   ok(/^✓ Boeken, muziek en meer/.test(line(a, 'Boeken, muziek')), 'extra barcodebronnen bereikbaar');
   ok(/^✓ Beveiligde verbinding/.test(line(a, 'Beveiligde verbinding')), 'https in orde');
   ok(/^✓ Opslag op dit apparaat/.test(line(a, 'Opslag')), 'opslag in orde');
@@ -43,7 +42,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
   ok(/^✓ Open Food Facts zoeken op naam.*search\.openfoodfacts\.org.*2 resultaten/.test(line(a, 'zoeken op naam')), 'zoeken op naam werkt: ' + line(a, 'zoeken op naam'));
   ok(/^✓ Open Prices.*12 prijzen/.test(line(a, 'Open Prices')), 'Open Prices in orde');
   const sm = line(a, 'Supermarktprijzen');
-  ok(/^✓ Supermarktprijzen.*3 winkels/.test(sm) && /melk bij 3 winkels/.test(sm) && /download uitgepakt .*(B|kB|MB) \(over het netwerk gecomprimeerd, ongeveer een kwart\) in [\d,]+ s/.test(sm), 'supermarktdata met testkoppeling en downloadmeting: ' + sm);
+  ok(/^✓ Supermarktprijzen.*nog niets bewaard, de app vraagt ze op als je scant of zoekt/.test(sm), 'bewaarde prijzen: ' + sm);
   ok(/Alles werkt/.test(a.strip(a.els.diagSum.innerHTML)), 'samenvatting: alles werkt');
   ok(a.calls.filter((u) => salQ(u).includes('categories:')).length === 1 && !a.calls.some((u) => u.includes('/api/v2/search')) && a.calls.filter((u) => u.includes('/api/v2/product/')).length === 1, 'dubbel klikken: één zoekopdracht en één productopvraging; oude zoekfunctie niet nodig');
   ok(a.els.diagCopy.hidden === false, 'kopieerknop zichtbaar na de test');
@@ -59,7 +58,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
       if (u.includes('/api/v2/search')) return r({ count: 40, products: [{ nutriscore_grade: 'a' }, { nutriscore_grade: 'b' }] });
       if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [{ code: '1', product_name: 'Pindakaas' }] });
       if (u.includes('prices.openfoodfacts')) return r({ items: [], total: 0 });
-      if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(cjb));
+      if (setup.isKw(u)) return r(setup.kw(JSON.parse(cjb), u));
     },
   });
   c2.click('diagBtn'); await c2.wait(700);
@@ -72,7 +71,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
       if (u.includes('/api/v2/product/')) { const p = { ...full }; delete p.allergens_tags; return r({ status: 1, product: p }); }
       if (u.includes('/api/v2/search')) return r({}, 429);
       if (u.includes('prices.openfoodfacts')) return r({}, 500);
-      if (u.includes('cdn.jsdelivr.net')) return r({}, 503);
+      if (setup.isKw(u)) return r({}, 503);
     },
   });
   b.click('diagBtn'); await b.wait(700);
@@ -83,10 +82,10 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
   ok(/^! Open Food Facts product.*velden ontbreken: allergens_tags/.test(line(b, 'Open Food Facts product')), 'ontbrekend veld genoemd');
   ok(/^! Open Food Facts zoeken.*limiet/.test(line(b, 'Open Food Facts zoeken')), 'limiet bij zoeken');
   ok(/^✗ Open Prices.*fout 500/.test(line(b, 'Open Prices')), 'Open Prices fout 500');
-  ok(/^✗ Supermarktprijzen/.test(line(b, 'Supermarktprijzen')), 'supermarktdata niet bereikbaar');
+  ok(/^✗ KoopWizer/.test(line(b, 'KoopWizer')), 'KoopWizer niet bereikbaar: ' + line(b, 'KoopWizer'));
   ok(/^✗ Open Food Facts zoeken op naam/.test(line(b, 'zoeken op naam')), 'zoeken op naam: probleem');
   ok(/^✗ Boeken, muziek en meer.*Open Library: fout 404.*MusicBrainz: fout 404/.test(line(b, 'Boeken, muziek')), 'extra barcodebronnen allemaal stuk: ' + line(b, 'Boeken, muziek'));
-  ok(/8 problemen, 2 waarschuwingen/.test(b.strip(b.els.diagSum.innerHTML)), 'samenvatting: ' + b.strip(b.els.diagSum.innerHTML));
+  ok(/7 problemen, 2 waarschuwingen/.test(b.strip(b.els.diagSum.innerHTML)), 'samenvatting: ' + b.strip(b.els.diagSum.innerHTML));
   // C. nieuwe zoekdienst faalt, oude werkt: reden in het resultaat
   const sc = setup({
     scripts: 'load', navigator: { mediaDevices: { getUserMedia() {} } },
@@ -96,7 +95,7 @@ const line = (t, name) => lines(t).find((l) => l.includes(name)) || '';
       if (u.includes('/api/v2/product/')) return r({ status: 1, product: full });
       if (u.includes('/api/v2/search')) return r({ count: 2, products: [{ nutriscore_grade: 'a' }] });
       if (u.includes('prices.openfoodfacts')) return r({ items: [], total: 0 });
-      if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(cjb));
+      if (setup.isKw(u)) return r(setup.kw(JSON.parse(cjb), u));
     },
   });
   sc.click('diagBtn'); await sc.wait(700);

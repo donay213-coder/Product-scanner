@@ -4,7 +4,7 @@ const OFF = (name) => ({ status: 1, product: { product_name: name, brands: 'De R
 const mk = (rows, name = 'Hagelslag puur') => setup({ routes: (u, r) => {
   if (u.includes('/api/v2/product/8710400000017')) return r(OFF(name));
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-  if (u.includes('cdn.jsdelivr.net')) return r(rows);
+  if (setup.isKw(u)) return r(setup.kw(rows, u));
 } });
 const row = (chain, n, p) => ({ n: chain, d: [{ n, l: chain + '1', p, s: '400 g' }] });
 const lis = (t) => t.mk('prices').innerHTML.split('<li').slice(1);

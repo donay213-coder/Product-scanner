@@ -1,5 +1,6 @@
 // Oude lijstjes (vóór mq): eerste verversing vraagt OFF eenmaal en bewaart mq; daarna niet meer.
 const fs=require('fs'),vm=require('vm');
+const setup=require('./harness'); // voor het nagemaakte antwoord van KoopWizer
 const html=fs.readFileSync(process.env.HTML||require('path').join(__dirname,'../../dist/index.html'),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const data=JSON.parse(fs.readFileSync(require('path').join(__dirname,'../fixtures/fake.json'),'utf8'));
@@ -14,7 +15,7 @@ const ctx={console,setTimeout,clearTimeout,Intl,Date:FD,URL,URLSearchParams,JSON
  fetch:async(u)=>{calls.push(u);const j=o=>({ok:true,status:200,json:async()=>o,text:async()=>JSON.stringify(o),clone(){return this}});
   if(u.includes('world.openfoodfacts'))return j({status:1,product:{product_name:'Pindakaas',brands:'Calvé',quantity:'650 g'}});
   if(u.includes('prices.openfoodfacts'))return j({items:[]});
-  if(u.includes('cdn.jsdelivr.net'))return j(JSON.parse(JSON.stringify(data)));
+  if(setup.isKw(u))return j(setup.kw(data, u, clock.t));
   return {ok:false,status:404,json:async()=>({})}}};
 ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);for(const s of scripts)vm.runInContext(s,ctx);
 const wait=(ms=300)=>new Promise(r=>setTimeout(r,ms));

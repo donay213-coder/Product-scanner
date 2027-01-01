@@ -1,4 +1,5 @@
 const fs=require('fs'),vm=require('vm');
+const setup=require('./harness'); // voor het nagemaakte antwoord van KoopWizer
 const html=fs.readFileSync(process.env.HTML||require('path').join(__dirname,'../../dist/index.html'),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 let data=JSON.parse(fs.readFileSync(require('path').join(__dirname,'../fixtures/fake.json'),'utf8'));
@@ -18,7 +19,7 @@ const ctx={console,setTimeout,clearTimeout,Intl,Date:FD,URL,URLSearchParams,JSON
  fetch:async(u)=>{calls.push(u);const j=(o)=>({ok:true,status:200,json:async()=>o,text:async()=>JSON.stringify(o),clone(){return this}});
    if(u.includes('world.openfoodfacts'))return j({status:1,product:{product_name:'Pindakaas',brands:'Calvé',quantity:'650 g'}});
    if(u.includes('prices.openfoodfacts'))return j({items:[{price:3.49,currency:'EUR',date:'2026-11-01',location:{osm_name:'Lidl',osm_address_city:'Zwolle'}}]});
-   if(u.includes('cdn.jsdelivr.net')){if(cdnFail)return {ok:false,status:503,json:async()=>({})};return j(JSON.parse(JSON.stringify(data)))}
+   if(setup.isKw(u)){if(cdnFail)return {ok:false,status:503,json:async()=>({})};return j(setup.kw(data, u, clock.t))}
    return {ok:false,status:404,json:async()=>({})}}};
 ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
 for(const s of scripts)vm.runInContext(s,ctx);
@@ -69,7 +70,8 @@ const showList=async()=>{fire('tabList','click');if(els.basketCard.hidden)click(
   click('refreshBtn',{});await wait(600);
   ok(count('world.openfoodfacts',n0)===0,'verversen vraagt Open Food Facts niet om het product (limiet 15/min): '+count('world.openfoodfacts',n0)+' opvragingen');
   ok(count('prices.openfoodfacts',n0)===1,'Open Prices één keer gevraagd ('+count('prices.openfoodfacts',n0)+')');
-  ok(count('cdn.jsdelivr.net',n0)===1,'supermarktdata na 12 uur opnieuw geladen, één keer ('+count('cdn.jsdelivr.net',n0)+')');
+  const kwQ=calls.slice(n0).filter(setup.isKw).map(u=>new URL(u).searchParams).map(p=>p.get('q')+(p.get('sort')?' (goedkoopste)':''));
+  ok(kwQ.length===new Set(kwQ).size&&kwQ.includes('Calvé Pindakaas')&&kwQ.includes('halfvolle melk'),'supermarktprijzen na 12 uur opnieuw gevraagd, per product één keer: '+kwQ.join(', '));
   await showList();
   let t=strip(els.listItems.innerHTML);
   ok(/Calvé Pindakaas\s*€ 2,79 per stuk/.test(t),'Jumbo-pindakaas bijgewerkt naar € 2,79: '+t.slice(0,160));

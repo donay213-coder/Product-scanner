@@ -10,7 +10,7 @@ const t = setup({
   routes: (u, r) => {
     if (u.includes('/api/v2/product/5449000000996')) return r({ status: 1, product: { product_name: 'Original Taste', brands: 'Coca-Cola', quantity: '33 cl' } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 const { ok, strip, scan, click, mk, submit, wait } = t;

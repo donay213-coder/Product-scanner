@@ -23,7 +23,7 @@ const t = setup({
     const pc = /\/api\/v2\/product\/(\d+)\.json/.exec(u);
     if (pc && PHOTO[pc[1]] && u.includes('world.openfoodfacts.org')) return r({ status: 1, product: { image_front_small_url: IMG(PHOTO[pc[1]]) } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
     if (u.startsWith('https://search.openfoodfacts.org/')) return r(JSON.parse(JSON.stringify(HITS)));
   },
 });

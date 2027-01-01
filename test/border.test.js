@@ -6,8 +6,8 @@ const isDe = (n) => ['REWE', 'EDEKA', 'dm'].includes(n);
 const NOW = new Date('2026-12-04T12:00:00Z').getTime();
 
 const rows = [
-  { source: 'Checkjebon', shop: 'Jumbo', price: 1.79, cur: 'EUR' },
-  { source: 'Checkjebon', shop: 'Lidl', price: 1.69, cur: 'EUR' },
+  { source: 'Supermarkt', shop: 'Jumbo', price: 1.79, cur: 'EUR' },
+  { source: 'Supermarkt', shop: 'Lidl', price: 1.69, cur: 'EUR' },
   { source: 'Webshop', shop: 'bol', price: 2.5, cur: 'EUR' },
   { source: 'Open Prices', shop: 'REWE', place: 'Aachen, Deutschland', country: 'DE', price: 1.49, cur: 'EUR', date: '2026-11-20' },
   { source: 'Open Prices', shop: 'Kaufland', place: 'Köln, Deutschland', country: 'DE', price: 1.39, cur: 'EUR', date: '2025-06-01' },

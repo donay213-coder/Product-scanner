@@ -11,7 +11,7 @@ const t = setup({
     if (u.includes('openbeautyfacts.org/api/v2/product/4005900000002')) return r({ status: 1, product: { product_name: 'Douchegel', brands: 'Nivea', quantity: '250 ml' } });
     if (u.includes('openproductsfacts.org')) return r({ status: 0 });
     if (u.includes('prices.openfoodfacts')) return r({ items: [{ price: 89.99, currency: 'EUR', date: '2026-11-10', location: { osm_name: 'Gamma', osm_address_city: 'Utrecht' } }] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 const { ok, scan, wait, strip, mk, click } = t;

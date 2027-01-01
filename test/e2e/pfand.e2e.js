@@ -3,7 +3,7 @@ const setup = require('./harness');
 const CODE = '5449000214911';
 const routes = (u, r) => {
   if (u.includes(`/api/v2/product/${CODE}.json`)) return r({ status: 1, product: { product_name: 'Apfelschorle', brands: 'Lift', quantity: '1,5 l', lang: 'de', categories_tags: ['en:beverages', 'en:juices'], packaging_tags: ['en:bottle', 'en:plastic'] } });
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r([{ n: 'ah', d: [{ n: 'Lift Apfelschorle', l: 'a1', p: 1.29, s: '1,5 l' }] }]);
+  if (setup.isKw(u)) return r(setup.kw([{ n: 'ah', d: [{ n: 'Lift Apfelschorle', l: 'a1', p: 1.29, s: '1,5 l' }] }], u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
 };

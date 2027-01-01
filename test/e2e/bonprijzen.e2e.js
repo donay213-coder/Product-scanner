@@ -21,7 +21,7 @@ const today = new Date().toISOString().slice(0, 10);
     if (u === BOL + 'prijzen') return r(JSON.parse(JSON.stringify(shared)));
     if (u.includes('world.openfoodfacts')) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net/gh/supermarkt') || u.includes('checkjebon')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   };
   const ls = { introDone: 'true', lists: JSON.stringify(L), listShop: '"Vomar"' };
   const t = setup({ routes, ls, extra: { BOL_BASE: BOL, Tesseract, AbortSignal: { timeout: () => undefined } } });

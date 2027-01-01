@@ -3,7 +3,7 @@
 const setup = require('./harness');
 const fs = require('fs'), path = require('path');
 const cjb = JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/fake.json'), 'utf8'));
-const routes = (u, r) => { if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb))); };
+const routes = (u, r) => { if (setup.isKw(u)) return r(setup.kw(cjb, u)); };
 const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dist/index.html'), 'utf8');
 const all = (ls) => Object.values(JSON.parse(ls.lists || '{}')).flat();
 (async () => {
@@ -23,7 +23,7 @@ const all = (ls) => Object.values(JSON.parse(ls.lists || '{}')).flat();
   ok(items.length === 1 && items[0].name === 'Kaas' && items[0].price == null, 'Kaas staat erop, zonder prijs');
 
   // Typen: suggesties met prijzen; tik = erop met de prijzen per winkel
-  mk('liName').value = 'pinda'; fire('liName', 'input', {}); await wait(400);
+  mk('liName').value = 'pinda'; fire('liName', 'input', {}); await wait(900);
   const sg = mk('liSugg').innerHTML;
   ok(mk('liSugg').hidden === false && /Calvé Pindakaas 650 g/.test(strip(sg)), 'suggestie: ' + strip(sg).slice(0, 90));
   ok(/vanaf € 3,09/.test(strip(sg)) && /Jumbo · 2 winkels/.test(strip(sg)), 'met laagste prijs en winkels');

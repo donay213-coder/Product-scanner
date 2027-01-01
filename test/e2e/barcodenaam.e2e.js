@@ -5,7 +5,7 @@ const CODE = '9002490000001';
 const routes = (u, r) => {
   if (u.includes(`/api/v2/product/${CODE}.json`)) return r({ status: 1, product: { product_name: 'Red Bull Pistache Berry', brands: 'Red Bull' } });
   if (u.includes('/api/v2/product/')) return r({ status: 0 });
-  if (u.includes('cdn.jsdelivr.net')) return r([{ n: 'ah', d: [{ n: 'Halfvolle melk', l: 'x', p: 1.15, s: '1 l' }] }]);
+  if (setup.isKw(u)) return r(setup.kw([{ n: 'ah', d: [{ n: 'Halfvolle melk', l: 'x', p: 1.15, s: '1 l' }] }], u));
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
 };
 (async () => {

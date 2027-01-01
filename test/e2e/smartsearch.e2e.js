@@ -8,7 +8,7 @@ const cjb = [
 const mkT = () => setup({
   extra: { BOL_BASE: 'https://srv.test/' },
   routes: (u, r) => {
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
     if (u.startsWith('https://srv.test/ebay?')) return r({ items: [], markets: ['NL'], errors: [] });
     if (u.startsWith('https://srv.test/zoek?')) return r({ items: [] });
     if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
@@ -17,15 +17,15 @@ const mkT = () => setup({
 (async () => {
   const t = mkT();
   const { ok, strip, mk, click, fire, submit, wait, calls } = t;
-  mk('eanInput').value = 'pindkaas'; fire('eanInput', 'input'); await wait(600);
+  mk('eanInput').value = 'pindkaas'; fire('eanInput', 'input'); await wait(1000);
   let h = mk('searchOut').innerHTML, s = strip(h);
   ok(/Calvé Pindakaas/.test(s) && /Jumbo Pindakaas/.test(s), 'tikfout "pindkaas": toch pindakaas gevonden');
   ok(/Gezocht op ‘pindakaas’/.test(s), 'melding: gezocht op pindakaas');
   ok(/data-exact="pindkaas"/.test(h), 'knop: toch zoeken op "pindkaas"');
-  click('searchOut', { exact: 'pindkaas' }); await wait(400);
+  click('searchOut', { exact: 'pindkaas' }); await wait(900);
   s = strip(mk('searchOut').innerHTML);
   ok(!/Gezocht op/.test(s) && !/Calvé/.test(s), 'op eigen woord: geen verbetering');
-  mk('eanInput').value = 'wc papier'; fire('eanInput', 'input'); await wait(600);
+  mk('eanInput').value = 'wc papier'; fire('eanInput', 'input'); await wait(1000);
   s = strip(mk('searchOut').innerHTML);
   ok(/Page Toiletpapier/.test(s) && /Edet wc-papier/.test(s) && !/Gezocht op/.test(s), 'synoniem: wc papier vindt toiletpapier, zonder melding');
 

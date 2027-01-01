@@ -11,7 +11,7 @@ const H = 3600e3, clock = { t: Date.UTC(2026, 10, 20, 8, 0, 0) };
     routes: (u, r) => {
       if (u.includes('world.openfoodfacts')) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
       if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-      if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(data)));
+      if (setup.isKw(u)) return r(setup.kw(data, u));
     },
   });
   const { els, ls, ok, strip, scan, click, wait, addIdx, calls } = t;

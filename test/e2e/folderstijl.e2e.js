@@ -5,7 +5,7 @@ const cjb = (p) => [{ n: 'dirk', d: [{ n: 'Calvé Pindakaas', l: 'a', p, s: '650
 const run = async (price) => {
   const routes = (u, r) => {
     if (u.includes('world.openfoodfacts')) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
-    if (u.includes('cdn.jsdelivr.net/gh/supermarkt') || u.includes('checkjebon')) return r(cjb(price));
+    if (setup.isKw(u)) return r(setup.kw(cjb(price), u));
   };
   const t = setup({ routes, ls: { introDone: 'true' }, extra: { AbortSignal: { timeout: () => undefined } } });
   await t.wait(30);

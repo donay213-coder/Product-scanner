@@ -11,7 +11,7 @@ const cjb = [
 const P = { product_name: 'Pindakaas', brands: 'Calvé', quantity: '350 g', lang: 'nl', nutriscore_grade: 'c', nova_group: 3, allergens_tags: ['en:peanuts'], states_tags: ['en:ingredients-completed'] };
 const routes = (u, r) => {
   if (u.includes(`/api/v2/product/${CODE}.json`)) return r({ status: 1, product: P });
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
 };

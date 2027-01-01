@@ -7,13 +7,13 @@ const routes = (u, r) => {
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [{ code: '5000000000002', product_name: 'Pindakaas naturel', brands: ['Pindaland'], quantity: '350 g', countries_tags: ['en:netherlands'] }] });
   if (u.includes('/api/v2/product/')) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-  if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
 };
 const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dist/index.html'), 'utf8');
 (async () => {
   const t = setup({ routes, ls: { introDone: 'true' } });
   const { mk, ok, strip, click, fire, wait } = t;
-  const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', {}); await wait(450); };
+  const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', {}); await wait(900); };
   await wait(30);
 
   // 1. Scherm 4: na een scan staat de zoekbalk er leeg, de knop heet "Scannen"

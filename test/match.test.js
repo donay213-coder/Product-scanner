@@ -91,12 +91,11 @@ test('verversen: minByShop pakt de laagste euro-prijs per winkel en negeert ande
 });
 
 test('verversen: freshOk weigert onvolledige data zodat bestaande prijzen niet gewist worden', () => {
-  assert.strictEqual(freshOk({ openprices: 'ok', checkjebon: { status: 'ok', producten: 10 } }), true);
-  assert.strictEqual(freshOk({ openprices: 'niet gevraagd', checkjebon: { status: 'ok', producten: 5 } }), true);
-  assert.strictEqual(freshOk({ openprices: 'ok', checkjebon: { status: 'verouderd', producten: 5 } }), false, 'verouderde data is geen verversing');
-  assert.strictEqual(freshOk({ openprices: 'ok', checkjebon: { status: 'niet bereikbaar', fout: 'x' } }), false);
-  assert.strictEqual(freshOk({ openprices: 'ok', checkjebon: { status: 'laden' } }), false);
-  assert.strictEqual(freshOk({ openprices: 'niet bereikbaar', checkjebon: { status: 'ok', producten: 10 } }), false);
+  assert.strictEqual(freshOk({ openprices: 'ok', supermarkten: { status: 'ok', gevonden: 3 } }), true);
+  assert.strictEqual(freshOk({ openprices: 'niet gevraagd', supermarkten: { status: 'ok', gevonden: 0 } }), true, 'niets gevonden is ook een antwoord');
+  assert.strictEqual(freshOk({ openprices: 'ok', supermarkten: { status: 'niet bereikbaar', gevonden: 3 } }), false, 'alleen bewaarde prijzen is geen verversing');
+  assert.strictEqual(freshOk({ openprices: 'niet bereikbaar', supermarkten: { status: 'ok', gevonden: 3 } }), false);
+  assert.strictEqual(freshOk({ openprices: 'ok' }), false);
   assert.strictEqual(freshOk({}), false);
   assert.strictEqual(freshOk(null), false);
 });
@@ -274,7 +273,57 @@ test('veel producten van hetzelfde merk: de juiste grootte wordt niet weggedrukt
 
 test('groepen: altijd van laag naar hoog op prijs, ook met andere eenheden en onbekende grootte', () => {
   const extra = [...cola, C('spar', [['Coca-Cola Original Taste blikjes', 5.39, '8 stuks']])];
-  assert.deepStrictEqual(groupOthers(findCandidates(extra, qCola), qCola).size.map((x) => x.label), ['25 cl', 'grootte onbekend', '6 × 33 cl', '8 stuks']);
+  const g = groupOthers(findCandidates(extra, qCola), qCola);
+  assert.deepStrictEqual(g.size.map((x) => x.label), ['25 cl', '6 × 33 cl', '8 stuks']);
+  assert.deepStrictEqual(g.unknown, [{ chain: 'lidl', name: 'Coca-Cola', price: 1.19 }], 'zelfde product, maar de winkel zegt niet hoeveel erin zit: apart');
+});
+
+test('grootte onbekend: niet noemen als die winkel al een prijs heeft die lager is; per winkel alleen de laagste', () => {
+  const ch = [C('ah', [['Coca-Cola Original Taste', 1.05, '330 ml'], ['Coca-Cola Original Taste', 1.25, '']]), C('dirk', [['Coca-Cola Original', 0.99, ''], ['Coca-Cola Original', 0.89, '']])];
+  assert.deepStrictEqual(groupOthers(findCandidates(ch, qCola), qCola).unknown, [{ chain: 'dirk', name: 'Coca-Cola Original', price: 0.89 }]);
+  assert.strictEqual(groupOthers(findCandidates([ch[0]], qCola), qCola).unknown, undefined);
+});
+
+// Producten van KoopWizer en PrijsProfeet hebben hun merk apart (bt): lib/koopwizer.js item().
+const withBrand = (key, rows) => ({ key, items: rows.map(([b, n, p, s]) => require('../lib/koopwizer').item({ name: n, brand: b, price: p, size: s })) });
+test('zonder inhoud gezocht: een product dat precies zo heet en ook geen inhoud heeft is het product zelf', () => {
+  const ch = [
+    withBrand('aldi', [['ALDI', 'Scharreleieren', 2.69, ''], ['', 'Komkommer', 0.79, '']]),
+    withBrand('dirk', [['1 de Beste', 'Scharreleieren', 2.49, '10 stuks'], ['', 'Komkommer', 0.85, 'per stuk']]),
+    withBrand('vomar', [['Melkan', 'Halfvolle melk', 0.99, '']]),
+  ];
+  const same = (q) => findSame(ch, buildQuery({ q })).map((m) => [m.chain, m.price, !!m.nosize]);
+  assert.deepStrictEqual(same('ALDI Scharreleieren'), [['aldi', 2.69, true]], 'aangetikt in de zoekresultaten');
+  assert.deepStrictEqual(same('Komkommer'), [['aldi', 0.79, true]]);
+  assert.deepStrictEqual(same('komkommer'), [], 'zelf getypt: eerst een grootte kiezen');
+  assert.deepStrictEqual(same('Halfvolle melk'), [], 'van welk merk en hoeveel is niet gezegd');
+});
+
+test('zoeken op de soort: het merk van de winkel telt niet mee, een ander product wel', () => {
+  const ch = [
+    withBrand('dirk', [['Melkan', 'Halfvolle melk', 0.99, '1 l'], ['Melkan', 'Volle melk', 1.05, '1 l']]),
+    withBrand('hoogvliet', [['Campina', 'Halfvolle melk', 1.39, '1 l'], ['', 'Halfvolle melk', 0.95, '1 l']]),
+    withBrand('jumbo', [['Jumbo', 'Halfvolle melk', 1.02, '1 l'], ['Jumbo', 'Halfvolle melk', 1.45, '1,5 l']]),
+  ];
+  const same = (q) => findSame(ch, buildQuery({ q })).map((m) => [m.chain, m.price]);
+  assert.deepStrictEqual(same('halfvolle melk 1 l'), [['hoogvliet', 0.95], ['dirk', 0.99], ['jumbo', 1.02]]);
+  assert.deepStrictEqual(same('campina halfvolle melk 1 l'), [['hoogvliet', 1.39]], 'met een merk erbij: alleen dat merk');
+});
+
+test('zoeken op de soort: tomatensoep, gezeefde tomaten en kattenvoer met kip zijn iets anders', () => {
+  const ch = [withBrand('ah', [['AH', 'Tomatensoep', 0.89, '500 g'], ['Mutti', 'Gezeefde tomaten', 1.99, '500 g'], ['AH', 'Tomaten', 1.49, '500 g']]), withBrand('dirk', [['Mutti', 'Gepelde tomaten', 1.29, '500 g']])];
+  assert.deepStrictEqual(findSame(ch, buildQuery({ q: 'tomaten 500 g' })).map((m) => [m.chain, m.price]), [['ah', 1.49]]);
+  assert.deepStrictEqual(findSame(ch, buildQuery({ q: 'gezeefde tomaten 500 g' })).map((m) => [m.chain, m.price]), [['ah', 1.99]], 'zoek je er zelf op, dan wel');
+});
+
+test('huismerk zonder inhoud: telt mee als er maar één zo heet, met de melding dat de inhoud niet bekend is', () => {
+  const q = buildQuery({ name: 'Halfvolle melk', brand: 'Albert Heijn', qty: '1 l' });
+  const one = withBrand('ah', [['AH', 'Halfvolle melk', 1.29, ''], ['AH', 'Volle melk', 1.35, '']]);
+  assert.deepStrictEqual(findSame([one], q).map((m) => [m.price, m.nosize]), [[1.29, true]]);
+  assert.deepStrictEqual(findSame([one], buildQuery({ name: 'Biologische halfvolle melk', brand: 'AH', qty: '1 l' })), [], 'biologisch is een ander product');
+  const two = withBrand('ah', [['AH', 'Halfvolle melk', 1.29, ''], ['AH', 'Halfvolle melk', 1.89, '']]);
+  assert.deepStrictEqual(findSame([two], q), [], 'staat het er twee keer (1 en 1,5 liter), dan weten we niet welke');
+  assert.deepStrictEqual(groupOthers(findCandidates([two], q), q).unknown.map((x) => x.price), [1.29]);
 });
 
 test('pindakaas: "100%" maakt het verschil, "naturel" niet', () => {

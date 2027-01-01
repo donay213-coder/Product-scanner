@@ -5,7 +5,7 @@ const cjb = [
   { n: 'ah', d: [{ n: 'AH Spaghetti', l: 'a1', p: 1.09, s: '500 g' }, { n: 'AH Kookroom', l: 'a2', p: 1.29, s: '250 ml' }] },
 ];
 const routes = (u, r) => {
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
 };
 (async () => {
   const ls = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]), listShop: '"Lidl"', lists: JSON.stringify({ Lidl: [] }) };
@@ -30,8 +30,8 @@ const routes = (u, r) => {
   t.ok(/Zet 4 op lijstje Lidl \(2 als tekst\)/.test(t.mk('recAdd').textContent), 'twee gekozen, twee als tekst');
   t.click('recAdd'); await t.wait(20);
   const L = JSON.parse(ls.lists).Lidl, names = L.map((x) => x.name);
-  t.ok(names.length === 4 && names.includes('Spaghetti 600 g') && names.includes('AH Kookroom 250 ml') && names.includes('Rode ui') && names.includes('Saffraan'), 'op het lijstje: ' + names.join(', '));
-  const sp = L.find((x) => x.name === 'Spaghetti 600 g'), kr = L.find((x) => x.name === 'AH Kookroom 250 ml');
+  t.ok(names.length === 4 && names.includes('Spaghetti 600 g') && names.includes('AH Kookroom 25 cl') && names.includes('Rode ui') && names.includes('Saffraan'), 'op het lijstje: ' + names.join(', '));
+  const sp = L.find((x) => x.name === 'Spaghetti 600 g'), kr = L.find((x) => x.name === 'AH Kookroom 25 cl');
   t.ok(sp.price === 0.79 && sp.pm.Lidl === 0.79 && sp.pm['Albert Heijn'] == null && sp.q, 'spaghetti met Lidl-prijs, verversbaar');
   t.ok(kr.price === null && kr.pm['Albert Heijn'] === 1.29, 'kookroom zonder Lidl-prijs, wel de prijs elders voor de vergelijking');
   t.ok(t.mk('recPanel').hidden === true && t.mk('recText').value === '', 'blok dicht en leeg na toevoegen');

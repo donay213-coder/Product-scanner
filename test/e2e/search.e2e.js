@@ -16,13 +16,13 @@ const t = setup({
     if (u.includes('/cgi/search.pl')) return f.old === 'ok' ? r(OLD) : r({}, 429);
     if (u.includes('/api/v2/product/')) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 const { els, ok, strip, mk, fire, click, wait, calls, submit } = t;
 const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dist/index.html'), 'utf8');
 const out = () => strip(els.searchOut.innerHTML);
-const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', {}); await wait(450); };
+const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', {}); await wait(900); }; // even stoppen met typen: dan vraagt de app KoopWizer
 const n = (s) => calls.filter((u) => u.includes(s)).length;
 (async () => {
   const inp = (html.match(/<input id="eanInput"[^>]*>/) || [''])[0];
@@ -37,8 +37,12 @@ const n = (s) => calls.filter((u) => u.includes(s)).length;
   ok(/Druk op Zoek/.test(o), 'hint: druk op Zoek voor alle voedingsmiddelen');
   await type('p');
   ok(out() === '', 'te kort: geen resultaten');
-  await type('chocoladevla');
-  ok(/Niet gevonden in de supermarktdata/.test(out()), 'niets lokaal: duidelijke melding');
+  const asked = () => calls.filter(setup.isKw).map((u) => new URL(u).searchParams.get('q'));
+  ok(JSON.stringify(asked()) === '["pinda","pinda"]', 'KoopWizer pas gevraagd na het typen, niet bij één letter: ' + asked());
+  mk('eanInput').value = 'chocoladevla'; fire('eanInput', 'input', {}); await wait(300);
+  ok(/^Zoeken bij alle supermarkten…$/.test(out()), 'tijdens het vragen: ' + out());
+  await wait(600);
+  ok(/Niet gevonden bij de supermarkten\. Druk op Zoek voor alle voedingsmiddelen/.test(out()), 'niets gevonden: duidelijke melding: ' + out());
   // Zoek: Open Food Facts erbij
   mk('eanInput').value = 'pindakaas'; submit('eanForm'); await wait(450);
   o = out(); console.log('ZOEK:', o);

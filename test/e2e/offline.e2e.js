@@ -10,28 +10,30 @@ const mkCaches = (box) => ({ open: async (n) => ({
 }) });
 (async () => {
   const box = {}, ls = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) };
+  const clock = { t: Date.now() };
   let online = true;
   const routes = (u, r) => {
     if (!online) throw new Error('Failed to fetch');
     if (u.includes(`/api/v2/product/${CODE}.json`)) return r({ status: 1, product: P });
-    if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r(JSON.parse(JSON.stringify(CJB)));
+    if (setup.isKw(u)) return r(setup.kw(CJB, u, clock.t));
   };
-  const a = setup({ routes, ls, extra: { caches: mkCaches(box) } });
+  const a = setup({ routes, ls, clock, extra: { Response, caches: mkCaches(box) } });
   await a.scan(CODE); await a.wait(400);
   a.ok(/Lidl/.test(a.strip(a.mk('best').innerHTML)), 'online: prijzen gevonden');
   a.ok(JSON.parse(ls.seen || '[]').some(([c, p]) => c === CODE && p.name === 'Pindakaas'), 'product bewaard voor later zonder internet');
-  a.ok(box['cjb/cjb-data'], 'supermarktprijzen bewaard op het apparaat');
+  await a.wait(1300); // bewaren gebeurt even later, in één keer
+  a.ok(box['cjb/kw-data'], 'supermarktprijzen bewaard op het apparaat');
 
   // Later, 13 uur oud en zonder internet
   online = false;
-  ls.cjbTs = String(Date.now() - 13 * 3600e3);
-  const b = setup({ routes, ls, extra: { caches: mkCaches(box) }, navigator: { onLine: false } });
+  clock.t += 13 * 3600e3;
+  const b = setup({ routes, ls, clock, extra: { Response, caches: mkCaches(box) }, navigator: { onLine: false } });
   await b.wait(50);
   b.ok(b.mk('offBanner').hidden === false, 'melding: geen internet');
   await b.scan(CODE); await b.wait(400);
   b.ok(/Pindakaas/.test(b.strip(b.mk('prod').innerHTML)), 'eerder gescand product: naam bekend zonder internet');
   b.ok(/Lidl/.test(b.strip(b.mk('best').innerHTML)) && /2,49/.test(b.mk('best').innerHTML), 'bewaarde prijzen (13 uur oud) gebruikt in plaats van niets');
-  b.ok(/bewaarde prijzen van/.test(b.strip(b.mk('offBanner').innerHTML)), 'melding zegt van wanneer de prijzen zijn: ' + b.strip(b.mk('offBanner').innerHTML));
+  b.ok(/Eerder gescande producten en bewaarde prijzen werken wel/.test(b.strip(b.mk('offBanner').innerHTML)), 'melding zegt wat nog werkt: ' + b.strip(b.mk('offBanner').innerHTML));
   await b.scan('8710000000123'); await b.wait(400);
   b.ok(/zonder internet/.test(b.strip(b.mk('prod').innerHTML + b.mk('err').textContent + b.mk('pricesNote').textContent)), 'nieuw product zonder internet: uitleg om de naam te typen');
 })().catch((e) => { console.error(e); process.exitCode = 1; });

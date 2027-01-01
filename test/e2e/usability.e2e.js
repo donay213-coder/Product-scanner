@@ -8,7 +8,7 @@ const cjb = [
 ];
 const routes = (u, r) => {
   if (u.includes(`/api/v2/product/${CODE}.json`)) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '350 g', lang: 'nl' } });
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
 };

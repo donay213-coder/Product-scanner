@@ -7,7 +7,7 @@ const t = setup({
     if (u.includes('/api/v2/product/5449000000996')) return r({ status: 1, product: { product_name: 'Original Taste', brands: 'Coca-Cola', quantity: '33 cl', allergens_tags: [], states_tags: [] } });
     if (u.includes('/api/v2/product/')) return r({ status: 0 });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 const { ok, click, mk, scan, wait, strip, fire, ls } = t;

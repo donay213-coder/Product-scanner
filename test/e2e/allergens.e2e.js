@@ -13,7 +13,7 @@ const t = setup({
   routes: (u, r) => {
     if (u.includes('world.openfoodfacts.org/api/v2/product/')) { const c = u.match(/product\/(\d+)/)[1]; return r(P[c] ? { status: 1, product: P[c] } : { status: 0 }); }
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 const { els, ls, ok, strip, scan, click, fire, mk, wait, addIdx } = t;

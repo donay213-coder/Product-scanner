@@ -7,7 +7,7 @@ const cjb = [
   { n: 'dirk', d: [P('Calvé Pindakaas', 4.59, '650 g'), P("G'woon Pindas gezouten", 0.89, '250 g'), P('Red Band Zoete appels', 1.75, '180 g')] },
 ];
 const routes = (u, r) => {
-  if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('/cgi/search.pl')) return r({ count: 0, products: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
@@ -15,7 +15,7 @@ const routes = (u, r) => {
 (async () => {
   const t = setup({ routes, ls: { introDone: 'true' } });
   const { mk, ok, strip, fire, wait } = t;
-  const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', {}); await wait(450); };
+  const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', {}); await wait(900); };
   const out = () => strip(mk('searchOut').innerHTML);
   await wait(30);
 

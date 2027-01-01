@@ -1,4 +1,5 @@
 const fs=require('fs'),vm=require('vm');
+const setup=require('./harness'); // voor het nagemaakte antwoord van KoopWizer
 const html=fs.readFileSync(process.env.HTML||require('path').join(__dirname,'../../dist/index.html'),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const cjbData=[
@@ -43,7 +44,7 @@ const ctx={console,setTimeout,clearTimeout,Intl,Date,URL,URLSearchParams,JSON,Ma
    return j({products:SRC,count:SRC.length})}
   if(u.includes('world.openfoodfacts.org/api/v2/product/')){const c=u.match(/product\/(\d+)/)[1];return OFFP[c]?j({status:1,product:OFFP[c]}):j({status:0})}
   if(u.includes('prices.openfoodfacts'))return j({items:[]});
-  if(u.includes('cdn.jsdelivr.net'))return j(JSON.parse(JSON.stringify(cjbData)));
+  if(setup.isKw(u))return j(setup.kw(cjbData, u));
   return {ok:false,status:404,json:async()=>({})}}};
 ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);for(const s of scripts)vm.runInContext(s,ctx);
 const strip=s=>String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
@@ -67,7 +68,7 @@ const pos=(t,s)=>t.indexOf(s);
   ok(!/Zoete pasta/.test(t)&&!/Pindakaas klassiek/.test(t),'producten met slechtere (E) of gelijke (D) score niet getoond');
   ok(pos(t,'Pindakaas 100% noten')>=0&&pos(t,'Pindakaas 100% noten')<pos(t,'Pindakaas zonder zout')&&pos(t,'Pindakaas zonder zout')<pos(t,'Biologische pindakaas')&&pos(t,'Biologische pindakaas')<pos(t,'Pindakaas met stukjes'),'volgorde: prijs van laag naar hoog (2,49 · 3,29), zonder prijs achteraan (gezondst eerst)');
   ok(/goedkoopste eerst/.test(t),'kop zegt: goedkoopste eerst');
-  ok(/€ 3,29/.test(t)&&/€ 2,49/.test(t)&&/Jumbo/.test(t)&&!/€ 1,99/.test(t),'prijzen uit Checkjebon bij de alternatieven (3,29 en 2,49 bij Jumbo)');
+  ok(/€ 3,29/.test(t)&&/€ 2,49/.test(t)&&/Jumbo/.test(t)&&!/€ 1,99/.test(t),'winkelprijzen bij de alternatieven (3,29 en 2,49 bij Jumbo)');
   ok(/prijs onbekend/.test(t),'zonder zekere koppeling: "prijs onbekend"');
   ok(/Controleer altijd de verpakking/.test(t),'waarschuwing "controleer altijd de verpakking"');
   ok(/data-alt="3000000000011"/.test(els.altOut.innerHTML),'elk alternatief heeft een knop om het product te openen');

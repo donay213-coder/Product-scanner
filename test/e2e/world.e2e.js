@@ -17,7 +17,7 @@ const mkT = (srv) => setup({
   extra: { CATALOG_BASE: 'https://cat.test/', ...(srv ? { BOL_BASE: 'https://srv.test/' } : {}) },
   routes: (u, r) => {
     if (u === 'https://cat.test/catalog.json') return r(JSON.parse(JSON.stringify(CAT)));
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
     if (u.startsWith('https://srv.test/zoek?')) return r({ items: BOL });
     if (u.startsWith('https://srv.test/ean/8710103999999')) return r({ found: true, ...BOL[0] });
     if (u.startsWith('https://srv.test/ebay?')) return r(JSON.parse(JSON.stringify(EBAY)));

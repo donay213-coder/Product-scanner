@@ -4,7 +4,7 @@ const CODE = '5449000214911';
 const OP = (shop, city, cc, country, price) => ({ price, currency: 'EUR', date: '2026-11-20', location: { osm_name: shop, osm_address_city: city, osm_address_country: country, osm_address_country_code: cc } });
 const routes = (u, r) => {
   if (u.includes(`/api/v2/product/${CODE}.json`)) return r({ status: 1, product: { product_name: 'Coca-Cola Zero', brands: 'Coca-Cola', quantity: '1,5 l', lang: 'nl', categories_tags: ['en:beverages', 'en:sodas'], packaging_tags: ['en:bottle', 'en:plastic'] } });
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r([{ n: 'jumbo', d: [{ n: 'Coca-Cola Zero', l: 'j1', p: 1.19, s: '1,5 l' }] }]);
+  if (setup.isKw(u)) return r(setup.kw([{ n: 'jumbo', d: [{ n: 'Coca-Cola Zero', l: 'j1', p: 1.19, s: '1,5 l' }] }], u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('prices.openfoodfacts.org/api/v1/prices?product_code=')) return r({ items: [OP('REWE', 'Berlin', 'DE', 'Deutschland', 1.69), OP('Carrefour', 'Lille', 'FR', 'France', 0.99)] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });

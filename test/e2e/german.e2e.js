@@ -3,7 +3,7 @@ const setup = require('./harness');
 const CODE = '8711200428953';
 const routes = (u, r) => {
   if (u.includes(`/api/v2/product/${CODE}.json`)) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '350 g', lang: 'nl' } });
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r([{ n: 'ah', d: [{ n: 'Calvé Pindakaas', l: 'a', p: 3.49, s: '350 g' }] }]);
+  if (setup.isKw(u)) return r(setup.kw([{ n: 'ah', d: [{ n: 'Calvé Pindakaas', l: 'a', p: 3.49, s: '350 g' }] }], u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
 };
 (async () => {

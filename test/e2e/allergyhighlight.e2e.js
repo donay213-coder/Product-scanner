@@ -8,7 +8,7 @@ const routes = (calls) => (u, r) => {
   if (/\/api\/v2\/product\/8711111111111\.json\?fields=/.test(u)) return r({ status: 1, product: u.includes('nutriments') ? D : P });
   if (u === 'allergenen.json') return r(T);
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-  if (u.includes('cdn.jsdelivr.net')) return r([]);
+  if (setup.isKw(u)) return r(setup.kw([], u));
 };
 const marks = (html) => [...html.matchAll(/<mark class="ah">([\s\S]*?)<\/mark>/g)].map((m) => m[1].replace(/<[^>]+>/g, '')).join('|');
 (async () => {

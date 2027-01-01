@@ -16,7 +16,7 @@ const mk = (base) => setup({
     const m = u.match(/^https:\/\/cat\.test\/links\/(\d+)\.json$/); if (m) return r(LINKS[+m[1]]);
     if (u.includes('/api/v2/product/')) return r({ status: 0 });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 (async () => {
@@ -34,7 +34,7 @@ const mk = (base) => setup({
   t.ok(/In webshops/.test(s) && /Samsung RB34C600ESA koelkast/.test(s) && /vanaf € 629,00/.test(s) && /2 winkels/.test(s), 'zoeken op naam toont webshopproducten: ' + s.slice(0, 200));
   t.ok(/data-code="8806094955121"/.test(t.mk('searchOut').innerHTML), 'tik opent het product op barcode');
   // veel supermarktresultaten: webshops moeten toch in beeld blijven
-  t.mk('eanInput').value = 'weegschaal'; t.fire('eanInput', 'input'); await t.wait(500);
+  t.mk('eanInput').value = 'weegschaal'; t.fire('eanInput', 'input'); await t.wait(900);
   const h = t.mk('searchOut').innerHTML, cut = h.indexOf('In webshops');
   const nSuper = (h.slice(0, cut).match(/class="sr( wt)?"/g) || []).length;
   t.ok(cut > 0 && nSuper > 0 && nSuper <= 5, `met webshopresultaten hooguit 5 uit de supermarkt (nu ${nSuper})`);

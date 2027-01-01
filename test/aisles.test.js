@@ -81,3 +81,18 @@ test('echte namen uit zoekresultaten: snoep en fruit gescheiden, drank en babyvo
   for (const [k, names] of Object.entries(cases))
     for (const n of names) assert.equal(A.byName(n), k, `${n} → ${A.byName(n)}, verwacht ${k}`);
 });
+
+test('indeling van de winkels zelf (KoopWizer): de meeste stemmen winnen, bij gelijk beslist de naam', () => {
+  const B = (name, ...cats) => A.byShop(cats, name);
+  assert.equal(B('Trostomaten los', 'Aardappelen, groente & fruit', 'Groente'), 'groente');
+  assert.equal(B('Tomaten Ketchup', 'Soepen, conserven, sauzen, smaakmakers, olie & zuren', 'Ketchup', 'voorraadkast > soepen conserven sauzen smaakmakers'), 'conserven');
+  assert.equal(B('Schuurpoeder citroen fris', 'Huishouden en dieren', 'Schuurmiddel'), 'huishouden');
+  assert.equal(B('Wokkels Paprika Chips', 'Koek, snoep, chocolade en chips', 'Paprika chips'), 'snoep');
+  assert.equal(B('Chocolademelk halfvol', 'Zuivel, eieren', 'Houdbare melk en chocolademelk'), 'zuivel');
+  assert.equal(B('Fruit Banaan 4+ maanden', 'Baby en kind', 'Fruithapjes'), 'drogist');
+  assert.equal(B('Broccoli Roosjes', 'Diepvries', 'Diepvries groente'), 'diepvries');
+  assert.equal(B('Jong belegen plakken', 'Zuivel & kaas', 'Plakken kaas', 'Kaas, vleeswaren, tapas'), 'kaas');
+  assert.equal(B('Appelsap', 'Aardappelen, groente & fruit', 'Vruchtensappen'), 'dranken', 'één tegen één: de naam zegt sap');
+  assert.equal(B('Iets', 'Food', 'ALDI merken > Offers'), null);
+  assert.equal(A.byShop(undefined, 'Melk'), null);
+});

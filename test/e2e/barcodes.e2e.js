@@ -27,7 +27,7 @@ const mk = (o = {}) => setup({
     if (u.startsWith('https://musicbrainz.org/ws/2/release/')) { mbHits++; if (o.mbThrow) throw new TypeError('Load failed'); if (o.mb503 && (o.mb503 === 'altijd' || mbHits === 1)) return r({ error: 'busy' }, 503); return r(u.includes('602537479870') ? CD : { releases: [] }); }
     if (u.startsWith('https://api.upcitemdb.com/')) throw new TypeError('Load failed'); // UPCitemdb weigert browsers (CORS)
     if (u.includes('prices.openfoodfacts')) return r({ items: [], total: 0 });
-    if (u.includes('cdn.jsdelivr.net')) return r([{ n: 'plus', d: [{ n: 'Yarrah hondenbrokken kip 2 kg', l: 'y1', p: 12.49, s: '2 kg' }] }]);
+    if (setup.isKw(u)) return r(setup.kw([{ n: 'plus', d: [{ n: 'Yarrah hondenbrokken kip 2 kg', l: 'y1', p: 12.49, s: '2 kg' }] }], u));
     if (u.startsWith('https://search.openfoodfacts.org/')) return r({ count: 2, hits: [{ nutriscore_grade: 'a' }, { nutriscore_grade: 'b' }] });
   },
 });

@@ -12,7 +12,7 @@ const routes = (u, r) => {
   if (u.includes('folder_scraper')) return r(JSON.parse(JSON.stringify(W)));
   if (u.includes('world.openfoodfacts')) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt') || u.includes('checkjebon')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
 };
 (async () => {
   const t = setup({ routes, ls: { introDone: 'true' }, extra: { AbortSignal: { timeout: () => undefined } } });

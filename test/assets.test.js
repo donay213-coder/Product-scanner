@@ -73,7 +73,7 @@ test('Over en privacy: licenties, wat de telefoon verlaat en geen medisch advies
   const m = html.match(/<details class="[^"]*" id="aboutBox"[^>]*>([\s\S]*?)<\/details>/);
   assert.ok(m, 'blok Over en privacy');
   const t = m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  for (const w of ['Open Database License', 'Creative Commons', 'MIT', 'Apache', 'Open Prices', 'Checkjebon', 'ZXing', 'Rubik', 'Open Font License']) assert.ok(t.includes(w), w);
+  for (const w of ['Open Database License', 'Creative Commons', 'MIT', 'Apache', 'Open Prices', 'KoopWizer', 'PrijsProfeet', 'ZXing', 'Rubik', 'Open Font License']) assert.ok(t.includes(w), w);
   for (const w of ['jsDelivr', 'GitHub', 'unpkg.com', 'IP-adres', 'geen account', 'geen advertenties', 'blijft op dit apparaat', 'nooit verstuurd', 'zoekwoorden', 'geen medisch advies', 'controleer altijd de verpakking']) assert.ok(t.toLowerCase().includes(w.toLowerCase()), w);
 });
 
@@ -83,7 +83,7 @@ test('privacy: elke dienst die de app zelf aanroept staat in de privacytekst', (
   const lib = ['match.js', 'shops.js', 'health.js', 'diag.js', 'backup.js', 'search.js', 'barcodes.js', 'koopwizer.js'].map((n) => fs.readFileSync(path.join(root, 'lib', n), 'utf8')).join('\n');
   const script = (html.match(/<script>([\s\S]*)<\/script>/) || [, ''])[1] + lib;
   // adressen die de app zelf ophaalt (fetch, script src), niet de links waar je zelf op tikt
-  const auto = new Set([...script.matchAll(/(?:fetch\(|getJSON\(|\.src=|CJB_URLS=\[|searchUrl[^`]*`)[^`"]*?["`]https:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1]));
+  const auto = new Set([...script.matchAll(/(?:fetch\(|getJSON\(|\.src=|searchUrl[^`]*`)[^`"]*?["`]https:\/\/([a-z0-9.-]+)/gi)].map((x) => x[1]));
   for (const u of script.matchAll(/"https:\/\/((?:cdn\.jsdelivr\.net|raw\.githubusercontent\.com|unpkg\.com|[a-z.]*openfoodfacts\.org))/g)) auto.add(u[1]);
   for (const u of script.matchAll(/`https:\/\/([a-z.]*openfoodfacts\.org)/g)) auto.add(u[1]);
   for (const u of fs.readFileSync(path.join(root, 'lib', 'barcodes.js'), 'utf8').matchAll(/https:\/\/([a-z0-9.-]+)/g)) auto.add(u[1]);

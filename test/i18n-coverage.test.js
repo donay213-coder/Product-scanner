@@ -89,7 +89,7 @@ test('voorbeeldzinnen zoals de app ze toont, helemaal in het Engels', () => {
     'Back-up: opgeslagen gegevens. 2 onderdelen konden niet gelezen worden en worden overgeslagen. Dit vervangt wat nu op dit apparaat staat.',
     'Volgende keer: Monday 7 December (3 vaste boodschappen).',
     'Volgende keer: Monday 7 December (1 vaste boodschap).',
-    'Geen internet. Je ziet bewaarde prijzen van vandaag 14:05.',
+    'Geen internet. Eerder gescande producten en bewaarde prijzen werken wel.',
     '€1.20 goedkoper dan alles bij één winkel',
     '★ 3 keuzes zijn gezonder én goedkoper per kg',
     '★ 1 keuze is gezonder én goedkoper per kg',

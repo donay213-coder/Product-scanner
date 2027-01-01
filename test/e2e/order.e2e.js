@@ -14,7 +14,7 @@ const lists = {
   Dirk: [{ id: '6', ean: '', q: 'halfvolle melk 1 l', name: 'halfvolle melk 1 l', qty: 1, done: false }],
   'Buurtsuper Jansen': [{ id: '7', ean: '', name: 'Brood', qty: 1, done: false }],
 };
-const mkT = (ls, cdn = true) => setup({ ls, routes: (u, r) => (u.includes('cdn.jsdelivr.net') || u.includes('raw.githubusercontent')) ? (cdn ? r(JSON.parse(JSON.stringify(cjb))) : r({}, 503)) : null });
+const mkT = (ls, cdn = true) => setup({ ls, routes: (u, r) => (setup.isKw(u)) ? (cdn ? r(setup.kw(cjb, u)) : r({}, 503)) : null });
 const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
 (async () => {
   const t = mkT({ lists: JSON.stringify(lists), customShops: JSON.stringify(['Buurtsuper Jansen']) });
@@ -25,7 +25,7 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   ok(o.indexOf('Albert Heijn') < o.indexOf('Jumbo') && o.indexOf('Jumbo') < o.indexOf('Dirk') && o.indexOf('Dirk') < o.indexOf('Buurtsuper Jansen'), 'volgorde: AH, Jumbo, dan wat niet online kan (Dirk, eigen winkel)');
   ok(/href="https:\/\/www\.ah\.nl\/mijnlijst\/add-multiple\?p=1:2&amp;p=2:1"/.test(h) && /Alles in je AH-winkelmandje \(2 van 3 producten\)/.test(o), 'AH: één knop voor het winkelmandje met nummer en aantal');
   ok(/Niet gevonden op ah\.nl/.test(o) && /href="https:\/\/www\.ah\.nl\/zoeken\?query=Wc-papier"/.test(h), 'AH: niet gevonden product met zoeklink');
-  ok(/href="https:\/\/www\.jumbo\.com\/producten\/x"/.test(h) && /tik op elk product/i.test(o), 'Jumbo: link naar de productpagina en uitleg');
+  ok(/href="https:\/\/www\.jumbo\.com\/producten\/calve-pindakaas-650-g-100000STK"/.test(h) && /tik op elk product/i.test(o), 'Jumbo: link naar de productpagina en uitleg');
   ok(!/dirk\.nl/.test(h) && /Dirk.*Niet online te bestellen.*halfvolle melk 1 l/.test(o), 'Dirk bezorgt niet: lijstje meenemen, geen zoeklink');
   ok(/Buurtsuper Jansen.*Niet online te bestellen.*Brood/.test(o), 'eigen winkel: niet online');
   ok(!/Gekocht/.test(o), 'afgevinkte producten niet bestellen');
@@ -33,11 +33,11 @@ const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) pro
   ok(/rekent? af in de webshop/i.test(o) && /prijzen kunnen afwijken/i.test(o), 'uitleg: afrekenen bij de winkel, prijzen kunnen afwijken');
   t.click('orderBtn');
   ok(t.els.orderOut.innerHTML === '', 'nog een tik: overzicht dicht');
-  // supermarktdata onbereikbaar: toch bestellen via zoeklinks
+  // supermarktprijzen onbereikbaar: toch bestellen via zoeklinks
   const u = mkT({ lists: JSON.stringify(lists) }, false);
   u.click('tabList'); u.click('orderBtn'); await u.wait(500);
   const uo = u.strip(u.els.orderOut.innerHTML);
-  ok(/Supermarktdata niet bereikbaar/.test(uo) && /ah\.nl\/zoeken/.test(u.els.orderOut.innerHTML) && !/add-multiple/.test(u.els.orderOut.innerHTML), 'zonder supermarktdata: zoeklinks en een melding');
+  ok(/Supermarktprijzen niet bereikbaar/.test(uo) && /ah\.nl\/zoeken/.test(u.els.orderOut.innerHTML) && !/add-multiple/.test(u.els.orderOut.innerHTML), 'zonder supermarktprijzen: zoeklinks en een melding');
   // alles gevonden: "(alle 2 producten)" en "(1 product)" in plaats van "2 van 2"
   for (const [items, want] of [[lists['Albert Heijn'].slice(0, 2), /Alles in je AH-winkelmandje \(alle 2 producten\)/], [lists['Albert Heijn'].slice(0, 1), /Alles in je AH-winkelmandje \(1 product\)/]]) {
     const a = mkT({ lists: JSON.stringify({ 'Albert Heijn': items }) });

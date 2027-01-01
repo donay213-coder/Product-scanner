@@ -9,7 +9,7 @@ const pinda = (id, price) => ({ id, ean: EAN, name: 'Calvé Pindakaas', qty: 1, 
 data[1].d[0].p = 2.79; // Jumbo pindakaas 3,09 → 2,79
 const routes = (u, r) => {
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-  if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(data)));
+  if (setup.isKw(u)) return r(setup.kw(data, u));
 };
 (async () => {
   const t = setup({ routes, clock, ls: { introDone: 'true', autoRefresh: 'false', lists: JSON.stringify({ Jumbo: [pinda('j', 3.09)], 'Albert Heijn': [pinda('a', 3.19)] }) } });

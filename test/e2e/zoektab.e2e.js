@@ -8,7 +8,7 @@ const cjb = [
   { n: 'dirk', d: [P('Red Band Zoete appels', 1.75, '180 g'), P('Elstar appels', 3.05, '1,5 kg')] },
 ];
 const routes = (u, r) => {
-  if (u.includes('checkjebon')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('/cgi/search.pl')) return r({ count: 0, products: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });

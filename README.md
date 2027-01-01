@@ -3,7 +3,7 @@
 Scan een barcode met je telefooncamera en zie bij welke winkel het product het goedkoopst is.
 De app is een PWA: je kunt hem op je beginscherm zetten. Online: https://donay213-coder.github.io/Product-scanner/
 
-Bronnen: Open Food Facts, Open Prices, KoopWizer, Checkjebon, PrijsProfeet, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops
+Bronnen: Open Food Facts, Open Prices, KoopWizer, PrijsProfeet, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops
 via partnerprogramma's en (na aansluiten) bol en eBay live via `worker/bol-worker.mjs`.
 Links naar webshops kunnen partnerlinks zijn: koop je via zo'n link iets, dan krijgt de app een vergoeding van de winkel. Je betaalt niets extra.
 
@@ -43,9 +43,8 @@ De camera werkt alleen via **https** (of localhost). Voor gebruik op je telefoon
 |---|---|---|
 | Open Food Facts | productnaam, merk, inhoud, foto, Nutri-Score, categorie, vegetarisch/vegan en allergenen | gratis, op barcode; ook zoeken per categorie voor gezondere alternatieven. Gegevens onder de ODbL-licentie: bron vermelden |
 | Open Prices | prijzen die gebruikers hebben ingestuurd, incl. "aanbieding"-vlag | dun voor NL-producten |
-| KoopWizer (gratis API, met bronvermelding) | online prijzen van AH, Jumbo, Dirk, Hoogvliet, DekaMarkt, Vomar, Poiesz, Aldi en Ekoplaza, elke nacht bijgewerkt | per product of zoekwoord opgevraagd, niet tijdens het typen; hooguit 45 vragen per minuut; antwoorden blijven 7 dagen op de telefoon (`lib/koopwizer.js`) |
+| KoopWizer (gratis API, met bronvermelding) | online prijzen van AH, Jumbo, Dirk, Hoogvliet, DekaMarkt, Vomar, Poiesz, Aldi en Ekoplaza (Lidl voor een klein deel, Plus en SPAR niet), elke nacht bijgewerkt | per product of zoekwoord opgevraagd, pas als je even stopt met typen; bij een soort product ook de goedkoopste, bij groente en fruit het verse product; geen barcodes: de app koppelt op merk + naam + inhoud; hooguit 45 vragen per minuut; antwoorden blijven 7 dagen op de telefoon (`lib/koopwizer.js`) |
 | PrijsProfeet (gratis laag, met bronvermelding) | aanbiedingen van deze week bij negentien Nederlandse supermarkten, elke nacht bijgewerkt | via de eigen server (`/acties`), per product of zoekwoord; server bewaart 6 uur, telefoon 12 uur (samen hooguit 24 uur, dat moet van hen). Een gewone korting telt als prijs; "2 voor" en "1+1 gratis" staan er alleen bij (`lib/prijsprofeet.js`) |
-| Checkjebon (MIT) | reserve, en winkels die KoopWizer niet heeft: online prijzen van o.a. AH, Jumbo, Plus, Dirk, Hoogvliet, Vomar, Coop, SPAR, Jan Linders | geen barcodes: de app koppelt op merk + naam + inhoud |
 | UPCitemdb | naam en webshopaanbiedingen voor niet-voedingsproducten | gratis proefversie, beperkt aantal per dag |
 | Webshops (partnerprogramma's) | actuele prijzen van o.a. Coolblue, Praxis, Hema, Blokker, bol: van weegschaal en koelkast tot boormachine en cement | dagelijks bestand `catalog.json` op de tak `catalogus`, gemaakt door de taak Webshopcatalogus uit de productbestanden van Awin, TradeTracker, Daisycon en dergelijke. Links kunnen partnerlinks zijn (vergoeding bij een aankoop) |
 | Eigen invoer | prijzen die je zelf toevoegt | blijft op je telefoon |
@@ -130,8 +129,9 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Gezondere alternatieven en voorkeuren (vegetarisch, vegan, allergenen) komen uit Open Food Facts, ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" bij een duidelijke melding; ontbreken ingrediënten, dan is het "onbekend" en wordt zo'n alternatief overgeslagen. Dit is geen medisch advies; controleer altijd de verpakking. Alleen in de statische versie.
 - Open Food Facts staat 10 zoekopdrachten en 15 productopvragen per minuut per IP toe; bij rechtstreekse aanvragen vanaf de telefoon geldt dat per gebruiker. Zoekresultaten worden per sessie bewaard.
 - Prijzen in de lijstjes worden ververst met de knop "Prijzen verversen" en, als de instelling aan staat, automatisch bij het openen van het lijstje (als ze ouder zijn dan 12 uur). Dit werkt in de statische versie (`dist/`, GitHub Pages). Mislukt een bron, dan blijven de oude prijzen staan. Handmatig toegevoegde producten worden niet ververst.
-- Verversen haalt de laatste beschikbare data op. Supermarktprijzen komen eerst van KoopWizer (elke nacht bijgewerkt) en anders van Checkjebon; ingestuurde prijzen (Open Prices) kunnen ouder zijn.
-- Is een supermarktprijs ouder dan een week, dan staat erbij van wanneer hij is en dat hij oud kan zijn. Voor Checkjebon maakt de taak Webshopcatalogus daarvoor elke dag `supermarkten.json` (per winkel de dag waarop de prijzen voor het laatst veranderd zijn). Is de datum onbekend, dan zegt de app niets.
+- Verversen haalt de laatste beschikbare data op: supermarktprijzen van KoopWizer en aanbiedingen van PrijsProfeet (allebei elke nacht bijgewerkt); ingestuurde prijzen (Open Prices) kunnen ouder zijn.
+- Is een supermarktprijs ouder dan een week, dan staat erbij van wanneer hij is en dat hij oud kan zijn. Ouder dan drie maanden: dan laat de app hem weg.
+- Zonder internet werkt de app met wat de telefoon de laatste dagen al opgevraagd heeft.
 
 ## Webshopprijzen aansluiten
 
@@ -150,7 +150,7 @@ Welke winkels uit de app een productbestand aanbieden (gecontroleerd november 20
 | bol | eigen partnerprogramma | live via de eigen bol-server (zie hieronder) |
 | Gamma | (vroeger Daisycon) | geen open programma gevonden |
 | Hornbach, Hubo, Blokker, Action, Kruidvat, Etos | – | geen programma gevonden |
-| Supermarkten | Checkjebon | zit er al in |
+| Supermarkten | KoopWizer en PrijsProfeet | zitten er al in |
 
 Namen uit de bestanden ("HEMA NL", "XENOS", "Praxis NL") worden de namen uit de app. Belgische winkels (Coolblue BE, links naar .be) en andere valuta worden overgeslagen.
 
@@ -208,7 +208,7 @@ Instellen:
 
 ## Duitsland: winkels en tankprijzen
 
-- **Winkels**: bij Meer → Mijn winkels staat een groep Duitsland (REWE, EDEKA, Aldi Süd, Aldi Nord, Lidl Duitsland, Kaufland, Netto, Penny, dm, Rossmann). Ze zijn ook te kiezen voor lijstjes en eigen prijzen. Kies je ze bij Mijn winkels, dan staan er bij elk product zoekknoppen naar hun site (via Google, alleen binnen de site van die winkel). Een open prijsbron zoals Checkjebon bestaat in Duitsland niet, dus prijzen komen van Open Prices of van jezelf.
+- **Winkels**: bij Meer → Mijn winkels staat een groep Duitsland (REWE, EDEKA, Aldi Süd, Aldi Nord, Lidl Duitsland, Kaufland, Netto, Penny, dm, Rossmann). Ze zijn ook te kiezen voor lijstjes en eigen prijzen. Kies je ze bij Mijn winkels, dan staan er bij elk product zoekknoppen naar hun site (via Google, alleen binnen de site van die winkel). Een open prijsbron zoals KoopWizer bestaat in Duitsland niet, dus prijzen komen van Open Prices of van jezelf.
 - **Tankprijzen** (Meer → Tanken in Duitsland): officiële prijzen van de Markttransparenzstelle für Kraftstoffe via Tankerkönig (licentie CC BY 4.0), binnen 5 km, goedkoopste eerst. Werkt via de eigen server:
   1. Vraag een gratis sleutel aan op onboarding.tankerkoenig.de (bij het schrijven tijdelijk gesloten wegens onderhoud).
   2. Zet hem in Cloudflare bij de worker als geheim `TANKERKOENIG_KEY` (Settings → Variables and Secrets → Add → type Secret). Nooit in de app of in GitHub.
@@ -222,7 +222,7 @@ en de knoppen naar Marktplaats, 2dehands en eBay staan uit beeld. Je ziet "In de
 op het scanscherm), daarna webshops op prijs, de folder, de productdatabases en de overige links. De volledige versie hieronder zit
 nog in de app: zet in de browser `localStorage.zoekAlles = "true"` (of zet `ZOEK_SIMPEL` in `public/index.html` op `false`) om hem terug te krijgen.
 
-Zoek op naam of barcode in supermarkten (Checkjebon), webshopfeeds, bol en eBay tegelijk. Resultaten staan in drie groepen —
+Zoek op naam of barcode in supermarkten (KoopWizer, PrijsProfeet), webshopfeeds, bol en eBay tegelijk. Resultaten staan in drie groepen —
 **nieuw in Nederland**, **tweedehands** en **buitenland** (eBay in andere euro-landen) — elk van laag naar hoog, met bron, staat,
 land en verzendkosten als die bekend zijn. Alleen titels die echt bij de zoekwoorden passen; accessoires ("hoes voor …") vallen weg.
 Bij een barcode zoekt de app eerst de naam (webshopcatalogus, bol, Open Food Facts) en zoekt dan op naam én barcode.
@@ -245,4 +245,4 @@ en als laatste UPCitemdb (via de eigen server). Deze bronnen geven alleen een na
 
 ## Instellingen (optioneel)
 
-`PORT`, `CACHE_DIR`, `CHECKJEBON_URL`, `CHECKJEBON_FILE` (lokaal bestand in plaats van download).
+`PORT`.

@@ -12,7 +12,7 @@ const t = setup({
   routes: (u, r) => {
     if (u.includes('/api/v2/product/5449000000996')) return r({ status: 1, product: { product_name: 'Original Taste', brands: 'Coca-Cola', quantity: '33 cl', nutriscore_grade: 'e' } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 const { els, ls, ok, strip, scan, click, mk, submit, wait, addIdx } = t;
@@ -23,11 +23,12 @@ const P = () => strip(els.prices.innerHTML), O = () => strip(mk('others').innerH
   ok(/Plus/.test(p) && /€ 0,89/.test(p) && /Jumbo/.test(p) && /€ 0,95/.test(p) && /Albert Heijn/.test(p) && /€ 1,05/.test(p), 'bovenaan: Plus, Jumbo en AH met hetzelfde blikje 33 cl');
   ok(!/Hoogvliet|Dirk|Lidl/.test(p), 'geen 25 cl, Zero of onbekende grootte bij de prijzen');
   ok(/Plus/.test(strip(els.best.innerHTML)) && /€ 0,89/.test(strip(els.best.innerHTML)), 'goedkoopste: Plus € 0,89');
-  ok(/<details class="oth" data-sec="size"><summary>Andere groottes en verpakkingen \(3\)<\/summary>/.test(mk('others').innerHTML), 'ingeklapt: andere groottes en verpakkingen (3)');
+  ok(/<details class="oth" data-sec="size"><summary>Andere groottes en verpakkingen \(2\)<\/summary>/.test(mk('others').innerHTML), 'ingeklapt: andere groottes en verpakkingen (2)');
   ok(/<details class="oth" data-sec="variant"><summary>Andere smaken en varianten \(1\)<\/summary>/.test(mk('others').innerHTML), 'ook met andere groottes: andere smaken en varianten (zero), ingeklapt');
   ok(/6 × 33 cl.*Jumbo € 4,99 \(€ 2,52\/l\)/.test(o), 'multipack met prijs per liter');
   ok(/25 cl.*Hoogvliet € 0,71 \(€ 2,84\/l\)/.test(o), '25 cl apart, met prijs per liter');
-  ok(o.indexOf('25 cl') < o.indexOf('grootte onbekend') && o.indexOf('grootte onbekend') < o.indexOf('6 × 33 cl'), 'groepen op prijs van laag naar hoog (0,71 · 1,19 · 4,99)');
+  ok(o.indexOf('25 cl') > -1 && o.indexOf('25 cl') < o.indexOf('6 × 33 cl'), 'groepen op prijs van laag naar hoog (0,71 · 4,99)');
+  ok(/Ook gevonden, maar de winkel zegt niet hoeveel erin zit: Lidl € 1,19 \( ?Coca-Cola ?\)\. Kijk op de verpakking\./.test(o), 'grootte onbekend: apart genoemd, telt niet mee als goedkoopste');
   ok(/Zero · 33 cl.*Dirk € 0,74/.test(o), 'Zero getoond, in dezelfde grootte');
   ok(!/AH Cola/.test(o + p), 'huismerk niet bij dit product');
   // op het lijstje: alleen prijzen van hetzelfde product
@@ -38,19 +39,19 @@ const P = () => strip(els.prices.innerHTML), O = () => strip(mk('others').innerH
   const t2 = setup({ routes: (u, r) => {
     if (u.includes('/api/v2/product/5449000000996')) return r({ status: 1, product: { product_name: 'Original Taste', brands: 'Coca-Cola', quantity: '33 cl', nutriscore_grade: 'e' } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r([{ n: 'plus', d: [{ n: 'Coca-Cola Original taste', l: 'p1', p: 0.89, s: 'Per 330 ml' }] }, { n: 'dirk', d: [{ n: 'Coca-Cola Zero', l: 'd1', p: 0.74, s: '330 ml' }] }]);
+    if (setup.isKw(u)) return r(setup.kw([{ n: 'plus', d: [{ n: 'Coca-Cola Original taste', l: 'p1', p: 0.89, s: 'Per 330 ml' }] }, { n: 'dirk', d: [{ n: 'Coca-Cola Zero', l: 'd1', p: 0.74, s: '330 ml' }] }], u));
   } });
   await t2.scan('5449000000996'); await t2.wait(300);
   t2.ok(/<details class="oth" data-sec="variant"><summary>Andere smaken en varianten \(1\)<\/summary>/.test(t2.mk('others').innerHTML), 'geen andere grootte: wel andere smaken (1), ingeklapt');
   const zq = (t2.mk('others').innerHTML.match(/data-oq="(Coca-Cola Zero[^"]*)"/) || [])[1];
-  t2.ok(zq === 'Coca-Cola Zero 330 ml', 'knop om de variant te bekijken: ' + zq);
+  t2.ok(zq === 'Coca-Cola Zero 33 cl', 'knop om de variant te bekijken: ' + zq);
   t2.click('others', { oq: zq }); await t2.wait(400);
   t2.ok(/Dirk/.test(t2.strip(t2.els.prices.innerHTML)) && /€ 0,74/.test(t2.strip(t2.els.prices.innerHTML)), 'Zero bekijken: Dirk € 0,74 bovenaan');
   // andere groottes én andere smaken/varianten: dan alleen de smaken (cherry), niet de varianten (zero)
   const t3 = setup({ routes: (u, r) => {
     if (u.includes('/api/v2/product/5449000000996')) return r({ status: 1, product: { product_name: 'Original Taste', brands: 'Coca-Cola', quantity: '33 cl', nutriscore_grade: 'e' } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r([{ n: 'plus', d: [{ n: 'Coca-Cola Original taste', l: 'p1', p: 0.89, s: 'Per 330 ml' }, { n: 'Coca-Cola Original taste', l: 'p2', p: 2.29, s: '1,5 l' }, { n: 'Coca-Cola Cherry', l: 'p3', p: 0.95, s: '330 ml' }] }, { n: 'dirk', d: [{ n: 'Coca-Cola Zero', l: 'd1', p: 0.74, s: '330 ml' }, { n: 'Coca-Cola Zero', l: 'd2', p: 1.99, s: '1,5 l' }] }]);
+    if (setup.isKw(u)) return r(setup.kw([{ n: 'plus', d: [{ n: 'Coca-Cola Original taste', l: 'p1', p: 0.89, s: 'Per 330 ml' }, { n: 'Coca-Cola Original taste', l: 'p2', p: 2.29, s: '1,5 l' }, { n: 'Coca-Cola Cherry', l: 'p3', p: 0.95, s: '330 ml' }] }, { n: 'dirk', d: [{ n: 'Coca-Cola Zero', l: 'd1', p: 0.74, s: '330 ml' }, { n: 'Coca-Cola Zero', l: 'd2', p: 1.99, s: '1,5 l' }] }], u));
   } });
   await t3.scan('5449000000996'); await t3.wait(300);
   const o3 = t3.mk('others').innerHTML;

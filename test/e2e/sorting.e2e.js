@@ -15,12 +15,12 @@ const t = setup({
   extra: { CATALOG_BASE: 'https://cat.test/' },
   routes: (u, r) => {
     if (u === 'https://cat.test/catalog.json') return r(JSON.parse(JSON.stringify(CAT)));
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
     if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   },
 });
 (async () => {
-  t.mk('eanInput').value = 'boormachine'; t.fire('eanInput', 'input'); await t.wait(600);
+  t.mk('eanInput').value = 'boormachine'; t.fire('eanInput', 'input'); await t.wait(900);
   const h = t.mk('searchOut').innerHTML, cut = h.indexOf('In webshops');
   const sup = prices(t.strip(h.slice(0, cut))), web = prices(t.strip(h.slice(cut)));
   t.ok(up(sup), 'supermarkt: van laag naar hoog: ' + sup.join(' · '));

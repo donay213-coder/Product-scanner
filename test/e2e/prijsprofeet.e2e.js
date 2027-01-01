@@ -14,8 +14,7 @@ const routes = ({ pp = PP, folder = null } = {}) => async (u, resp) => {
   if (u.startsWith(BOL + 'acties')) return pp instanceof Function ? pp(u, resp) : resp(JSON.parse(JSON.stringify(pp)));
   if (u.startsWith(BOL)) return resp({ items: [], found: false }, u.includes('/ean/') ? 404 : 200);
   if (u.includes('folder_scraper')) return folder ? resp(folder) : resp({}, 500);
-  if (u.includes('supermarkten.json')) return resp({ bestand: day(-20), winkels: { dirk: { d: day(-2) }, plus: { d: day(-400) } } });
-  if (u.includes('supermarkets.json')) return resp(CJB);
+  if (setup.isKw(u)) return resp(setup.kw(CJB, u));
   if (u.includes('openfoodfacts.org/api/v2/product')) return resp({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
   if (u.includes('api/v1/prices')) return resp({ items: [] });
   return null;
@@ -69,7 +68,7 @@ const delen = [async () => {
     const s = setup({ routes: routes({ pp, folder: FOLDER }), extra }), ok = s.ok;
     await s.scan('8712100000000'); await s.wait(naam === 'hangt' ? 4200 : 150);
     const r = txt(s, 'prices');
-    ok(/Dirk/.test(r) && /€ 4,09/.test(r) && /Nettorama/.test(r) && s.els.kwSrc.hidden && /Vergelijkbaar in de folder/.test(txt(s, 'folderDeals')), naam + ': prijzen en weekfolders blijven werken');
+    ok(/Dirk/.test(r) && /€ 4,09/.test(r) && /Nettorama/.test(r) && !LINK.test(html(s, 'kwSrc')) && /Vergelijkbaar in de folder/.test(txt(s, 'folderDeals')), naam + ': prijzen en weekfolders blijven werken');
     s.mk('nameInput').value = 'calve pindakaas 350 g'; s.submit('nameForm'); await s.wait(300);
     ok(ASK(s).length === 1, naam + ': even met rust gelaten');
   }));

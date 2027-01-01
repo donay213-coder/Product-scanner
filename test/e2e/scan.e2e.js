@@ -1,4 +1,5 @@
 const fs=require('fs'),vm=require('vm');
+const setup=require('./harness'); // voor het nagemaakte antwoord van KoopWizer
 const html=fs.readFileSync(process.env.HTML||require('path').join(__dirname,'../../dist/index.html'),'utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const fake=fs.readFileSync(require('path').join(__dirname,'../fixtures/fake.json'),'utf8');
@@ -16,7 +17,7 @@ const ctx={console,setTimeout,clearTimeout,Intl,Date,URL,URLSearchParams,JSON,Ma
    const j=(o)=>({ok:true,status:200,json:async()=>o,text:async()=>JSON.stringify(o),clone(){return this}});
    if(u.includes('world.openfoodfacts'))return j({status:1,product:{product_name:'Pindakaas',brands:'Calvé, Unilever',quantity:'650 g',nutriscore_grade:'c',nova_group:4,ecoscore_grade:'b'}});
    if(u.includes('prices.openfoodfacts'))return j({items:[{price:3.5,currency:'EUR',date:'2026-11-01',location:{osm_name:'Spar Centrum',osm_address_city:'Utrecht'}}]});
-   if(u.includes('cdn.jsdelivr.net'))return j(JSON.parse(fake));
+   if(setup.isKw(u))return j(setup.kw(JSON.parse(fake), u));
    return {ok:false,status:404,json:async()=>({})}}};
 ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
 for(const s of scripts)vm.runInContext(s,ctx);
@@ -31,7 +32,7 @@ for(const s of scripts)vm.runInContext(s,ctx);
   ok(/Jumbo/.test(strip(els.best.innerHTML))&&/€ 3,09/.test(strip(els.best.innerHTML)),'goedkoopste: Jumbo € 3,09');
   ok(/Spar Centrum/.test(strip(els.prices.innerHTML)),'Open Prices-prijs staat in de lijst');
   ok(/g-c on/.test(els.grades.innerHTML)&&/NOVA/.test(els.grades.innerHTML)&&/Eco-Score/.test(els.grades.innerHTML),'Nutri-Score C, NOVA en Eco-Score getoond');
-  ok(/Checkjebon/.test(els.pricesNote.textContent),'bronvermelding onder de prijzen');
+  ok(/Supermarktprijzen van KoopWizer/.test(els.pricesNote.textContent)&&/Bron: KoopWizer/.test(els.kwSrc.innerHTML)&&els.kwSrc.hidden===false,'bronvermelding onder de prijzen, met link');
   ok((els.promos.innerHTML.match(/<a /g)||[]).length>0&&(els.chips.innerHTML.match(/<a /g)||[]).length>0&&(els.webshops.innerHTML.match(/<a /g)||[]).length>0,'links naar acties, supermarkten en webshops');
   mk('nameInput').value='halfvolle melk 1 l';
   handlers.nameForm.submit({preventDefault(){}});

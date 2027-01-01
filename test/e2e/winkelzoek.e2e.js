@@ -2,7 +2,7 @@
 // en drogisterijen, bouwmarkten onder "Meer winkels". Bij een boormachine blijven de bouwmarkten vooraan.
 const setup = require('./harness');
 const routes = (u, r) => {
-  if (u.includes('cdn.jsdelivr.net')) return r([{ n: 'ah', d: [{ n: 'Halfvolle melk', l: 'x', p: 1.15, s: '1 l' }] }]);
+  if (setup.isKw(u)) return r(setup.kw([{ n: 'ah', d: [{ n: 'Halfvolle melk', l: 'x', p: 1.15, s: '1 l' }] }], u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('/cgi/search.pl')) return r({ count: 0, products: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });

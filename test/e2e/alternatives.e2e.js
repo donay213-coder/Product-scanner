@@ -20,7 +20,7 @@ const mk = (o = {}) => setup({
     if (u.includes('/api/v2/taxonomy')) return o.taxDown ? r({}, 503) : r(TAX);
     if (u.startsWith('https://search.openfoodfacts.org/')) return r(HITS);
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
   },
 });
 (async () => {

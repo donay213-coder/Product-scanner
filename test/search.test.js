@@ -325,3 +325,31 @@ test('zoeken: 6 flesjes en één grote fles met dezelfde inhoud staan niet in é
   const six = [{ key: 'ah', items: [I('7up Regular 6-pack', 4.5, '6 x 0,33 l')] }, { key: 'hoogvliet', items: [I('7up Regular', 4.2, '1,98 liter')] }];
   assert.strictEqual(S.searchLocal(S.buildIndex(six, (k) => k), '7up regular').length, 1, '1,98 liter is gewoon het 6-pack');
 });
+
+// Producten zoals KoopWizer ze geeft: merk apart en de afdeling van de winkels erbij.
+const KW = require('../lib/koopwizer');
+const shopItem = (name, brand, price, size, aisle) => { const it = KW.item({ name, brand, price, size }); if (aisle) it.aisle = aisle; return it; };
+
+test('zoeken op een soort: elk merk telt even zwaar, en het goedkoopste per liter komt altijd in beeld', () => {
+  const ch = [
+    { key: 'dirk', items: [shopItem('Halfvolle melk', '1 de Beste', 1.05, '1 l', 'zuivel'), shopItem('Halfvolle melk', 'Melkunie', 1.39, '1 l', 'zuivel'), shopItem('Halfvolle melk', 'Campina', 1.49, '1 l', 'zuivel'), shopItem('Halfvolle melk', 'Arla', 1.69, '1 l', 'zuivel')] },
+    { key: 'ah', items: [shopItem('Halfvolle melk', 'Campina', 1.55, '1 l', 'zuivel'), shopItem('Halfvolle melk', 'Arla', 1.79, '1 l', 'zuivel'), shopItem('Halfvolle melk', 'Melkunie', 1.45, '1 l', 'zuivel'), shopItem('Halfvolle melk', 'AH', 0.79, '500 ml', 'zuivel')] },
+  ];
+  const r = S.searchLocal(S.buildIndex(ch), 'halfvolle melk', { max: 50 });
+  assert.strictEqual(new Set(r.map((x) => x.score)).size, 1, 'een langere merknaam maakt niet uit');
+  assert.deepStrictEqual(S.pickTop(r, 3).map((x) => x.name).sort(), ['1 de Beste Halfvolle melk', 'Campina Halfvolle melk', 'Melkunie Halfvolle melk'], 'twee die bij meer winkels te koop zijn, en het goedkoopste per liter');
+  assert.deepStrictEqual(S.pickTop(r.slice(0, 2), 3).length, 2);
+});
+
+test('zoeken op verse groente en fruit: trostomaten zijn tomaten, aardappels geen appels, en vers staat vóór chips', () => {
+  const A = require('../lib/aisles');
+  const ch = [{ key: 'dirk', items: [
+    shopItem('Trostomaten', '', 1.9, '', 'groente'), shopItem('Tomaten Ketchup', 'Heinz', 1.99, '400 ml', 'conserven'), shopItem('Handsinaasappels', '', 1.98, '1 kg', 'groente'), shopItem('Sinaasappel', 'Taksi', 1.99, '1,5 l', 'dranken'),
+    shopItem('Elstar appels', '', 1.99, '', 'groente'), shopItem('Zoete aardappels', '', 1.49, '', 'groente'), shopItem('Paprika', 'Pringles', 1.32, '', 'snoep'), shopItem('Paprika rood', '', 0.89, '', 'groente'), shopItem('Winterpeen', '', 0.98, '1 kg', 'groente'), shopItem('Wortelen extra fijn', 'Hak', 1.49, '370 g', 'conserven')] }];
+  const ix = S.buildIndex(ch), kinds = (q) => S.groupKinds(S.searchLocal(ix, q, { max: 50 }).filter((r) => r.score >= 3), A.byName, { q }).map((g) => [g.key, g.items.map((i) => i.name).join()]);
+  assert.deepStrictEqual(kinds('tomaten'), [['groente', 'Trostomaten'], ['conserven', 'Heinz Tomaten Ketchup']]);
+  assert.deepStrictEqual(kinds('sinaasappels'), [['groente', 'Handsinaasappels'], ['dranken', 'Taksi Sinaasappel']]);
+  assert.deepStrictEqual(kinds('appels'), [['groente', 'Elstar appels']]);
+  assert.deepStrictEqual(kinds('paprika'), [['groente', 'Paprika rood'], ['snoep', 'Pringles Paprika']]);
+  assert.deepStrictEqual(kinds('wortels'), [['groente', 'Winterpeen'], ['conserven', 'Hak Wortelen extra fijn']]);
+});

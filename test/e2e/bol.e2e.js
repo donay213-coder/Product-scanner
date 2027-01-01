@@ -22,7 +22,7 @@ const mk = ({ bol = BOL, bolDown = false, status = { ok: true, partnerlink: true
     if (u === 'https://cat.test/links/0.json') return r(['https://aff.test/cb-koelkast']);
     if (u.includes('/api/v2/product/')) return r({ status: 0 });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(cjb)));
+    if (setup.isKw(u)) return r(setup.kw(cjb, u));
     if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   },
 });

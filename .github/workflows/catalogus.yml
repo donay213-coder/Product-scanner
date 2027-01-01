@@ -90,10 +90,6 @@ jobs:
           FEED_58: ${{ secrets.FEED_58 }}
           FEED_59: ${{ secrets.FEED_59 }}
           FEED_60: ${{ secrets.FEED_60 }}
-      - name: Datum van de supermarktprijzen per winkel
-        run: node tools/datums/build.js out
-        env:
-          GH_TOKEN: ${{ github.token }}
       - name: Catalogus op de tak 'catalogus' zetten
         env:
           GH_TOKEN: ${{ github.token }}

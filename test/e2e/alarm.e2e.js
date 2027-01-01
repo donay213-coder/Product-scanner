@@ -8,7 +8,7 @@ const t = setup({
   routes: (u, r) => {
     if (u.includes('world.openfoodfacts')) return r({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r(JSON.parse(JSON.stringify(data)));
+    if (setup.isKw(u)) return r(setup.kw(data, u));
   },
 });
 const { els, ls, ok, strip, scan, click, mk, wait, addIdx, submit } = t;

@@ -1,63 +1,37 @@
 'use strict';
 // Prijsscanner-server: zonder dependencies, Node 18+.
-// Haalt productinfo en prijzen op bij Open Food Facts, Open Prices en de Checkjebon-dataset
-// (supermarktprijzen, MIT) en serveert de app uit ./public.
+// Haalt productinfo en prijzen op bij Open Food Facts, Open Prices en KoopWizer (supermarktprijzen) en serveert de app uit ./public.
 
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { buildQuery, prepareItem, findCandidates, pickSame, groupOthers } = require('./lib/match');
+const { buildQuery, findCandidates, pickSame, groupOthers } = require('./lib/match');
 const { chainInfo, links } = require('./lib/shops');
+const KoopWizer = require('./lib/koopwizer');
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const CACHE_DIR = process.env.CACHE_DIR || path.join(__dirname, 'cache');
-const DATA_URL = process.env.CHECKJEBON_URL || 'https://raw.githubusercontent.com/supermarkt/checkjebon/main/data/supermarkets.json';
-const DATA_FILE = process.env.CHECKJEBON_FILE || ''; // lokaal bestand (tests/offline)
-const REFRESH_MS = 6 * 3600e3;
-const UA = 'Prijsscanner/1.0 (persoonlijk project)';
+const UA = 'boodschappen-app/1.0';
 
-/* ---------- Dataset ---------- */
-const ds = { chains: [], loadedAt: 0, status: 'laden', count: 0, error: '' };
-let dsReady = Promise.resolve(); // wordt gezet bij opstarten; lookups wachten hierop
-
-function prepare(raw) {
-  if (!Array.isArray(raw)) throw new Error('Onverwacht formaat: geen lijst');
-  const chains = raw.filter((c) => c && Array.isArray(c.d)).map((c) => ({
-    key: String(c.n),
-    items: c.d.map(prepareItem).filter(Boolean),
-  }));
-  if (!chains.length) throw new Error('Dataset bevat geen winkels');
-  return chains;
-}
-
-async function loadDataset() {
-  const cacheFile = path.join(CACHE_DIR, 'supermarkets.json');
-  try {
-    let raw;
-    if (DATA_FILE) raw = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-    else {
-      const r = await fetch(DATA_URL, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(90000) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const text = await r.text();
-      raw = JSON.parse(text);
-      try { fs.mkdirSync(CACHE_DIR, { recursive: true }); fs.writeFileSync(cacheFile, text); } catch (e) { /* cache is optioneel */ }
+/* ---------- Supermarktprijzen: per product opgevraagd bij KoopWizer, een paar uur onthouden ---------- */
+let kwDb = KoopWizer.empty();
+const kwLimit = KoopWizer.limiter();
+// Geeft de winkels met hun producten, of null als KoopWizer niet antwoordt.
+async function superPrices(text) {
+  const now = Date.now(), key = text.toLowerCase();
+  if (text && !KoopWizer.asked(kwDb, key, now)) {
+    if (kwLimit.take(now) > 0) return null;
+    const got = KoopWizer.parse(await getJSON(KoopWizer.searchUrl(text)));
+    if (!got) return null;
+    const nog = KoopWizer.second(text, got.items);
+    if (nog && !kwLimit.take(now)) {
+      try { const more = KoopWizer.parse(await getJSON(KoopWizer.searchUrl(nog.q, nog.cheap))); got.items.push(...more.items.filter((x) => !got.items.some((y) => y.id === x.id))); } catch (e) { got.half = true; /* dan zonder de goedkoopste */ }
     }
-    ds.chains = prepare(raw);
-    ds.count = ds.chains.reduce((n, c) => n + c.items.length, 0);
-    ds.loadedAt = Date.now(); ds.status = 'ok'; ds.error = '';
-    console.log(`Dataset geladen: ${ds.chains.length} winkels, ${ds.count} producten`);
-  } catch (e) {
-    ds.error = String(e.message || e);
-    console.error('Dataset laden mislukt:', ds.error);
-    if (!ds.chains.length) { // val terug op oude cache
-      try {
-        ds.chains = prepare(JSON.parse(fs.readFileSync(cacheFile, 'utf8')));
-        ds.count = ds.chains.reduce((n, c) => n + c.items.length, 0);
-        ds.loadedAt = fs.statSync(cacheFile).mtimeMs; ds.status = 'verouderd';
-      } catch (e2) { ds.status = 'fout'; }
-    } else ds.status = 'verouderd';
+    kwDb = KoopWizer.merge(kwDb, key, got, now);
   }
+  const chains = [];
+  KoopWizer.apply(chains, Object.values(kwDb.p), { now });
+  return chains;
 }
 
 /* ---------- Externe bronnen ---------- */
@@ -106,8 +80,6 @@ function cacheGet(k) { const v = cache.get(k); if (v && Date.now() - v.t < 3600e
 function cacheSet(k, v) { if (cache.size > 500) cache.delete(cache.keys().next().value); cache.set(k, { t: Date.now(), v }); }
 
 async function lookup(ean, qText) {
-  // Na een koude start (gratis hosts slapen) eerst wachten tot de dataset geladen is.
-  if (ds.status === 'laden') await Promise.race([dsReady, new Promise((r) => setTimeout(r, 25000))]);
   const ck = ean + '|' + (qText || '');
   const hit = cacheGet(ck);
   if (hit) return hit;
@@ -130,28 +102,27 @@ async function lookup(ean, qText) {
   }
 
   const q = buildQuery({ name: product && product.name, brand: product && product.brand, qty: product && product.qty, q: qText });
-  let matches = [], others = null;
-  if (ds.chains.length && q.tokens.size) {
+  let matches = [], others = null, chains = null;
+  if (q.tokens.size) { try { chains = await superPrices(KoopWizer.queryText({ name: product && product.name, brand: product && product.brand, q: qText })); } catch (e) { /* niet bereikbaar */ } }
+  if (chains) {
     // Alleen hetzelfde product (zelfde grootte en smaak) bij de prijzen; de rest apart, net als in de browserversie.
-    const cands = findCandidates(ds.chains, q);
+    const cands = findCandidates(chains, q);
     matches = pickSame(cands);
     others = groupOthers(cands, q);
     for (const m of matches) {
       const c = chainInfo(m.chain);
       prices.push({
-        source: 'Checkjebon', shop: c.name, place: 'online prijs', matchedName: m.name, size: m.size, price: m.price, cur: 'EUR',
-        unit: m.unit, confidence: m.confidence, score: m.score,
-        url: c.product && m.link && c.key === 'ah' ? c.product(m.link) : c.search ? c.search(q.text) : '',
+        source: 'Supermarkt', shop: c.name, place: 'online prijs', matchedName: m.name, size: m.size, price: m.price, cur: 'EUR',
+        unit: m.unit, confidence: m.confidence, score: m.score, at: m.at,
+        url: m.url || (c.search ? c.search(q.text) : ''),
       });
     }
   }
-  sources.checkjebon = ds.status === 'ok' || ds.status === 'verouderd'
-    ? { status: ds.status, producten: ds.count, bijgewerkt: new Date(ds.loadedAt).toISOString().slice(0, 10), gevonden: matches.length }
-    : { status: ds.status, fout: ds.error };
+  sources.supermarkten = { status: chains || !q.tokens.size ? 'ok' : 'niet bereikbaar', gevonden: matches.length };
 
   const text = q.text || ean;
   const result = { ean, product: product ? { name: product.name, brand: product.brand, qty: product.qty, img: product.img, nutri: product.nutri || '', nova: product.nova || '', eco: product.eco || '' } : null, query: text, prices, others, links: links(text), sources, qa: { name: product && product.name, brand: product && product.brand, qty: product && product.qty, q: qText } };
-  if (ds.status !== 'laden' && ds.status !== 'fout') cacheSet(ck, result); // geen onvolledige resultaten bewaren
+  if (sources.supermarkten.status === 'ok') cacheSet(ck, result); // geen onvolledige resultaten bewaren
   return result;
 }
 
@@ -174,7 +145,7 @@ async function handle(req, res) {
   if (url.pathname.startsWith('/api/')) {
     const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
     if (limited(ip)) return send(res, 429, { error: 'Te veel verzoeken, probeer het zo opnieuw.' });
-    if (url.pathname === '/api/health') return send(res, 200, { ok: true, dataset: { status: ds.status, producten: ds.count, winkels: ds.chains.map((c) => c.key) } });
+    if (url.pathname === '/api/health') return send(res, 200, { ok: true });
     if (url.pathname === '/api/lookup') {
       const ean = (url.searchParams.get('ean') || '').replace(/\D/g, '');
       const q = (url.searchParams.get('q') || '').trim().slice(0, 120);
@@ -197,10 +168,8 @@ async function handle(req, res) {
 }
 
 if (require.main === module) {
-  dsReady = loadDataset();
-  setInterval(loadDataset, REFRESH_MS).unref();
   http.createServer((req, res) => { handle(req, res).catch((e) => { console.error(e); send(res, 500, { error: 'Serverfout' }); }); })
     .listen(PORT, () => console.log(`Prijsscanner draait op http://localhost:${PORT}`));
 }
 
-module.exports = { lookup, ds, loadDataset, handle };
+module.exports = { lookup, handle };

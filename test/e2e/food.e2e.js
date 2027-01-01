@@ -44,7 +44,7 @@ const t = setup({
     if (u.startsWith('https://openlibrary.org/api/books')) return r(u.includes('ISBN:9780140328721') ? BOOK : {});
     if (u.startsWith('https://search.openfoodfacts.org/')) return r(JSON.parse(JSON.stringify(/q=pindakaas|q=calv/i.test(u) ? PINDA : /q=appelstroop/.test(u) ? { count: 0, hits: [] } : HITS)));
     if (u.includes('prices.openfoodfacts')) return r({ items: [] });
-    if (u.includes('cdn.jsdelivr.net')) return r([]);
+    if (setup.isKw(u)) return r(setup.kw([], u));
   },
 });
 const { ok, strip, scan, mk, fire, wait, submit, click, calls } = t;

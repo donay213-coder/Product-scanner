@@ -10,7 +10,7 @@ const routes = (u, r) => {
   if (u.includes(`/api/v2/product/${CAN}.json`)) return r({ status: 1, product: { product_name: 'Zero sugar', brands: 'Coca-Cola', quantity: '330 ml', lang: 'nl', categories_tags: ['en:beverages', 'en:carbonated-drinks', 'en:sodas'], packaging_tags: ['en:can', 'en:aluminium'] } });
   if (u.includes(`/api/v2/product/${JUICE}.json`)) return r({ status: 1, product: { product_name: 'Appelsap', brands: 'AH', quantity: '1 l', lang: 'nl', categories_tags: ['en:beverages', 'en:juices'], packaging_tags: ['en:bottle', 'en:plastic'] } });
   if (u.includes(`/api/v2/product/${ROW}.json`)) return r({ status: 1, product: { product_name: 'Fanta Orange', brands: 'Fanta', quantity: '1,5 l', lang: 'nl', categories_tags: ['en:beverages', 'en:sodas'] } });
-  if (u.includes('cdn.jsdelivr.net/gh/supermarkt')) return r(JSON.parse(JSON.stringify(cjb)));
+  if (setup.isKw(u)) return r(setup.kw(cjb, u));
   if (u.startsWith('https://search.openfoodfacts.org/')) return r({ hits: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
 };
