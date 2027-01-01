@@ -1381,7 +1381,7 @@ async function lookup(code,q,back){
   if(batch)stopBatch();
   if(stream)stopCam();$("scanBox").hidden=true;$("backBar").hidden=false;$("nameForm").hidden=true;$("fixName").hidden=true;
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
-  $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("kwSrc").hidden=true;$("others").innerHTML="";$("house").innerHTML="";
+  $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("others").innerHTML="";$("house").innerHTML="";
   if($("scanView").hidden)showTab("scan");else toTop();
   let d;
   try{d=await fetchData(code,q)}catch(e){showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
