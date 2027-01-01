@@ -33,9 +33,9 @@ const sal = () => calls.filter((u) => String(u).startsWith('https://search.openf
   await scan('5449000000996'); await wait(300);
   const prod = mk('prod').innerHTML;
   ok(prod.includes(IMG('cola33')), 'productfoto van Open Food Facts');
-  ok(/class="shb"[^>]*>PL € 0,89</.test(prod.replace(/ /g, ' ')), 'op de foto: goedkoopste winkel (Plus) met prijs: ' + strip(prod));
+  ok(!/class="shb"/.test(prod) && /€ 0,89 Plus is het goedkoopst/.test(strip(mk('best').innerHTML)), 'foto zonder stickers; de goedkoopste winkel (Plus) staat groot eronder: ' + strip(mk('best').innerHTML).slice(0, 80));
   const pr = mk('prices').innerHTML;
-  ok((pr.match(/class="shb"/g) || []).length >= 3 && /AH\s*<\/span>\s*Albert Heijn|>AH<\/span>/.test(pr), 'winkellabels in de prijslijst');
+  ok((pr.match(/data-shop="/g) || []).length >= 3 && /Albert Heijn/.test(pr) && !/class="shb"/.test(pr), 'prijslijst: gewoon de naam van de winkel, zonder stickers');
 
   let o = mk('others').innerHTML;
   ok(/class="th no"/.test(o) && />HV</.test(o), 'andere groottes: fotovakje met label van de goedkoopste winkel (Hoogvliet)');

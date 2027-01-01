@@ -15,7 +15,7 @@ const all = (t) => Object.entries(L(t)).flatMap(([s, a]) => a.map((x) => [s, x])
   let t = setup({ routes, ls: { introDone: 'true' } });
   await t.scan(PINDA); await t.wait(300);
   const b = t.mk('best').innerHTML;
-  t.ok(/data-add="\d+">[\s\S]*Op je lijstje<\/button>/.test(b) && !/Op lijstje Jumbo<\/button>/.test(b), 'knop heet "Op je lijstje": ' + t.strip(b).slice(-60));
+  t.ok(/data-add="\d+">[\s\S]*Op mijn lijstje<\/button>/.test(b) && !/Op lijstje Jumbo<\/button>/.test(b), 'knop heet "Op mijn lijstje": ' + t.strip(b).slice(-60));
   t.click('best', { add: '0' });
   let it = (L(t)[''] || [])[0];
   t.ok(it && it.price === null && it.pm.Jumbo === 3.09 && it.pm['Albert Heijn'] === 3.19, 'nog zonder winkel, met alle prijzen: ' + JSON.stringify(it && it.pm));

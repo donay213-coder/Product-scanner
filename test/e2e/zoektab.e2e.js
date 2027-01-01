@@ -13,7 +13,7 @@ const routes = (u, r) => {
   if (u.includes('/cgi/search.pl')) return r({ count: 0, products: [] });
   if (u.includes('prices.openfoodfacts')) return r({ items: [] });
 };
-const zoek = async (t, q) => { t.click('tabZoek'); t.mk('zoekInput').value = q; t.submit('zoekForm'); await t.wait(700); return t.strip(t.mk('zoekOut').innerHTML); };
+const zoek = async (t, q) => { t.click('zoekMore'); t.mk('zoekInput').value = q; t.submit('zoekForm'); await t.wait(700); return t.strip(t.mk('zoekOut').innerHTML); };
 (async () => {
   const t = setup({ routes, ls: { introDone: 'true' } });
   await t.wait(30);

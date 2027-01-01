@@ -24,7 +24,7 @@ const { ok, strip, click, mk, ls } = t;
   ok((L.Jumbo || []).length === 0, 'niets meer bij Jumbo');
   ok(JSON.stringify((L['Albert Heijn'] || []).map((x) => [x.name, x.price])) === JSON.stringify([['Pindakaas', 2.49], ['Kaas', 4.99]]), 'AH: pindakaas en kaas met AH-prijs');
   ok(JSON.stringify((L.Dirk || []).map((x) => [x.name, x.qty, x.price, x.ean])) === JSON.stringify([['Melk', 2, 0.99, '8710000000001'], ['Cola', 1, 0.77, '']]), 'Dirk: 2x melk en cola met Dirk-prijs, barcode bewaard');
-  ok(mk('basketCard').hidden === true && /Verdeeld/.test(strip(mk('listPickHead').innerHTML)), 'keuzescherm dicht, kop: verdeeld');
+  ok(mk('basketCard').hidden === true && mk('pickLbl').textContent === 'Winkels', 'keuzescherm dicht, kop: verdeeld');
   click('listPickHead');
   ok(/data-act="unsplit"/.test(mk('basket').innerHTML) && /Vorige keuze terugzetten/.test(strip(mk('basket').innerHTML)), 'knop terugzetten');
   ok(!/data-act="split"/.test(mk('basket').innerHTML), 'al zo verdeeld: geen nieuwe verdeelknop');

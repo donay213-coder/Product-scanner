@@ -37,7 +37,7 @@ const part = (h, a, b) => { const i = h.indexOf(a); if (i < 0) return ''; const 
 (async () => {
   const t = mkT(true);
   const { ok, strip, mk, click, submit, wait, calls } = t;
-  click('tabZoek');
+  click('zoekMore');
   ok(mk('zoekView').hidden === false && mk('scanView').hidden === true, 'tabblad Zoeken opent');
   mk('zoekInput').value = 'philips airfryer xl'; submit('zoekForm'); await wait(600);
   const h = mk('zoekOut').innerHTML, s = strip(h);
@@ -72,7 +72,7 @@ const part = (h, a, b) => { const i = h.indexOf(a); if (i < 0) return ''; const 
   ok(mk('scanView').hidden === false, 'supermarktresultaat: opent de prijsvergelijking');
 
   const t2 = mkT(false);
-  t2.click('tabZoek'); t2.mk('zoekInput').value = 'pindakaas'; t2.submit('zoekForm'); await t2.wait(600);
+  t2.click('zoekMore'); t2.mk('zoekInput').value = 'pindakaas'; t2.submit('zoekForm'); await t2.wait(600);
   const s2 = t2.strip(t2.mk('zoekOut').innerHTML).replace(/ /g, ' ');
   t2.ok(/AH Pindakaas/.test(s2) && /€ 2,19/.test(s2), 'zonder eigen server: supermarkten wel');
   t2.ok(/Marktplaats/.test(s2), 'en de links');

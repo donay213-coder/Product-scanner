@@ -29,7 +29,7 @@ const A = () => strip(els.allergens && els.allergens.innerHTML);
   ok(!/class="hit"/.test(els.allergens.innerHTML), 'zonder eigen allergenen niets gemarkeerd');
   ok(/data-open-prefs/.test(els.allergens.innerHTML) && /Mijn allergieën instellen/.test(a), 'knop om je allergieën in te stellen');
   click('allergens', { openPrefs: '1' });
-  ok(els.prefsBox.open === true && (els.prefsWrap.scrolled || 0) > 0, 'die knop opent "Mijn voorkeuren" en scrollt ernaartoe');
+  ok(els.moreView.hidden === false && els.moreView.dataset.page === 'pgPrefs' && els.pgPrefs.hidden === false, 'die knop opent het scherm "Mijn voorkeuren"');
   // 2. eigen allergeen noten: gemarkeerd
   fire('prefAlg', 'change', { target: { dataset: { alg: 'en:nuts' }, checked: true } });
   ok(/<b class="hit">noten<\/b>/.test(els.allergens.innerHTML), 'jouw allergeen (noten) wordt gemarkeerd');

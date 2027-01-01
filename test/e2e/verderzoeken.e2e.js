@@ -16,14 +16,14 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', {}); await wait(900); };
   await wait(30);
 
-  // 1. Scherm 4: na een scan staat de zoekbalk er leeg, de knop heet "Scannen"
+  // 1. Scherm 4: na een scan staat de zoekbalk er leeg, de knop is een pijl terug
   ok(html.indexOf('id="eanForm"') < html.indexOf('<section id="scanBox">'), 'zoekbalk staat boven het camerablok (blijft zichtbaar als de camera inklapt)');
   ok(!/id="searchAgain"/.test(html), 'geen los vergrootglas meer: het veld is er zelf');
   await t.scan('8712100000000');
   ok(mk('result').hidden === false && mk('scanBox').hidden === true, 'na een scan: product, camera ingeklapt');
   ok(mk('eanInput').value === '' && mk('eanInput').placeholder === 'Zoek een ander product', 'veld leeg met "Zoek een ander product": ' + JSON.stringify([mk('eanInput').value, mk('eanInput').placeholder]));
   ok(mk('backBar').hidden === false && mk('newScan').hidden === false && mk('backRes').hidden === true, 'knop "Scannen", geen terug naar resultaten');
-  ok(/<span class="vh">Scannen<\/span><\/button>/.test((html.match(/<button[^>]*id="newScan"[\s\S]*?<\/button>/) || [''])[0]), 'de knop heet "Scannen" (voor schermlezers; te zien is een pijl)');
+  ok(/<span class="vh">Terug<\/span><\/button>/.test((html.match(/<button[^>]*id="newScan"[\s\S]*?<\/button>/) || [''])[0]), 'de knop heet "Terug" (voor schermlezers; te zien is een pijl)');
   // kruisje: alleen met tekst, maakt leeg
   ok(mk('eanClear').hidden === true, 'leeg veld: geen kruisje');
   await type('pinda');
@@ -32,7 +32,7 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   ok(mk('eanInput').value === '' && mk('searchOut').innerHTML === '' && mk('eanClear').hidden === true, 'kruisje: veld en resultaten leeg');
   // terug naar scannen
   click('newScan'); await wait(10);
-  ok(mk('scanBox').hidden === false && mk('result').hidden === true && mk('eanInput').placeholder === 'Zoek product of barcode', 'Scannen: camera terug, gewone tekst in het veld');
+  ok(mk('scanBox').hidden === false && mk('result').hidden === true && mk('eanInput').placeholder === 'Zoek een product', 'Scannen: camera terug, gewone tekst in het veld');
 
   // 2. Scherm 1 → 2: na een tik op een zoekresultaat "‹ N resultaten"; terug = dezelfde lijst, net bekeken gemarkeerd
   await type('pinda');
@@ -80,7 +80,7 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   // tabblad Zoeken: terug naar dat tabblad, met de lijst en het net bekeken product
   const z = setup({ routes, ls: { introDone: 'true' } });
   await z.wait(30);
-  z.click('tabZoek'); z.mk('zoekInput').value = 'pindakaas'; z.submit('zoekForm'); await z.wait(700);
+  z.click('zoekMore'); z.mk('zoekInput').value = 'pindakaas'; z.submit('zoekForm'); await z.wait(700);
   const zl = z.mk('zoekOut').innerHTML, zsq = (zl.match(/data-sq="([^"]+)"/) || [])[1], zn = (zl.match(/class="sr wt/g) || []).length;
   z.ok(!!zsq && zn > 0, 'tabblad Zoeken: resultaten: ' + zn);
   z.click('zoekOut', { sq: zsq }); await z.wait(400);

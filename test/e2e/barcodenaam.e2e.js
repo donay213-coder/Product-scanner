@@ -11,7 +11,7 @@ const routes = (u, r) => {
 (async () => {
   const t = setup({ routes, ls: { introDone: 'true' } });
   await t.wait(30);
-  t.click('tabZoek'); t.mk('zoekInput').value = CODE; t.submit('zoekForm'); await t.wait(700);
+  t.click('zoekMore'); t.mk('zoekInput').value = CODE; t.submit('zoekForm'); await t.wait(700);
   const o = t.strip(t.mk('zoekOut').innerHTML) + ' ' + t.calls.filter((u) => /zoeken|search|q=/.test(String(u))).join(' ');
   t.ok(/Red Bull Pistache Berry/.test(o), 'naam bij de barcode gevonden: ' + t.strip(t.mk('zoekOut').innerHTML).slice(0, 160));
   t.ok(!/Red Bull Red Bull/i.test(decodeURIComponent(o)), 'merk niet dubbel');

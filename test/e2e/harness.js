@@ -31,12 +31,15 @@ function setup({ routes = () => null, ls = {}, clock = null, extra = {}, navigat
   const strip = (s) => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); // tekst zoals de browser hem toont
   const wait = (ms = 300) => new Promise((r) => setTimeout(r, ms));
   const fire = (id, ev, arg) => (handlers[id] && handlers[id][ev] ? handlers[id][ev](arg) : (() => { throw new Error(`geen ${ev}-handler op #${id}`); })());
-  const click = (id, dataset = {}) => fire(id, 'click', { target: { dataset, closest: () => null } });
+  const tik = (id, dataset = {}) => fire(id, 'click', { target: { dataset, closest: () => null } });
+  // Een winkel op het productscherm: tik op de regel, en kies in het venster (radd: op het lijstje, rown: eigen prijs weg, rwrong: prijs klopt niet).
+  const row = (i, keuze) => { tik('prices', { row: String(i) }); if (keuze) tik('sSheet', { s: keuze }); return els.sShBody ? els.sShBody.innerHTML : ''; };
+  const click = (id, dataset = {}) => (id === 'prices' && dataset.add != null ? row(dataset.add, 'radd') : tik(id, dataset));
   const submit = (id) => fire(id, 'submit', { preventDefault() {} });
   const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
   const scan = async (code) => { mk('eanInput').value = code; submit('eanForm'); await wait(); };
-  const addIdx = (shop) => { const m = els.prices.innerHTML.match(new RegExp('data-add="(\\d+)" aria-label="Op lijstje ' + shop + '"')); return m ? m[1] : null; };
-  return { els, handlers, ls, calls, ctx, state, mk, strip, wait, fire, click, submit, ok, scan, addIdx, resp };
+  const addIdx = (shop) => { const m = els.prices.innerHTML.match(new RegExp('data-row="(\\d+)" data-shop="' + shop + '"')); return m ? m[1] : null; };
+  return { els, handlers, ls, calls, ctx, state, mk, strip, wait, fire, click, row, submit, ok, scan, addIdx, resp };
 }
 // Nagemaakt antwoord van KoopWizer op een zoekvraag (u), uit gewone winkelgegevens: [{n: 'ah', d: [{n: naam, p: prijs, s: inhoud}]}].
 // Net als het echte: hooguit 20 producten, de best passende eerst of (sort=cheapest) de goedkoopste, de inhoud alleen in de link,

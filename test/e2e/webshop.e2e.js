@@ -25,8 +25,8 @@ const mk = (base) => setup({
   const p = t.strip(t.mk('prices').innerHTML);
   t.ok(/Samsung RB34C600ESA koelkast/.test(t.strip(t.mk('prod').innerHTML)), 'productnaam uit de catalogus (onbekend bij Open Food Facts)');
   t.ok(/bol .*€ 629,00/.test(p) && /Coolblue .*€ 649,00/.test(p) && p.indexOf('bol') < p.indexOf('Coolblue'), 'webshopprijzen op barcode, goedkoopste eerst: ' + p.slice(0, 160));
-  t.ok(/Hier het goedkoopst bol/.test(t.strip(t.mk('best').innerHTML)), 'geel antwoord: bol');
-  t.ok(/href="https:\/\/aff\.test\/bol-koelkast"[^>]*rel="sponsored noopener"/.test(t.mk('prices').innerHTML), 'partnerlink met rel="sponsored"');
+  t.ok(/bol is het goedkoopst/.test(t.strip(t.mk('best').innerHTML)), 'geel antwoord: bol');
+  t.ok(/href="https:\/\/aff\.test\/bol-koelkast"[^>]*rel="sponsored noopener"/.test(t.row(t.addIdx('bol'))), 'partnerlink met rel="sponsored"');
   t.ok(/Webshops/.test(t.mk('pricesNote').textContent) && /partnerlinks/.test(t.mk('pricesNote').textContent), 'bronvermelding noemt webshops en partnerlinks: ' + t.mk('pricesNote').textContent);
   // zoeken op naam
   t.mk('eanInput').value = 'koelkast'; t.fire('eanInput', 'input'); await t.wait(500);

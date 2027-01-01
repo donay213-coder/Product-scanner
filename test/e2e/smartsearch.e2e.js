@@ -29,7 +29,7 @@ const mkT = () => setup({
   s = strip(mk('searchOut').innerHTML);
   ok(/Page Toiletpapier/.test(s) && /Edet wc-papier/.test(s) && !/Gezocht op/.test(s), 'synoniem: wc papier vindt toiletpapier, zonder melding');
 
-  click('tabZoek'); mk('zoekInput').value = 'pindkaas'; submit('zoekForm'); await wait(700);
+  click('zoekMore'); mk('zoekInput').value = 'pindkaas'; submit('zoekForm'); await wait(700);
   h = mk('zoekOut').innerHTML; s = strip(h);
   ok(/Gezocht op ‘pindakaas’/.test(s) && /Jumbo Pindakaas/.test(s), 'tabblad Zoeken: ook verbeterd, met melding');
   ok(calls.some((u) => String(u).startsWith('https://srv.test/ebay?q=pindakaas')), 'eBay met het verbeterde woord');

@@ -22,7 +22,7 @@ const routes = (u, r) => {
     ok(yes.test(o) && !no.test(o) && !/Niet gevonden/.test(o), `typen: ${q}`);
   }
   for (const [q, yes, no] of want) {
-    t.click('tabZoek'); mk('zoekInput').value = q; t.submit('zoekForm'); await wait(900);
+    t.click('zoekMore'); mk('zoekInput').value = q; t.submit('zoekForm'); await wait(900);
     const o = strip(mk('zoekOut').innerHTML);
     ok(yes.test(o) && !no.test(o) && !/Gezocht op/.test(o), `tabblad Zoeken: ${q}, zonder melding`);
   }

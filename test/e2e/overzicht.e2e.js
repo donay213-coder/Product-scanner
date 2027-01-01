@@ -19,7 +19,7 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   ok(mk('topHead').hidden === false, 'Scannen: logo zichtbaar');
   click('tabList'); await wait(10);
   ok(mk('topHead').hidden === true, 'Lijstje: geen logo');
-  click('tabZoek'); await wait(10);
+  click('zoekMore'); await wait(10);
   ok(mk('topHead').hidden === true, 'Zoeken: geen logo');
   click('tabScan'); await wait(10);
   ok(mk('topHead').hidden === false, 'terug op Scannen: logo');
@@ -49,7 +49,7 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   ok(!pd.dataset.open, 'nog een tik: weer ingekort');
   ok(/\.prod\{[^}]*align-items:start/.test(html), 'foto bovenaan naast de naam');
   ok(/<div class="topbar">\s*<div class="backbar" id="backBar" hidden>[\s\S]*?<\/div>\s*<form class="ean" id="eanForm"/.test(html), 'terug en zoeken op één rij');
-  ok(/<button class="ghost" id="newScan" type="button"><svg[\s\S]*?<\/svg><span class="vh">Scannen<\/span><\/button>/.test(html), 'terug naar Scannen: alleen een pijl (tekst voor schermlezers)');
+  ok(/<button class="ghost" id="newScan" type="button"><svg[\s\S]*?<\/svg><span class="vh">Terug<\/span><\/button>/.test(html), 'terug naar Scannen: alleen een pijl (tekst voor schermlezers)');
   ok(/\.vh\{[^}]*clip-path:inset\(50%\)/.test(html), 'onzichtbare tekst blijft voor schermlezers');
 
   // Terug naar Scannen: logo en (niet weggetikt) nieuws terug
@@ -60,12 +60,12 @@ const html = fs.readFileSync(process.env.HTML || path.join(__dirname, '../../dis
   click('newScan'); await wait(10);
   ok(mk('newsCard').hidden === true, 'weggetikt nieuws komt niet terug');
 
-  // Vanuit zoekresultaten: "‹ 1" met verborgen "resultaat"
+  // Vanuit zoekresultaten: alleen een pijl; voor schermlezers "1 resultaat"
   mk('eanInput').value = 'pinda'; fire('eanInput', 'input', {}); await wait(450);
   const sq = (mk('searchOut').innerHTML.match(/data-sq="([^"]+)"/) || [])[1];
   click('searchOut', { sq }); await wait(400);
   const br = mk('backRes').innerHTML, n = (mk('searchOut').innerHTML.match(/class="sr wt/g) || []).length;
-  ok(/<\/svg>\s*\d+<span class="vh"> resulta(at|ten)<\/span>$/.test(br), 'terug naar resultaten: pijl en aantal: ' + br.replace(/<svg[\s\S]*?<\/svg>/, '‹'));
+  ok(/<\/svg>\s*<span class="vh">\d+ resulta(at|ten)<\/span>$/.test(br), 'terug naar resultaten: pijl, met het aantal voor schermlezers: ' + br.replace(/<svg[\s\S]*?<\/svg>/, '‹'));
 
   // Camerablok: kleiner zolang de camera uit is; "Achter elkaar" en "Foto kiezen" naast elkaar
   ok(/\.view:has\(> ?#video\[hidden\]\)\{[^}]*aspect-ratio:auto/.test(html), 'camera uit: lager blok');

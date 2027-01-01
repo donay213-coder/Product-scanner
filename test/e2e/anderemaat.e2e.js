@@ -19,10 +19,10 @@ const routes = (u, r) => {
   await wait(30); await t.scan(EAN); await wait(300);
   const h = mk('prices').innerHTML, o = txt('prices'); console.log('355 ml:', o.slice(0, 300));
   ok(/Precies dit product vinden we bij geen enkele winkel/.test(o), 'eerlijk: precies dit product is er niet');
-  ok(/Red Bull Energy drink/.test(o) && /25 cl vanaf € 1,69 2 winkels/.test(o), 'de gewone maat staat er meteen, met de goedkoopste winkel');
+  ok(/Red Bull Energy drink/.test(o) && /25 cl · Dirk vanaf € 1,69 2 winkels/.test(o), 'de gewone maat staat er meteen, met de goedkoopste winkel');
   ok(o.indexOf('1,69') < o.indexOf('6,69') && /watermeloen/.test(o), 'daarna grotere verpakkingen en andere smaken');
   const q = (h.match(/data-sq="(Red Bull Energy drink 25[^"]+)"/) || [])[1]; t.click('prices', { sq: q }); await wait(500);
-  ok(/Hier het goedkoopst/.test(txt('best')) && /1,69/.test(txt('best')), 'tikken opent die maat met alle winkels: ' + q);
+  ok(/is het goedkoopst/.test(txt('best')) && /1,69/.test(txt('best')), 'tikken opent die maat met alle winkels: ' + q);
   await t.scan(GEWOON); await wait(300);
   ok(!/geen enkele winkel/.test(txt('prices')) && !/data-sq/.test(mk('prices').innerHTML), 'wel een prijs: gewoon de winkels, zonder dit blok');
 })().catch((e) => { console.error(e); process.exitCode = 1; });

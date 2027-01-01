@@ -21,7 +21,8 @@ ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
 for(const s of scripts)vm.runInContext(s,ctx);
 const strip=s=>s.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 const wait=()=>new Promise(r=>setTimeout(r,250));
-const click=(id,dataset)=>handlers[id].click({target:{dataset}});
+const tik=(id,dataset)=>handlers[id].click({target:{dataset}});
+const click=(id,dataset)=>{if(id==='prices'&&dataset.add!=null){tik('prices',{row:dataset.add});tik('sSheet',{s:'radd'})}else tik(id,dataset)}; // een winkel: tik op de regel, dan "Zet op mijn lijstje"
 const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
 (async()=>{
   // 1. onbekende barcode (bv. snack bij tankstation): naam onthouden
@@ -41,8 +42,8 @@ const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
   // 3. prijs bij tankstation + op lijstje
   mk('shop').value='Shell';handlers.shop.change();mk('price').value='1,89';handlers.addForm.submit({preventDefault(){}});await wait();
   ok(/Buurtsuper Jansen/.test(strip(els.best.innerHTML)),'goedkoopste = Buurtsuper Jansen');
-  const bj=(els.prices.innerHTML.match(/data-add="(\d+)" aria-label="Op lijstje Buurtsuper Jansen"/)||[])[1];
-  click('prices',{add:bj}); // plusknop in de rij van Buurtsuper Jansen
+  const bj=(els.prices.innerHTML.match(/data-row="(\d+)" data-shop="Buurtsuper Jansen"/)||[])[1];
+  click('prices',{add:bj}); // tik op de rij van Buurtsuper Jansen
   handlers.tabList.click();
   ok(/Chocoladereep/.test(strip(els.listItems.innerHTML))&&els.listShop.value==='Buurtsuper Jansen','op lijstje van de eigen winkel');
   // 4. winkel toevoegen in lijsttab, verwijderen alleen als leeg

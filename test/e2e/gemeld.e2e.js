@@ -37,17 +37,17 @@ const delen = [async () => {
   const m = a.st.posts[0][0]; ok(Object.keys(m).sort().join() === 'a,d,p,s,v,w' && m.s === 'Jumbo' && m.w === 6.95 && m.p === 7.15 && /^[0-9a-f]{16}$/.test(m.v), 'alleen winkel, artikel, prijzen, dag en code: ' + JSON.stringify(m));
   ok(/jouw prijs van/.test(a.txt('prices')), 'bij mij: mijn prijs');
   const b = await telefoon();
-  ok(/Jumbo € 6,95 per l iemand zag € 7,15/.test(b.txt('prices')) && /Waarschijnlijk het goedkoopst/.test(b.txt('best')) && /6,95/.test(b.txt('best')), 'na één melding: de prijs blijft, het staat erbij: ' + b.txt('prices').slice(0, 200));
+  ok(/Jumbo € 6,95 per l iemand zag € 7,15/.test(b.txt('prices')) && /is waarschijnlijk het goedkoopst/.test(b.txt('best')) && /6,95/.test(b.txt('best')), 'na één melding: de prijs blijft, het staat erbij: ' + b.txt('prices').slice(0, 200));
   await fout(b, 'Jumbo', '7,15'); const c = await telefoon(); ok(/2 mensen zagen € 7,15/.test(c.txt('prices')), 'na twee');
   await fout(c, 'Jumbo', '7,15'); const d = await telefoon();
   ok(/Jumbo € 7,15 per l gezien door 3 mensen/.test(d.txt('prices')) && !/6,95|kan iets hoger/.test(d.txt('prices')), 'na drie: iedereen ziet die prijs: ' + d.txt('prices').slice(0, 220));
-  ok(/Hier het goedkoopst Dirk/.test(d.txt('best')), 'en Dirk is nu het goedkoopst');
+  ok(/Dirk is het goedkoopst/.test(d.txt('best')), 'en Dirk is nu het goedkoopst');
   ok(/Prijzen met "gezien door" komen van andere gebruikers/.test(d.mk('pricesNote').textContent), 'uitleg bij Over deze prijzen');
   await d.zoek('red bull energy'); ok(/Red Bull/.test(d.txt('searchOut')) && !/6,95/.test(d.txt('searchOut')), 'ook bij zoeken');
   // Iemand ziet nog iets anders: eigen prijs gaat voor, en weghalen geeft weer die van de anderen
   const e = await telefoon(); await fout(e, 'Jumbo', '7,25'); ok(e.st.posts[0][0].w === 6.95, 'hoort bij de prijs van de bron, niet bij die van de anderen');
   ok(/Jumbo € 7,25 per l jouw prijs/.test(e.txt('prices')), 'eigen prijs gaat voor');
-  e.click('prices', { unfix: Object.keys(JSON.parse(e.ls.prijsFix))[0] }); await e.wait(60);
+  e.row(e.addIdx('Jumbo'), 'rown'); await e.wait(60);
   ok(/Jumbo € 7,15 per l gezien door 3 mensen/.test(e.txt('prices')) && e.st.posts[1][0].p === 0, 'weghalen: weer die van de anderen, en niet meer gedeeld');
   const f = await telefoon({ jumbo: 7.35 }); ok(/Jumbo € 7,35 per l kan iets hoger zijn/.test(f.txt('prices')) && !/gezien door/.test(f.txt('prices')), 'de bron is bijgewerkt: die telt weer');
   ok(JSON.parse([...ns.m].find(([k]) => k.startsWith('m:jumbo'))[1] ? JSON.stringify([...ns.m].find(([k]) => k.startsWith('m:jumbo'))[1].r.length) : '0') === 3, 'op de server staan nu drie meldingen');
@@ -61,10 +61,10 @@ const delen = [async () => {
   ok(!/Lidl/.test(b.txt('best')) && /Jumbo/.test(b.txt('best')), 'maar nog niet het goedkoopst');
   b.click('prices', { add: b.addIdx('Jumbo') }); await b.wait(60); ok(!('Lidl' in Object.values(JSON.parse(b.ls.lists)).flat()[0].pm), 'en telt nog niet mee op het lijstje');
   await eigen(b, 'Lidl', '5,99'); await eigen(await telefoon(), 'Lidl', '5,99');
-  const d = await telefoon(); ok(/Hier het goedkoopst Lidl gezien door 3 mensen/.test(d.txt('best')), 'na drie wel: ' + d.txt('best').slice(0, 120));
+  const d = await telefoon(); ok(/Lidl is het goedkoopst gezien door 3 mensen/.test(d.txt('best')), 'na drie wel: ' + d.txt('best').slice(0, 120));
   // De winkel heeft intussen een andere prijs
   await fout(d, 'Lidl', '6,29'); ok(d.st.posts[0][0].e === EAN && d.st.posts[0][0].p === 6.29 && /Lidl Jij.*6,29/.test(d.txt('prices')) && !/5,99/.test(d.txt('prices')), 'ook die kun je verbeteren');
-  const id = /data-del="([^"]+)"/.exec(d.mk('prices').innerHTML)[1]; d.click('prices', { del: id }); await d.wait(60); ok(d.st.posts[1][0].p === 0 && /gezien door 3 mensen/.test(d.txt('prices')), 'verwijderen: ook niet meer gedeeld');
+  d.row(d.addIdx('Lidl'), 'rown'); await d.wait(60); ok(d.st.posts[1][0].p === 0 && /gezien door 3 mensen/.test(d.txt('prices')), 'verwijderen: ook niet meer gedeeld');
 }, async () => {
   // 3. Geen bereik in de winkel, en delen uit
   const a = await telefoon(), { ok } = a; a.st.net = false; await fout(a, 'Jumbo', '7,15');
@@ -101,7 +101,7 @@ const delen = [async () => {
   const o = { items: [plus] }, a = await telefoon(o), { ok } = a; await fout(a, 'Plus', '7,00');
   ok(/^plus\|/.test(a.st.posts[0][0].a) && a.st.posts[0][0].w === 5.5 && /Plus Jij.*7,00/.test(a.txt('prices')) && !/5,50/.test(a.txt('prices')), 'aanbieding klopt niet: ' + JSON.stringify(a.st.posts[0][0]));
   for (let i = 0; i < 2; i++) await fout(await telefoon(o), 'Plus', '7,00');
-  const d = await telefoon(o); ok(/Plus .*€ 7,00 per l gezien door 3 mensen/.test(d.txt('prices')) && !/5,50/.test(d.txt('prices')) && !/aanbieding|korting/.test(d.txt('prices')) && /goedkoopst Jumbo/.test(d.txt('best')), 'na drie ziet niemand hem meer als goedkoopste: ' + d.txt('prices').slice(0, 260));
+  const d = await telefoon(o); ok(/Plus .*€ 7,00 per l gezien door 3 mensen/.test(d.txt('prices')) && !/5,50/.test(d.txt('prices')) && !/aanbieding|korting/.test(d.txt('prices')) && /Jumbo is waarschijnlijk het goedkoopst/.test(d.txt('best')), 'na drie ziet niemand hem meer als goedkoopste: ' + d.txt('prices').slice(0, 260));
   const een = { ...plus, r: 'jumbo', p: null, t: 'one_plus_one', d: ['1+1 gratis'], mq: 2, mp: 6.95, o: 6.95, url: 'https://www.jumbo.com/producten/red-bull-energy-drink-4-x-250-ml-100000STK' };
   const f = await telefoon({ items: [een] }); await fout(f, 'Jumbo', '3,48'); ok(f.st.posts[0] && f.st.posts[0][0].x === dag(3), 'tijdens een lopende actie: telt tot de einddatum: ' + JSON.stringify(f.st.posts[0]));
   const g = await telefoon({ items: [een] }); await fout(g, 'Jumbo', '7,15'); ok(!g.st.posts[0][0].x, 'hoger dan gewoon heeft niets met de actie te maken');

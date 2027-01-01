@@ -19,7 +19,7 @@ const routes = (u, r) => {
   await wait(1300); ok(/2,99/.test(txt('best')) && !/Dorpswinkel/.test(txt('best') + txt('prices')), 'scan: winkelprijzen zonder op de trage bron te wachten: ' + txt('best').slice(0, 80));
   await wait(900); ok(/Dorpswinkel/.test(txt('best') + txt('prices')) && /2,50/.test(txt('best')), 'scan: de trage prijs komt erbij en is nu de goedkoopste: ' + txt('best').slice(0, 80));
   // Tabblad Zoeken
-  t.click('tabZoek'); mk('zoekInput').value = 'pindakaas'; t.submit('zoekForm'); await wait(500);
+  t.click('zoekMore'); mk('zoekInput').value = 'pindakaas'; t.submit('zoekForm'); await wait(500);
   ok(/Calvé Pindakaas/.test(txt('zoekOut')) && /2,99/.test(txt('zoekOut')), 'zoeken: prijzen meteen in beeld'); ok(/productdatabases…/.test(txt('zoekOut')), 'en je ziet dat hij nog bezig is');
   await wait(3800); ok(/Calvé Pindakaas/.test(txt('zoekOut')) && !/productdatabases…/.test(txt('zoekOut')), 'daarna is hij klaar');
   // Snel iets anders openen: het late antwoord van de eerste scan mag dat niet overschrijven

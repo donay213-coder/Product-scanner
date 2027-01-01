@@ -54,18 +54,18 @@ test('letters: Rubik zit in de app zelf, met licentie, wordt gebouwd, offline be
   const html = fs.readFileSync(pub('index.html'), 'utf8');
   assert.ok(/@font-face\{font-family:Rubik;src:url\("?fonts\/rubik\.woff"?\)/.test(html), 'rechte letter');
   assert.ok(/@font-face\{font-family:Rubik;src:url\("?fonts\/rubik-italic\.woff"?\)[^}]*font-style:italic/.test(html), 'schuine letter');
-  assert.ok(/body\{[^}]*font-family:Rubik/.test(html.split('Folder-stijl')[1] || ''), 'de folder-stijl gebruikt Rubik');
+  assert.ok(/body\{[^}]*font-family:Rubik/.test(html.split('===== Rustig')[1] || ''), 'de rustige stijl gebruikt Rubik');
   assert.ok(/'fonts'/.test(fs.readFileSync(path.join(root, 'build-static.py'), 'utf8')), 'de build neemt de letters mee');
   const sw = fs.readFileSync(pub('sw.js'), 'utf8');
   assert.ok(sw.includes("'fonts/rubik.woff'") && sw.includes("'fonts/rubik-italic.woff'"), 'offline bewaard');
   assert.ok(/'\.woff': 'font\/woff'/.test(fs.readFileSync(path.join(root, 'server.js'), 'utf8')), 'server stuurt het juiste type');
 });
 
-test('folder-stijl: rode statusbalk en de stijllaag staat achteraan', () => {
+test('rustige stijl: witte statusbalk en de stijllaag staat achteraan', () => {
   const html = fs.readFileSync(pub('index.html'), 'utf8');
-  assert.ok(html.includes('<meta name="theme-color" content="#E2231A">'));
+  assert.ok(html.includes('<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">') && /<meta name="theme-color" content="#[0-9A-F]{6}" media="\(prefers-color-scheme: dark\)">/.test(html));
   const css = html.slice(0, html.indexOf('</style>'));
-  assert.ok(css.lastIndexOf('Folder-stijl') > css.lastIndexOf('Opgeruimd'), 'na de vorige lagen, zodat hij voorgaat');
+  assert.ok(css.lastIndexOf('===== Rustig') > css.lastIndexOf('Opgeruimd'), 'na de vorige lagen, zodat hij voorgaat');
 });
 
 test('Over en privacy: licenties, wat de telefoon verlaat en geen medisch advies', () => {

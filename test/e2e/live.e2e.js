@@ -34,20 +34,21 @@ function vakken(Lijst) {
     t.sync = async (ms = 80) => { t.fire('_document', 'visibilitychange'); await t.wait(ms); };
     return t;
   };
-  const make = async (t, name, mine) => { t.click('ltSamen'); await t.act('new'); t.mk('sNewName').value = name; t.mk('sFromMine').checked = !!mine; await t.sh('create', {}, 120); return t.g().id; };
+  const make = async (t, name, mine) => { await t.act('new'); t.mk('sNewName').value = name; t.mk('sFromMine').checked = !!mine; await t.sh('create', {}, 120); return t.g().id; };
   const join = async (s, id, o = {}) => { const t = await phone(s, { ...o, hash: '#samen=' + id }); t.click('importBar', { act: 'join' }); await t.wait(60); return t; };
 
   // Zonder eigen server: alles zoals het was
-  { const t = setup({ ls: { ...OLD } }); await t.wait(50); t.ok(t.mk('ltabs').hidden === true && t.mk('samenView').hidden === true && t.mk('mineView').hidden === false, 'zonder eigen server: geen knop Samen');
+  { const t = setup({ ls: { ...OLD } }); await t.wait(50); t.ok(t.mk('listChev').hidden === true && t.mk('samenView').hidden === true && t.mk('mineView').hidden === false, 'zonder eigen server: alleen Mijn lijstje, niets te kiezen');
     const u = setup({ routes: (x, r) => (x === BOL + 'status' ? r({ ok: true, lists: false }) : null), ls: { ...OLD }, extra: { BOL_BASE: BOL } }); await u.wait(80);
-    u.ok(u.mk('ltabs').hidden === true, 'server zonder opslag: geen knop Samen'); }
+    u.click('listPick'); u.ok(u.mk('listChev').hidden === true && !u.mk('sShBody').innerHTML, 'server zonder opslag: niets te kiezen'); }
 
   // Maken met wat op mijn lijstje staat; het gewone lijstje blijft
   const s = server(), mijn = { Lidl: [{ id: 'm1', ean: '', name: 'Melk', q: 'Melk 1 l', price: 1.05, qty: 2, done: false, upd: Date.now(), pm: { Lidl: 1.05, Jumbo: 1.19 } }, { id: 'b1', ean: '', name: 'Brood', price: null, qty: 1, done: true }], '': [{ id: 'k1', ean: '', name: 'Kaas', price: null, qty: 1, done: false, pm: null }] };
   const A = await phone(s, { ls: { lists: JSON.stringify(mijn), listShop: '"Lidl"', samenMe: JSON.stringify({ k: 'telA', name: 'Sam' }) } });
-  A.ok(A.mk('ltabs').hidden === false && A.mk('samenView').hidden === true, 'met eigen server: Van mij en Samen; je begint bij Van mij');
-  A.click('ltSamen'); await A.wait(10);
-  A.ok(A.mk('mineView').hidden === true && /Nieuw samen-lijstje/.test(A.box()), 'Samen zonder lijstje: uitleg en knop');
+  A.ok(A.mk('listChev').hidden === false && A.mk('samenView').hidden === true && A.mk('listTitle').textContent === 'Mijn lijstje', 'met eigen server: je begint bij Mijn lijstje');
+  A.click('listPick'); await A.wait(10);
+  A.ok(/Welk lijstje\?.*Mijn lijstje.*Nieuw samen-lijstje/.test(A.sheet()), 'tik op de titel: kiezen welk lijstje: ' + A.sheet());
+  await A.sh('new'); A.ok(/Iedereen met de link kan iets toevoegen en afvinken/.test(A.sheet()), 'eerste keer: uitleg wat samen is');
   await A.act('new'); await A.sh('create');
   A.ok(!A.g() && s.log.every((l) => l.m !== 'POST'), 'zonder naam gebeurt er niets');
   const id = await make(A, 'Huis', true);
@@ -114,7 +115,7 @@ function vakken(Lijst) {
 
   // Tweede groep, link plakken
   await A.act('new'); A.mk('sNewName').value = 'Vereniging'; A.mk('sFromMine').checked = false; await A.sh('create', {}, 120); await A.sh('close');
-  A.ok(JSON.parse(A.L.groups).length === 2 && /Huis/.test(A.strip(A.mk('sTabs').innerHTML)) && /Vereniging/.test(A.strip(A.mk('sTabs').innerHTML)), 'tweede lijstje ernaast');
+  A.ok(JSON.parse(A.L.groups).length === 2 && A.mk('listTitle').textContent === 'Vereniging', 'tweede lijstje ernaast, en dat staat open');
   const id2 = A.g(1).id; await B.act('new'); B.mk('sLinkIn').value = 'Doe mee: https://app.test/Product-scanner/#samen=' + id2; await B.sh('join', {}, 100);
   B.ok(B.g(1) && B.g(1).id === id2 && B.g(1).doc.name === 'Vereniging', 'link plakken: meedoen zonder de link te openen');
   B.mk('sLinkIn').value = 'geen link'; await B.act('new'); B.mk('sLinkIn').value = 'geen link'; await B.sh('join', {}, 50); B.ok(JSON.parse(B.L.groups).length === 2, 'geen geldige link: niets erbij'); await B.sh('close');

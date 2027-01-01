@@ -21,7 +21,8 @@ ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
 for(const s of scripts)vm.runInContext(s,ctx);
 const strip=s=>s.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 const wait=()=>new Promise(r=>setTimeout(r,250));
-const click=(id,dataset)=>handlers[id].click({target:{dataset}});
+const tik=(id,dataset)=>handlers[id].click({target:{dataset}});
+const click=(id,dataset)=>{if(id==='prices'&&dataset.add!=null){tik('prices',{row:dataset.add});tik('sSheet',{s:'radd'})}else tik(id,dataset)}; // een winkel: tik op de regel, dan "Zet op mijn lijstje"
 const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
 (async()=>{
   mk('eanInput').value='8712100000000';handlers.eanForm.submit({preventDefault(){}});await wait();

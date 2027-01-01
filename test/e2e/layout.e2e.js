@@ -38,7 +38,7 @@ const { ok, click, mk, scan, wait, strip, fire, ls } = t;
   ok(!/id="shopChips"/.test(require('fs').readFileSync(process.env.HTML || require('path').join(__dirname, '../../dist/index.html'), 'utf8')), 'geen winkelknoppen meer');
   const li = strip(mk('listItems').innerHTML);
   ok(/Melk/.test(li) && /Kaas/.test(li) && /Bij Dirk · 1/.test(li) && /Bij Jumbo · 1/.test(li), 'melk (Jumbo) en kaas (Dirk) samen op het lijstje: ' + li);
-  ok(/Verdeeld/.test(strip(mk('listPickHead').innerHTML)) && mk('listPickHead').hidden === false, 'kop: verdeeld');
+  ok(mk('pickLbl').textContent === 'Winkels' && /^(Dirk en Jumbo|Jumbo en Dirk)$/.test(mk('pickVal').textContent) && mk('listPickHead').hidden === false, 'kop: verdeeld over twee winkels');
   ok(mk('basketCard').hidden === true, 'winkelkeuze ingeklapt');
   click('listPickHead');
   ok(mk('basketCard').hidden === false && mk('shopPanel').hidden === false, 'tik op de kop: keuzescherm met winkel zoeken');

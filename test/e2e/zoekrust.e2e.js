@@ -17,7 +17,7 @@ const routes = (u, r) => {
   const t = setup({ routes, ls: { introDone: 'true' } });
   const { mk, ok, strip, click, submit, wait } = t;
   await wait(30);
-  click('tabZoek'); mk('zoekInput').value = 'appel'; submit('zoekForm'); await wait(700);
+  click('zoekMore'); mk('zoekInput').value = 'appel'; submit('zoekForm'); await wait(700);
   const h = mk('zoekOut').innerHTML, o = strip(h);
   ok(!/class="noimg"/.test(h), 'geen lege fotovakjes');
   ok(/class="th no"><span class="shb/.test(h), 'zonder foto: alleen het label van de winkel');

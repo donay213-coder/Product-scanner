@@ -26,9 +26,10 @@ for(const s of scripts)vm.runInContext(s,ctx);
 const strip=s=>String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 const wait=(ms=250)=>new Promise(r=>setTimeout(r,ms));
 const fire=(id,ev,arg)=>handlers[id]&&handlers[id][ev]?handlers[id][ev](arg):undefined;
-const click=(id,dataset)=>fire(id,'click',{target:{dataset}});
+const tik=(id,dataset)=>fire(id,'click',{target:{dataset}});
+const click=(id,dataset)=>{if(id==='prices'&&dataset.add!=null){tik('prices',{row:dataset.add});tik('sSheet',{s:'radd'})}else tik(id,dataset)}; // een winkel: tik op de regel, dan "Zet op mijn lijstje"
 const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m);if(!c)process.exitCode=1};
-const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-add="(\\d+)" aria-label="Op lijstje '+shop+'"'));return m?m[1]:null};
+const addIdx=(shop)=>{const m=els.prices.innerHTML.match(new RegExp('data-row="(\\d+)" data-shop="'+shop+'"'));return m?m[1]:null};
 const count=(sub,from=0)=>calls.slice(from).filter(u=>u.includes(sub)).length;
 const lists=()=>JSON.parse(ls.lists||'{}');
 // Eén lijstje: alles staat erop; de vergelijking per winkel staat in "Waar haal je het?" (tik op de kop).

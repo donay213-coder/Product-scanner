@@ -37,5 +37,5 @@ for(const s of scripts)vm.runInContext(s,ctx);
   mk('nameInput').value='halfvolle melk 1 l';
   handlers.nameForm.submit({preventDefault(){}});
   await new Promise(r=>setTimeout(r,300));
-  ok(/^D Dirk/.test(strip(els.prices.innerHTML))&&/€ 0,99/.test(strip(els.prices.innerHTML)),'zoeken op naam: Dirk € 0,99 bovenaan');
+  ok(/^Dirk/.test(strip(els.prices.innerHTML))&&/€ 0,99/.test(strip(els.prices.innerHTML)),'zoeken op naam: Dirk € 0,99 bovenaan');
 })();

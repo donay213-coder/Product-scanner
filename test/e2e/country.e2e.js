@@ -15,7 +15,7 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) };
   const n = setup({ routes, ls: { ...OLD } });
   await n.scan(CODE); await n.wait(400);
   const nb = n.strip(n.mk('best').innerHTML);
-  n.ok(/Hier het goedkoopst Jumbo/.test(nb) && !/Carrefour/.test(n.mk('prices').innerHTML) && !/Pfand/.test(nb), 'Nederland: goedkoopste in Nederland, geen Pfand: ' + nb.slice(0, 80));
+  n.ok(/Jumbo is het goedkoopst/.test(nb) && !/Carrefour/.test(n.mk('prices').innerHTML) && !/Pfand/.test(nb), 'Nederland: goedkoopste in Nederland, geen Pfand: ' + nb.slice(0, 80));
   n.ok(/data-country="nl"[^>]*aria-pressed="true"/.test(n.mk('countryPick').innerHTML), 'keuze Land staat op Nederland');
   // 2. kiezen in Meer
   n.click('countryPick', { country: 'de' }); await n.wait(20);
@@ -25,7 +25,7 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) };
   const d = setup({ routes, ls: { ...OLD, country: '"de"' } });
   await d.scan(CODE); await d.wait(400);
   const db = d.strip(d.mk('best').innerHTML).replace(/ /g, ' ');
-  d.ok(/Bij jouw winkels het goedkoopst REWE/.test(db) && /€ 1,69/.test(db), 'goedkoopst bij jouw (Duitse) winkels: REWE: ' + db.slice(0, 100));
+  d.ok(/REWE is het goedkoopst bij jouw winkels/.test(db) && /€ 1,69/.test(db), 'goedkoopst bij jouw (Duitse) winkels: REWE: ' + db.slice(0, 100));
   d.ok(/€ 0,25 Pfand/.test(db), 'Pfand bij een Duitse winkel: ' + db);
   const dp = d.mk('prices').innerHTML;
   d.ok(/REWE/.test(dp) && !/Jumbo|Carrefour/.test(dp) && /Alleen prijzen uit Duitsland: 2 prijzen uit het buitenland verborgen/.test(d.mk('scopeHint').textContent), 'Jumbo en Carrefour verborgen: ' + d.strip(dp).slice(0, 160));
@@ -38,5 +38,5 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) };
   // 5. zelf gekozen winkels gaan voor
   const e = setup({ routes, ls: { ...OLD, country: '"de"', myShops: JSON.stringify(['Jumbo']) } });
   await e.scan(CODE); await e.wait(400);
-  e.ok(/Bij jouw winkels het goedkoopst Jumbo/.test(e.strip(e.mk('best').innerHTML)), 'eigen keuze (Jumbo) blijft gelden: ' + e.strip(e.mk('best').innerHTML).slice(0, 80));
+  e.ok(/Jumbo is het goedkoopst bij jouw winkels/.test(e.strip(e.mk('best').innerHTML)), 'eigen keuze (Jumbo) blijft gelden: ' + e.strip(e.mk('best').innerHTML).slice(0, 80));
 })().catch((e) => { console.error(e); process.exitCode = 1; });

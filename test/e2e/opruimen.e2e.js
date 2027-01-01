@@ -11,7 +11,7 @@ const asked = (t) => t.calls.filter((u) => setup.isKw(u)).length;
   const t = setup({ routes, ls, extra: { caches } }); await t.wait(100);
   t.click('startBtn'); await t.wait(30);
   t.mk('eanInput').focus(); await t.wait(30);
-  t.click('tabZoek'); await t.wait(30);
+  t.click('zoekMore'); await t.wait(30);
   t.ok(asked(t) === 0, 'openen, camera, zoekveld en tabblad Zoeken: er wordt niets opgevraagd');
   await t.wait(1700);
   t.ok(!box['/cjb-data'] && !('cjbTs' in ls) && !('cjbStat' in ls) && !('shopDates' in ls), 'het oude prijsbestand en de datums ervan zijn opgeruimd');

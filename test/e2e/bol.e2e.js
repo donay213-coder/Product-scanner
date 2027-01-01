@@ -33,8 +33,8 @@ const mk = ({ bol = BOL, bolDown = false, status = { ok: true, partnerlink: true
   const p = t.strip(t.mk('prices').innerHTML);
   t.ok(t.calls.includes(BOL + 'ean/8806094955121'), 'vraagt bol op barcode');
   t.ok(/bol .*€ 629,00/.test(p) && /Coolblue .*€ 649,00/.test(p) && p.indexOf('bol') < p.indexOf('Coolblue'), 'bol en Coolblue, goedkoopste eerst: ' + p.slice(0, 160));
-  t.ok(/Hier het goedkoopst bol/.test(t.strip(t.mk('best').innerHTML)), 'geel antwoord: bol');
-  t.ok(/href="https:\/\/partner\.bol\.com\/click\/click\?[^"]*"[^>]*rel="sponsored noopener"/.test(t.mk('prices').innerHTML), 'partnerlink van bol met rel="sponsored"');
+  t.ok(/bol is het goedkoopst/.test(t.strip(t.mk('best').innerHTML)), 'geel antwoord: bol');
+  t.ok(/href="https:\/\/partner\.bol\.com\/click\/click\?[^"]*"[^>]*rel="sponsored noopener"/.test(t.row(t.addIdx('bol'))), 'partnerlink van bol met rel="sponsored"');
   t.ok(/bol/.test(t.mk('pricesNote').textContent) && /partnerlinks/.test(t.mk('pricesNote').textContent), 'bronvermelding noemt bol: ' + t.mk('pricesNote').textContent);
   // 2. product dat alleen bol kent: naam en prijs uit bol
   const u = mk();

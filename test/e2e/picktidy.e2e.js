@@ -32,7 +32,7 @@ const pick = async (t) => { t.click('listPickHead'); await t.wait(10); return t.
 
   // 2. Mijn winkels: die bovenaan, andere winkels ingeklapt; "laagste" en het gele blok gaan over jouw winkels
   t = await open({ '': [melk(1.0), pinda(4.0)] }, { myShops: JSON.stringify(['Jumbo', 'Dirk']) });
-  t.ok(/Alles bij Dirk/.test(t.strip(t.mk('pickSum').innerHTML)) && /€ 5,74/.test(t.strip(t.mk('pickSum').innerHTML)), 'geel blok: goedkoopst van jouw winkels (Dirk € 5,74): ' + t.strip(t.mk('pickSum').innerHTML));
+  t.ok(/^Alles bij Dirk € 5,74$/.test(t.strip(t.mk('pickSum').textContent)), 'onder "Waar haal je het?": goedkoopst van jouw winkels: ' + t.mk('pickSum').textContent);
   h = await pick(t);
   const [top, rest = ''] = h.split(/<details class="morerows pkother"[^>]*>/);
   t.ok(/data-shop="Dirk"/.test(top) && /data-shop="Jumbo"/.test(top), 'jouw winkels staan bovenaan');

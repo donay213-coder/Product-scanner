@@ -15,7 +15,7 @@ const all = (ls) => Object.values(JSON.parse(ls.lists || '{}')).flat();
   // Leeg: nog geen modus-balk en geen "klaar"-knop
   ok(mk('listModeBar').hidden === true && mk('listDoneWrap').hidden === true, 'leeg lijstje: geen balk en geen "klaar"');
   ok(!/id="liPrice"/.test(html), 'geen prijsveld meer naast "toevoegen"');
-  ok(/id="liName" placeholder="Wat moet je nog halen\?"/.test(html), 'veld: "Wat moet je nog halen?"');
+  ok(/id="liName" placeholder="Wat heb je nodig\?"/.test(html), 'veld: "Wat heb je nodig?"');
 
   // + zonder suggestie: alleen de naam, zonder prijs
   mk('liName').value = 'Kaas'; submit('listAdd'); await wait(10);
@@ -37,21 +37,21 @@ const all = (ls) => Object.values(JSON.parse(ls.lists || '{}')).flat();
   mk('liName').value = '';
 
   // Lijstje maken
-  ok(mk('listModeBar').hidden === false && /Lijstje maken/.test(strip(mk('listModeTxt').innerHTML)) && /In de volgorde waarin je het toevoegt/.test(strip(mk('listModeTxt').innerHTML)), 'balk: "Lijstje maken"');
-  ok(mk('listItems').dataset.mode === 'maken' && mk('listDoneWrap').hidden === false && mk('listEdit').hidden === true && mk('listAdd').hidden === false, 'maken: nog geen afvinkrondjes, grote "klaar"-knop, toevoegen kan');
+  ok(mk('listModeBar').hidden === true && mk('listTitle').textContent === 'Mijn lijstje', 'maken: alleen de titel, geen balk');
+  ok(mk('listItems').dataset.mode === 'maken' && mk('listDoneWrap').hidden === false && mk('listAdd').hidden === false, 'maken: nog geen afvinkrondjes, grote "klaar"-knop, toevoegen kan');
   ok(/#listItems\[data-mode="maken"\] \.li:not\(\.done\) \.chk\{display:none\}/.test(html), 'maken: afvinkrondjes verborgen (gekocht kun je wel terugzetten)');
-  ok(mk('listHead').hidden === false && strip(mk('listN').textContent) === '2 producten', '"2 producten" naast "Op afdeling": ' + mk('listN').textContent);
-  ok(/<div class="lhead" id="listHead" hidden><span class="mut" id="listN"><\/span><button type="button" class="ghost tog" id="listGroupBtn"/.test(html), '"Op afdeling" blijft');
+  ok(mk('listHead').hidden === false && mk('listCount').textContent === '2' && /^Totaal € 3,09$/.test(strip(mk('listTotal').innerHTML)), 'aantal onderin bij Lijstje, totaal eronder: ' + strip(mk('listTotal').innerHTML));
+  ok(mk('listGroupBtn').textContent === 'Op afdeling zetten', '"Op afdeling zetten" staat achter de puntjes');
 
   // Klaar → in de winkel: op afdeling, afvinken, geen toevoegen
   click('listDone'); await wait(10);
   ok(ls.listMode === '"winkel"' && ls.listGroup === 'true', 'klaar: bewaard, op afdeling');
-  const mb = strip(mk('listModeTxt').innerHTML);
-  ok(/In de winkel/.test(mb) && /Gesorteerd per afdeling, van ingang tot kassa/.test(mb), 'balk: "In de winkel": ' + mb);
-  ok(mk('listItems').dataset.mode === 'winkel' && mk('listEdit').hidden === false && mk('listAdd').hidden === true && mk('listDoneWrap').hidden === true, 'winkel: afvinken, "Aanpassen", geen toevoegen');
+  const mb = mk('listModeTxt').textContent;
+  ok(mk('listModeBar').hidden === false && mb === 'Tik op een rondje als je iets hebt' && /^Nog te kopen/.test(strip(mk('listTotal').innerHTML)), 'in de winkel: ' + mb);
+  ok(mk('listItems').dataset.mode === 'winkel' && mk('listModeBar').hidden === false && mk('listAdd').hidden === true && mk('listDoneWrap').hidden === true, 'winkel: afvinken, "Aanpassen", geen toevoegen');
   ok(/<h3 class="aisle">/.test(mk('listItems').innerHTML), 'gesorteerd per afdeling');
   click('listGroupBtn'); await wait(10);
-  ok(ls.listGroup === 'false' && /Vink af wat je hebt/.test(strip(mk('listModeTxt').innerHTML)), '"Op afdeling" uit kan nog steeds');
+  ok(ls.listGroup === 'false' && !/<h3 class="aisle">/.test(mk('listItems').innerHTML) && mk('listGroupBtn').textContent === 'Op afdeling zetten', '"Op afdeling" uit kan nog steeds');
   click('listGroupBtn'); await wait(10);
 
   // Aanpassen → weer maken, in de volgorde van toevoegen
@@ -73,7 +73,8 @@ const all = (ls) => Object.values(JSON.parse(ls.lists || '{}')).flat();
   ok(all(ls).find((x) => x.id === kaas.id).price == null, 'prijs weer weg');
 
   // ⋯-menu: recept, kassabon, gekochte weghalen, leegmaken en de opslag-uitleg
-  ok(/<div class="card lmenu" id="listMenu" hidden>[\s\S]*?id="recBtn"[\s\S]*?id="rcBtn"[\s\S]*?id="listClearDone"[\s\S]*?id="listClearAll"[\s\S]*?apparaat bewaard[\s\S]*?<\/div>/.test(html), 'menu bevat recept, kassabon, wissen en uitleg');
+const menu = (html.match(/<div class="sheet" id="listMenu"[\s\S]*?<\/div>\s*<\/div>\s*(?=<div|<form|<button)/) || html.match(/id="listMenu"[\s\S]*?id="listAdd"/) || [''])[0];
+  ok(['rcBtn', 'recBtn', 'listGroupBtn', 'refreshBtn', 'orderBtn', 'listShare', 'listClearDone', 'listClearAll'].every((x) => menu.includes(`id="${x}"`)), 'menu bevat alles wat er eerst los stond');
   ok(!/class="recbar"/.test(html) && !/class="row quiet"/.test(html), 'losse knoppenrijen zijn weg');
   click('listMenuBtn'); await wait(5);
   ok(mk('listMenu').hidden === false, '⋯ opent het menu');
@@ -83,8 +84,6 @@ const all = (ls) => Object.values(JSON.parse(ls.lists || '{}')).flat();
   ok(mk('listMenu').hidden === false, 'bij "Zeker weten?" blijft het menu open');
   mk('listClearAll').textContent = 'Lijstje leegmaken';
 
-  // Bestellen: één rij
-  ok(/<button class="foldrow" id="orderBtn" type="button" aria-expanded="false"><span>Bestellen<small>Zet je lijstje klaar bij de webshops<\/small><\/span>/.test(html), 'Bestellen: één rij');
 
   // Leeg gemaakt → weer maken
   click('listDone'); await wait(5);

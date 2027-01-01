@@ -32,7 +32,7 @@ const routes = (u, r) => {
   // Bespaar meer: samenvatting
   const sh = t.mk('saveHint').textContent;
   t.ok(/andere grootte/.test(sh), 'Bespaar meer: samenvatting noemt de andere grootte: ' + sh);
-  t.ok(t.mk('promoHint').textContent.length > 0, 'In de aanbieding?: samenvatting: ' + t.mk('promoHint').textContent);
+  t.ok(t.mk('promoHint').textContent === '', 'In de aanbieding?: geen aanbieding, dan ook geen extra tekst');
   // Met Mijn winkels blijft de indeling van jouw winkels + "Andere winkels"
   const u = setup({ routes, ls: { hist: JSON.stringify([{ code: '1', name: 'Oud' }]), myShops: JSON.stringify(['Albert Heijn', 'Jumbo']) } });
   await u.scan(CODE); await u.wait(500);

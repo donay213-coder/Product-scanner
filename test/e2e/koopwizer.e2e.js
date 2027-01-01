@@ -39,7 +39,7 @@ const delen = [async () => {
   ok(/Supermarktprijzen kunnen een dag oud zijn/.test(t.els.pricesNote.textContent) && !/KoopWizer/.test(t.els.pricesNote.textContent), 'uitleg zonder bron: ' + t.els.pricesNote.textContent);
   ok(ASK(t)[0] === 'Calvé Pindakaas' && ASK(t).filter((q) => /Calvé/.test(q)).length === 1, 'één vraag over het product, met merk en naam en zonder inhoud: ' + ASK(t));
   ok(ASK(t).length <= 3 && ASK(t).slice(1).every((q) => /^Pindakaas/.test(q)), 'en voor goedkopere keuzes het soort product');
-  ok(/href="https:\/\/www\.dirk\.nl\/boodschappen[^"]*44287"/.test(t.els.prices.innerHTML), 'link naar het product bij de winkel');
+  ok(/href="https:\/\/www\.dirk\.nl\/boodschappen[^"]*44287"/.test(t.row(t.addIdx('Dirk'))), 'link naar het product bij de winkel');
 
   // Nog een keer: geen nieuwe vraag binnen zes uur
   await t.wait(600); const n = ASK(t).length; // eerst de vragen voor goedkopere keuzes laten uitlopen

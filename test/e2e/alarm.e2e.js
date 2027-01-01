@@ -20,7 +20,7 @@ const refresh = async () => { clock.t += 13 * H; click('refreshBtn'); await wait
   mk('liName').value = 'brood'; submit('listAdd');
   click('tabList');
   ok(item().ph === undefined && item().price === 3.09, 'prijs bewaard, geen prijsreeks');
-  ok(/data-act="alarm" data-id="[^"]+"[^>]*>🔔/.test(els.listItems.innerHTML), 'knop voor prijsalarm bij een product met barcode');
+  ok(/data-act="alarm" data-id="[^"]+"[^>]*>prijsalarm/.test(els.listItems.innerHTML), 'knop voor prijsalarm bij een product met barcode');
   const manualId = JSON.parse(ls.lists).Jumbo[1].id;
   ok(!new RegExp(`data-act="alarm" data-id="${manualId}"`).test(els.listItems.innerHTML), 'geen alarm bij een eigen product zonder bron');
   // alarm instellen

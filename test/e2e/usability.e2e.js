@@ -20,7 +20,7 @@ const OLD = { hist: JSON.stringify([{ code: '1', name: 'Oud' }]) }; // bestaande
   {
     const t = setup({ routes });
     await t.wait(50);
-    t.ok(t.mk('intro').hidden === false && /Scan/.test(t.strip(t.mk('introBody').innerHTML)), 'nieuwe gebruiker: korte uitleg, stap 1 over scannen');
+    t.ok(t.mk('intro').hidden === false && /scan/.test(t.strip(t.mk('introBody').innerHTML)), 'nieuwe gebruiker: korte uitleg, stap 1 over zoeken en scannen');
     t.click('introNext'); t.ok(/[Vv]ergelijk/.test(t.strip(t.mk('introBody').innerHTML)), 'stap 2: vergelijken');
     t.click('introNext'); t.ok(/[Ll]ijstje/.test(t.strip(t.mk('introBody').innerHTML)) && /Beginnen/.test(t.mk('introNext').textContent), 'stap 3: lijstjes, knop Beginnen');
     t.click('introNext'); t.ok(t.mk('intro').hidden === true && t.ls.introDone === 'true', 'uitleg dicht en onthouden');

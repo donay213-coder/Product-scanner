@@ -26,13 +26,13 @@ const type = async (v) => { mk('eanInput').value = v; fire('eanInput', 'input', 
 const n = (s) => calls.filter((u) => u.includes(s)).length;
 (async () => {
   const inp = (html.match(/<input id="eanInput"[^>]*>/) || [''])[0];
-  ok(/placeholder="Zoek product of barcode"/.test(inp) && !/pattern=/.test(inp) && !/inputmode="numeric"/.test(inp), 'één zoekbalk voor naam of barcode, gewoon toetsenbord: ' + inp);
+  ok(/placeholder="Zoek een product"/.test(inp) && /aria-label="[^"]*naam of barcode"/.test(inp) && !/pattern=/.test(inp) && !/inputmode="numeric"/.test(inp), 'één zoekbalk voor naam of barcode, gewoon toetsenbord: ' + inp);
   ok(html.indexOf('id="eanForm"') < html.indexOf('id="view"'), 'zoekbalk staat boven de camera');
   // tijdens het typen: alleen lokaal
   await type('pinda');
   let o = out(); console.log('LIVE:', o);
   ok(/In de supermarkt/.test(o) && /Calvé Pindakaas/.test(o) && /vanaf € 3,09/.test(o) && /2 winkels/.test(o), 'supermarktresultaten met laagste prijs en aantal winkels');
-  ok(/Jumbo Pindakaas met stukjes/.test(o) && /€ 2,29 · Jumbo/.test(o), 'product bij één winkel met die winkel erbij');
+  ok(/Jumbo Pindakaas met stukjes/.test(o) && /· Jumbo € 2,29/.test(o), 'product bij één winkel met die winkel erbij');
   ok(n('openfoodfacts.org') === 0, 'tijdens het typen geen verzoeken naar Open Food Facts');
   ok(/Druk op Zoek/.test(o), 'hint: druk op Zoek voor alle voedingsmiddelen');
   await type('p');

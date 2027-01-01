@@ -12,7 +12,7 @@ const routes = (u, r) => (u === 'recepten.json' ? r(BOOK) : setup.isKw(u) ? r(se
   await t.wait(50);
   const out = () => t.strip(t.mk('bookOut').innerHTML), raw = () => t.mk('bookOut').innerHTML, zoek = () => t.strip(t.mk('zoekOut').innerHTML);
   const names = () => [...raw().matchAll(/data-bk="([^"]*)"/g)].map((m) => m[1]);
-  ok(t.mk('zMode').hidden === false && !t.calls.includes('recepten.json'), 'knop Recepten bij Zoeken; het boek wordt pas geladen als het nodig is');
+  ok(t.mk('zmRec').hidden === false && !t.calls.includes('recepten.json'), 'regel Recepten op het eerste scherm; het boek wordt pas geladen als het nodig is');
   t.click('zmRec'); await t.wait(30);
   ok(t.mk('bookOut').hidden === false && t.mk('zoekOut').hidden === true && names().length === 20 && /Toon alle \d+ recepten/.test(out()), 'niets getypt: alle recepten, eerst twintig');
   t.click('bookOut', { bkmore: '1' }); ok(names().length === BOOK.length, 'en daarna allemaal');
@@ -38,7 +38,7 @@ const routes = (u, r) => (u === 'recepten.json' ? r(BOOK) : setup.isKw(u) ? r(se
   ok(t.mk('listView').hidden === false && t.mk('recPanel').hidden === false && /250 g rundergehakt/.test(t.mk('recText').value), 'Kies producten: naar Recept naar lijstje, ingevuld voor 2 personen');
   ok(/Rundergehakt 500 g/.test(t.strip(t.mk('recOut').innerHTML)) && /€ 4,99/.test(t.strip(t.mk('recOut').innerHTML)), 'met producten en prijzen: ' + t.strip(t.mk('recOut').innerHTML).slice(0, 200));
   // Niet gevonden
-  t.click('tabZoek'); t.mk('zoekInput').value = 'haggis'; t.fire('zoekInput', 'input'); await t.wait(200);
+  t.click('tabScan'); t.click('zmRec'); t.mk('zoekInput').value = 'haggis'; t.fire('zoekInput', 'input'); await t.wait(200);
   ok(/Geen recept gevonden voor ‘haggis’/.test(out()) && /q=recept%20haggis/.test(raw()), 'onbekend: eerlijk gezegd, met een zoeklink');
   t.click('bookOut', { bkpaste: '1' }); ok(t.mk('recPanel').hidden === false && t.mk('listView').hidden === false, 'of zelf een recept plakken');
 
@@ -57,5 +57,5 @@ const routes = (u, r) => (u === 'recepten.json' ? r(BOOK) : setup.isKw(u) ? r(se
   // Laden lukt niet
   const f = setup({ routes: (u, r) => (setup.isKw(u) ? r(setup.kw(cjb, u)) : null), ls: { introDone: 'true' } }); await f.wait(50);
   f.click('zmRec'); await f.wait(50); ok(/laden nu niet/.test(f.strip(f.mk('bookOut').innerHTML)), 'boek onbereikbaar: gezegd');
-  f.click('zmProd'); f.mk('zoekInput').value = 'kipfilet'; f.submit('zoekForm'); await f.wait(400); ok(/Kipfilet/.test(f.strip(f.mk('zoekOut').innerHTML)), 'en zoeken naar producten werkt gewoon');
+  f.click('tabScan'); f.click('zoekMore'); f.mk('zoekInput').value = 'kipfilet'; f.submit('zoekForm'); await f.wait(400); ok(/Kipfilet/.test(f.strip(f.mk('zoekOut').innerHTML)), 'en zoeken naar producten werkt gewoon');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
