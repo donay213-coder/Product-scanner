@@ -590,3 +590,9 @@ test('verpakking: 4 x 500 ml is geen 8 x 250 ml; 1,98 liter zonder aantal blijft
   const zeep = [inChain('spar', [["Marcel's Green soap afwasmiddel", 3.79, '500 Milliliter']])];
   assert.deepStrictEqual(Mx.findSame(zeep, Mx.buildQuery({ name: "Green soap afwasmiddel", brand: "Marcel's", qty: '500 x 1 ml' })).map((m) => m.price), [3.79], 'raar genoteerd: geen 500 flesjes');
 });
+
+test('merk al in de naam: niet dubbel in de zoektekst', () => {
+  assert.equal(buildQuery({ name: 'Red Bull', brand: 'Red Bull', qty: '355ml' }).text, 'Red Bull');
+  assert.equal(buildQuery({ name: 'Pindakaas', brand: 'Calvé' }).text, 'Calvé Pindakaas');
+  assert.ok(buildQuery({ name: 'Red Bull', brand: 'Red Bull' }).brand.has('bull'));
+});

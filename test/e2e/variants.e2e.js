@@ -61,7 +61,7 @@ const P = () => strip(els.prices.innerHTML), O = () => strip(mk('others').innerH
   // zoeken op naam zonder grootte: per grootte
   mk('nameInput').value = 'coca cola'; submit('nameForm'); await wait(400);
   p = P(); o = O(); console.log('ZONDER GROOTTE:', o.slice(0, 200));
-  ok(/Geen prijs voor precies dit product/.test(p), 'zonder grootte: geen "zelfde" prijzen, met uitleg');
+  ok(/Kies welk product je zoekt/.test(p) && /Coca-Cola/.test(p) && mk('best').innerHTML === '', 'zonder grootte: geen "zelfde" prijzen, wel de producten om uit te kiezen: ' + p.slice(0, 160));
   ok(/Kies hieronder een grootte/.test(o) && /<details class="oth" data-sec="size" open><summary>Andere groottes en verpakkingen/.test(mk('others').innerHTML), 'groottes staan dan open');
   ok(/33 cl.*Plus € 0,89/.test(o), 'groep 33 cl met Plus');
 })();
