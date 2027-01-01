@@ -937,7 +937,7 @@ html.s-lock{overflow:hidden}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-2cd16eb";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-a00ef10";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1545,8 +1545,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   // "Redbull" → "red bull"; staat er niets in dat anders heet, dan blijft de tekst zoals hij was.
   const asShop = (s) => { const MM = M(), n = MM.norm(s), t = MM.typed(n); return t === n ? s : t; };
   // De tweede vraag bij een soort: {q, cheap}. null als iemand een merk zocht: dan is één antwoord genoeg.
-  function second(text, items) {
-    if (!items.length || !isPlain(text, items)) return null;
+  function second(text, items) { return items.length && isPlain(text, items) ? ahead(text) : null; }
+  // Dezelfde vraag, maar al te stellen voordat het eerste antwoord er is (bij een gewoon woord als "melk"): dat scheelt de helft van het wachten.
+  function ahead(text) {
     const t = M().norm(text), f = FRESH.find(([re]) => re.test(t));
     return f ? { q: f[1], cheap: false } : { q: text, cheap: true };
   }
@@ -1646,7 +1647,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
 
   const isOld = (t, now) => !!t && now - t > OLD;
 
-  const API = { searchUrl, queryText, sizeIn, sizeOf, parse, empty, valid, merge, prune, asked, limiter, item, apply, second, isOld, SHOP, KEEP };
+  const API = { searchUrl, queryText, sizeIn, sizeOf, parse, empty, valid, merge, prune, asked, limiter, item, apply, second, ahead, isOld, SHOP, KEEP };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.KoopWizer = API;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -5868,6 +5869,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Niet gevonden bij de supermarkten.", "Not found at the supermarkets."],
   ["De supermarktprijzen zijn nu niet bereikbaar. Probeer het later opnieuw.", "Supermarket prices are not reachable right now. Try again later."],
   ["De supermarktprijzen waren niet bereikbaar.", "Supermarket prices were not reachable."],
+  ["Prijzen zoeken…", "Looking up prices…"],
   ["Prijzen zoeken… ⟨n⟩/⟨n⟩", "Looking up prices… ⟨1⟩/⟨2⟩"],
   ["⟨n⟩ prijzen van ⟨n⟩ winkels bewaard op dit apparaat", "⟨1⟩ prices from ⟨2⟩ shops saved on this device"],
   ["nog niets bewaard, de app vraagt ze op als je scant of zoekt", "nothing saved yet, the app requests them when you scan or search"],
@@ -6586,7 +6588,7 @@ const SHOPS=[
 ];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const eur=n=>new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"}).format(n);
+let eurF=null,eurL="";const eur=n=>{if(eurL!==LOC||!eurF){eurF=new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR"});eurL=LOC}return eurF.format(n)}; // één keer maken: dat is traag
 const money=(n,c)=>{try{return new Intl.NumberFormat(LOC,{style:"currency",currency:c||"EUR"}).format(n)}catch(e){return n.toFixed(2)+" "+(c||"")}};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let stream=null,scanning=false,zx=null,current=null,lastCode="",lastAt=0;
@@ -6761,10 +6763,13 @@ async function kwAsk(text,patient){
       const got=KoopWizer.parse(await withTimeout(r.json(),KW_MS));if(!got)throw new Error("antwoord onleesbaar");
       return got;
     };
-    const got=await ask(text,false);if(!got)return null;
+    const gotP=ask(text,false),a=!patient&&!/\s/.test(text)&&HAS_AISLES&&Aisles.byName(text)&&kwLim.room(Date.now())>25?KoopWizer.ahead(text):null;
+    // Eén gewoon woord ("melk"): de tweede vraag gaat meteen mee. Blijkt het toch een merk, dan telt dat antwoord niet.
+    const early=a&&kwLim.take(Date.now())<=0?ask(a.q,a.cheap).catch(()=>null):null;
+    const got=await gotP;if(!got)return null;
     const nog=KoopWizer.second(text,got.items);
     if(nog){
-      const more=(patient||kwLim.room(Date.now())>20)&&await turn()?await ask(nog.q,nog.cheap).catch(()=>null):null; // een recept met 25 dingen moet ook passen
+      const more=early?await early:(patient||kwLim.room(Date.now())>20)&&await turn()?await ask(nog.q,nog.cheap).catch(()=>null):null; // een recept met 25 dingen moet ook passen
       if(more)got.items=got.items.concat(more.items.filter(x=>!got.items.some(y=>y.id===x.id)));else got.half=true;
     }
     KoopWizer.merge(db,key,got,Date.now());kwSave();
@@ -6892,16 +6897,17 @@ async function lookupExtra(code){
   }
   return {extra:null};
 }
-async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} = productgegevens die we al hebben, dan geen Open Food Facts-opvraging // zonder server: alles in de browser
+async function viaBrowser(code,qText,strict,known,live){ // known: {name,brand,qty} = productgegevens die we al hebben, dan geen Open Food Facts-opvraging // zonder server: alles in de browser
   // Elke bron een eigen tijdslimiet: een hangende server mag de scan niet laten vastlopen.
-  const bolP=BOL_BASE&&code?bolGet("ean/"+encodeURIComponent(code),6000).then(b=>({b}),e=>({e})):null;
-  const [p,pr]=await Promise.allSettled([
-    code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,packaging_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags,generic_name_nl,generic_name_en,generic_name,lang,origins`),12000):null,
-    code?withTimeout(getJSON(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&size=100&order_by=-date`),6000):null
-  ]);
+  // live (scherm): {memo, cap, onName}. De naam meteen laten zien, en na de supermarktprijzen nog hooguit cap ms op de andere bronnen wachten.
+  // Was er iets te laat, dan staat live.late aan en haalt lookup de rest er daarna bij (memo: wat al gevraagd is, vragen we niet nog eens).
+  const memo=live?live.memo:{},once=(k,f)=>memo[k]||(memo[k]=f()),settle=p=>Promise.resolve(p).then(value=>({status:"fulfilled",value}),reason=>({status:"rejected",reason}));
+  const bolP=BOL_BASE&&code?once("bol",()=>bolGet("ean/"+encodeURIComponent(code),6000).then(b=>({b}),e=>({e}))):null;
+  const prP=once("pr",()=>settle(code?withTimeout(getJSON(`https://prices.openfoodfacts.org/api/v1/prices?product_code=${code}&size=100&order_by=-date`),6000):null));
+  const p=await once("p",()=>settle(code&&!known?withTimeout(getJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,nutriscore_grade,nova_group,ecoscore_grade,categories_tags,packaging_tags,ingredients_analysis_tags,allergens_tags,traces_tags,states_tags,labels_tags,ingredients_tags,generic_name_nl,generic_name_en,generic_name,lang,origins`),12000):null));
   let o=p.status==="fulfilled"&&p.value&&p.value.status===1?p.value.product:null,nonfood="";
   if(code&&!known&&!o){ // niet in Open Food Facts: misschien verzorging of gereedschap (zelfde open organisatie)
-    const alt=await Promise.allSettled(NONFOOD_DBS.map(([,h])=>withTimeout(getJSON(`https://${h}/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,generic_name_nl,generic_name_en,generic_name,lang,labels_tags`),8000)));
+    const alt=await once("nf",()=>Promise.allSettled(NONFOOD_DBS.map(([,h])=>withTimeout(getJSON(`https://${h}/api/v2/product/${code}.json?fields=product_name,product_name_nl,brands,quantity,image_front_small_url,image_front_url,generic_name_nl,generic_name_en,generic_name,lang,labels_tags`),8000))));
     alt.forEach((v,i)=>{if(!o&&v.status==="fulfilled"&&v.value&&v.value.status===1){o=v.value.product;nonfood=NONFOOD_DBS[i][0]}});
   }
   let extra=null;
@@ -6909,35 +6915,40 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     let elsewhere=false;
     try{const cat=await loadCatalog();if(cat&&Catalog.nameFor(cat,code))elsewhere=true}catch(e){}
     if(!elsewhere&&bolP){const {b}=await bolP;if(b&&b.found&&b.name)elsewhere=true}
-    if(!elsewhere)extra=(await lookupExtra(code)).extra;
+    if(!elsewhere)extra=(await once("extra",()=>lookupExtra(code))).extra;
   }
   const offOff=code&&!known&&p.status==="rejected"; // Open Food Facts onbereikbaar (geen internet)
   let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],pack:o.packaging_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
   if(!product&&offOff){const sv=seenGet(code);if(sv)product={...sv}} // eerder gescand: ook zonder internet bekend
   if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src,desc:extra.desc||""};
-  const prices=[],seen=new Set(),sources={standalone:true,...(offOff?{offline:true}:{}),...(extra?{product:{bron:extra.src}}:{}),openprices:!code?"niet gevraagd":pr.status==="fulfilled"?"ok":"niet bereikbaar"};
-  if(pr.status==="fulfilled"&&pr.value)for(const it of pr.value.items||[]){
-    if(it.price==null)continue;const L=it.location||{};const shop=L.osm_name||"Onbekende winkel",place=[L.osm_address_city,L.osm_address_country].filter(Boolean).join(", ");
-    if(seen.has(shop+place))continue;seen.add(shop+place);
-    prices.push({source:"Open Prices",shop,place,price:+it.price,cur:it.currency||"EUR",date:it.date,promo:!!it.price_is_discounted,...(L.osm_address_country_code?{country:String(L.osm_address_country_code).toUpperCase()}:{})});
-  }
+  const prices=[],seen=new Set(),sources={standalone:true,...(offOff?{offline:true}:{}),...(extra?{product:{bron:extra.src}}:{}),openprices:"niet gevraagd"};
+  if(live&&live.onName&&product&&product.name)live.onName(product);
   const q=Match.buildQuery({name:product?.name,brand:product?.brand,qty:product?.qty,q:qText});
   const folderP=typeof Folders!=="undefined"&&Folders.priceRows?loadFolders().catch(()=>null):null; // tegelijk ophalen
   // KoopWizer en PrijsProfeet: niet voor boeken en muziek, die verkopen supermarkten niet
   const kwText=HAS_KW&&q.tokens.size&&!(extra&&/Open Library|MusicBrainz/.test(extra.src))?KoopWizer.queryText({name:product?.name,brand:product?.brand,q:qText}):"",kwP=kwAsk(kwText,strict),ppP=ppAsk(kwText,strict);
-  let others=null,cands=[];
+  let others=null,cands=[],end=0;
+  const LAAT={},tijdig=async(p,alt)=>{if(!live||!live.cap)return p;const x=await soon(Promise.resolve(p).catch(()=>alt),Math.max(0,end-Date.now()),LAAT);if(x!==LAAT)return x;live.late=true;return alt};
+  let ppGot=null;const ppQ=async()=>ppGot||(ppGot=await tijdig(ppP,[]));
   try{
-    const [kw]=await Promise.all([kwP,ppP]),chains=await loadSuper();
+    const kw=await kwP;end=Date.now()+(live&&live.cap||0);await ppQ();const chains=await loadSuper();
     cands=q.tokens.size?Match.findCandidates(chains,q):[];others=Match.groupOthers(cands,q);
     const m=Match.pickSame(cands.filter(x=>!x.pp));
     // source "Supermarkt" = online supermarktprijs van KoopWizer (at: wanneer die gezien is)
     for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Supermarkt",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:x.url||(c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""),at:x.at,...(x.nosize?{nosize:true}:{}),...(x.was>x.price?{was:x.was,promo:true}:{}),...(x.deal?{deal:x.deal}:{})})}
     sources.supermarkten={status:!kwText||kw?"ok":"niet bereikbaar",gevonden:m.length,url:kw?kw.url:""};
   }catch(e){sources.supermarkten={status:"niet bereikbaar",gevonden:0,fout:String(e.message||e)}}
+  const pr=code?await tijdig(prP,null):null,open=[];if(code)sources.openprices=pr&&pr.status!=="fulfilled"?"niet bereikbaar":"ok";
+  if(pr&&pr.status==="fulfilled"&&pr.value)for(const it of pr.value.items||[]){
+    if(it.price==null)continue;const L=it.location||{};const shop=L.osm_name||"Onbekende winkel",place=[L.osm_address_city,L.osm_address_country].filter(Boolean).join(", ");
+    if(seen.has(shop+place))continue;seen.add(shop+place);
+    open.push({source:"Open Prices",shop,place,price:+it.price,cur:it.currency||"EUR",date:it.date,promo:!!it.price_is_discounted,...(L.osm_address_country_code?{country:String(L.osm_address_country_code).toUpperCase()}:{})});
+  }
+  prices.unshift(...open);
   // Folderprijzen van deze week (Aldi, Nettorama …) als prijs: bij een winkel zonder prijs erbij; heeft die winkel al een prijs,
   // dan alleen als de folder goedkoper is of die prijs oud is (dan is de folder deze week de echte prijs).
   try{
-    const pp=await ppP,fl=[...pp,...(folderP&&await folderP||[])];
+    const pp=await ppQ(),fl=[...pp,...(folderP&&await tijdig(folderP,null)||[])];
     if(HAS_PP&&kwText)sources.prijsprofeet={status:"ok",gevonden:0,vraag:kwText};
     if(fl.length&&q.tokens.size)for(const r of Folders.priceRows(fl,q,code)){
       const o=r.offer,place=`${o.pp?"aanbieding":"folderprijs"}${o.until?` t/m ${o.guessed?"±":""}${dmy(o.until)}`:""}${o.deal?` · ${o.deal}`:""}${o.pp&&o.note?` · ${o.note}`:""}`;if(o.pp)sources.prijsprofeet.gevonden++;
@@ -6954,7 +6965,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
   }catch(e){}
   // Kassabonprijzen van andere gebruikers: bij een winkel zonder prijs, alleen als ze niet ver afwijken van de andere prijzen.
   try{
-    const sp=await sharedPrices();
+    const sp=await tijdig(sharedPrices(),null);
     for(const r of sharedRows(sp,q,code)){
       if(prices.some(x=>x.chain===r.chain))continue;
       const other=prices.filter(x=>x.cur==="EUR"&&x.price>0).map(x=>x.price).sort((a,b)=>a-b),med=other.length?other[Math.floor((other.length-1)/2)]:null;
@@ -6964,7 +6975,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
   }catch(e){}
   // Webshops (dagelijkse catalogus uit partnerprogramma's): exact op barcode, en hetzelfde product op naam
   try{
-    const cat=await loadCatalog();
+    const cat=await tijdig(loadCatalog(),null);
     if(cat){
       const rows=Catalog.offers(cat,code,q.tokens.size?q:null),urls=await catLinks(cat,rows.map(r=>r.idx));
       rows.forEach((r,i)=>prices.push({source:"Webshop",shop:r.shop,place:"online prijs",matchedName:r.name,price:r.price,cur:"EUR",url:urls[i]}));
@@ -6973,7 +6984,7 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
     }
   }catch(e){sources.webshops={status:"niet bereikbaar"}}
   if(bolP){
-    const {b,e}=await bolP;
+    const {b,e}=await tijdig(bolP,{});
     if(e)sources.bol={status:"niet bereikbaar"};
     else if(b&&b.found){
       if(b.price>0)prices.push({source:"Webshop",shop:"bol",place:"online prijs",matchedName:b.name||"",price:b.price,cur:"EUR",url:b.url||"",...(b.was>b.price?{was:b.was,promo:true}:{})});
@@ -6984,18 +6995,18 @@ async function viaBrowser(code,qText,strict,known){ // known: {name,brand,qty} =
   const text=q.text||code||(product&&product.name)||"";
   return {ean:code,product,query:text,prices,others,links:Shops.links(text),sources,qa:{name:product?.name,brand:product?.brand,qty:product?.qty,q:qText}};
 }
-async function fetchData(code,q,strict,known){ // opzoeken zonder iets te tekenen (ook voor verversen)
+async function fetchData(code,q,strict,known,live){ // opzoeken zonder iets te tekenen (ook voor verversen)
   try{
     if(window.STANDALONE)throw new Error("zonder server");
     return await viaServer(code,q);
   }catch(e){
     if(typeof Match==="undefined")throw new Error("server niet bereikbaar");
-    return viaBrowser(code,q,strict,known);
+    return viaBrowser(code,q,strict,known,live);
   }
 }
 // back: waar de knop terug naar de resultaten heen gaat. Leeg = een scan of iets anders dan een zoekopdracht (dan terug naar Scannen),
 // true = houden (doorklikken op het productscherm), een object = nieuw (tik op een zoekresultaat, zie backToResults).
-let backTo=null;
+let backTo=null,lookSeq=0;
 async function lookup(code,q,back){
   code=code||"";
   if(!q&&!/^\d{6,14}$/.test(code)){showErr("Dat lijkt geen geldige barcode.");return}
@@ -7008,13 +7019,24 @@ async function lookup(code,q,back){
   $("prod").innerHTML=`<div class="ph"></div><div><h3>Bezig met zoeken…</h3><div class="mut">${esc(q||"EAN "+code)}</div></div>`;
   $("best").innerHTML="";$("grades").innerHTML="";$("prices").innerHTML="";$("pricesNote").textContent="";$("others").innerHTML="";$("house").innerHTML="";
   if($("scanView").hidden)showTab("scan");else toTop();
+  const my=++lookSeq,sv=code&&!q?seenGet(code):null,live={memo:{},cap:900,onName:p=>{ // de naam staat er al, de prijzen komen zo
+    if(my===lookSeq)$("prod").innerHTML=`<span class="pimg">${picTag(p.img)||`<div class="ph"></div>`}</span><div><h3>${esc((code&&names[code])||p.name)}</h3><div class="mut">Prijzen zoeken…</div></div>`;
+  }};
+  if(sv&&sv.name){live.onName(sv);if(HAS_KW){const t=KoopWizer.queryText({name:sv.name,brand:sv.brand});kwAsk(t);ppAsk(t)}} // eerder gescand: alvast vragen
   let d;
-  try{d=await fetchData(code,q)}catch(e){showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
+  try{d=await fetchData(code,q,false,undefined,live)}catch(e){if(my===lookSeq)showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
+  if(my!==lookSeq)return; // intussen iets anders geopend
   if(code&&names[code]&&!(d.product&&d.product.name))d.product={...(d.product||{}),name:names[code],brand:"",qty:"",img:"",nutri:"",nova:"",eco:""};
   current={code,data:d};
   if(code&&d.product&&d.product.name&&!(d.sources&&d.sources.offline))seenPut(code,d.product);
   addHistory({code,q:code?"":(q||""),name:d.product?.name?prodLabel(d.product.brand,d.product.name,d.product.qty):(q||code)});
   render();maybeA2HS();
+  if(live.late)fetchData(code,q,false,undefined,{memo:live.memo}).then(f=>{ // wat te laat was, komt er nu bij
+    if(!current||current.data!==d)return;
+    const was=JSON.stringify(d.prices),named=d.product&&d.product.name;
+    Object.assign(d,{prices:f.prices,others:f.others,sources:f.sources},named||!f.product?{}:{product:f.product,query:f.query,links:f.links,qa:f.qa});
+    if(JSON.stringify(f.prices)!==was||!named&&f.product)render();
+  }).catch(()=>{});
 }
 
 /* ---------- Zonder bereik: eerder gescande producten en bewaarde prijzen ---------- */
@@ -7779,6 +7801,8 @@ initPrefs();
 /* ---------- Testknop: werkt alles? ---------- */
 const DIAG=HEALTH&&typeof Diag!=="undefined",DIAG_EAN="3017620422003";
 let diagBusy=false,diagRes=[];
+// Niet langer wachten dan ms: dan alt. Het antwoord komt nog wel binnen en is er de volgende keer.
+const soon=(p,ms,alt)=>Promise.race([p,new Promise(r=>unref(setTimeout(()=>r(alt),ms)))]);
 const withTimeout=(p,ms=20000)=>{let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error("timeout")),ms)})]).finally(()=>clearTimeout(t))};
 async function diagFetch(url){
   let r;try{r=await withTimeout(fetch(url))}catch(e){return {problem:Diag.httpProblem(0,e.message)}}
@@ -7856,9 +7880,10 @@ async function checkUpdate(){
     // cache "reload": haalt de pagina vers op én ververst de browsercache, zodat Vernieuwen meteen de nieuwe versie laadt
     const t=await (await fetch(location.pathname,{cache:"reload"})).text();
     const v=(t.match(/window\.APP_VERSION="(\d{4}-\d\d-\d\d-[0-9a-f]+)"/)||[])[1];
-    if(v&&v!==window.APP_VERSION){$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
+    newVersion(v);
   }catch(e){}
 }
+function newVersion(v){if(!v||!window.APP_VERSION||v===window.APP_VERSION)return;$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}else{if(typeof liveFlush==="function")liveFlush();if(meldT)meldSync(true)}});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
@@ -7980,7 +8005,7 @@ async function liveSearch(kw){
   const busy=kw===undefined&&whileTyping(q,()=>my===sSeq,liveSearch);
   const fx=await fixQuery(q,exactQ===q,kw);if(my!==sSeq)return;
   const qq=fx.text;
-  const [{res,err},w]=await Promise.all([localSearch(qq,5000),webSearch(qq,6)]);
+  const [{res,err},w]=await Promise.all([localSearch(qq,5000),soon(webSearch(qq,6),250,[])]);
   if(my!==sSeq)return;
   const opt={q:qq,live:kw?"klaar":busy?"bezig":"niet",...(w.length?{groups:3,per:2,single:5}:{groups:4,per:3,single:8})}; // met webshops erbij: wat minder supermarkt
   const seen=offCache.get(qq.toLowerCase());
@@ -7989,8 +8014,13 @@ async function liveSearch(kw){
 // Open Food Facts op naam: eerst de nieuwe zoekdienst, bij een fout of niets gevonden de oude. Alleen geslaagde zoekopdrachten worden bewaard.
 // Werkt de nieuwe dienst niet en de oude wel, dan slaat de app de nieuwe de rest van de sessie over (scheelt een verloren verzoek per zoekopdracht).
 let salOff=false;
-async function offNameSearch(q){
-  const key=q.toLowerCase();if(offCache.has(key))return offCache.get(key);
+const offBusy=new Map();
+function offNameSearch(q){ // dezelfde vraag loopt maar één keer tegelijk
+  const key=q.toLowerCase();if(offCache.has(key))return Promise.resolve(offCache.get(key));
+  if(!offBusy.has(key))offBusy.set(key,offAskName(q,key).finally(()=>offBusy.delete(key)));
+  return offBusy.get(key);
+}
+async function offAskName(q,key){
   let rate=false,got=null;const why=[];
   for(const u of Search.offUrls(q)){
     if(salOff&&u.src==="search.openfoodfacts.org")continue;
@@ -8015,13 +8045,15 @@ async function fullSearch(q0){
   const fx=await fixQuery(q0,exactQ===q0,kw);if(my!==sSeq)return;
   const q=fx.text,hint=fixHint(fx,q0,"data-exact"),bolP=bolSearch(q),wP=webSearch(q,6);
   if(q!==q0)kw=await kwAsk(kwTextOf(q))||kw;
-  const ppP=ppAsk(kwTextOf(q));await Promise.race([ppP,new Promise(r=>setTimeout(r,1500))]); // aanbiedingen: niet lang op wachten
-  let {res,err}=await localSearch(q,5000);err=err||!kw;const w=await wP;
+  const ppP=ppAsk(kwTextOf(q));let {res,err}=await localSearch(q,5000),w=[];err=err||!kw;
   if(my!==sSeq)return;
   const headOf=(b,hits)=>`<div class="sres">${hint}${res.length||err?localHTML(res,err,hits,{q,groups:4,per:3,single:6,kw:kw&&kw.url}):""}${webHTML(mergeWeb(w,b))}<h3>Alle voedingsmiddelen</h3>`;
   let head=headOf([]);
   const cmp=`<button class="sr" data-q="${esc(q)}"><span><strong>Prijzen vergelijken voor ‘${esc(q)}’</strong><span class="sub">zoekt per supermarkt het best passende product</span></span><span class="r">›</span></button></div>`;
-  setOut(head+`<p class="mut">Zoeken…</p>`+cmp);
+  setOut(head+`<p class="mut">Zoeken…</p>`+cmp); // de supermarktprijzen staan er meteen; aanbiedingen en webshops vullen zich aan
+  w=(await Promise.all([soon(wP,1500,[]),soon(ppP,1500)]))[0];({res}=await localSearch(q,5000));
+  if(my!==sSeq)return;
+  head=headOf([]);setOut(head+`<p class="mut">Zoeken…</p>`+cmp);
   const [r,b]=await Promise.all([offNameSearch(q),bolP]);
   if(my!==sSeq)return;
   head=headOf(b,r.error?null:r.items);
@@ -8046,7 +8078,7 @@ async function fullSearch(q0){
 // Sites zonder open koppeling (Marktplaats, Amazon …) krijgen alleen een link naar hun eigen zoekresultaten.
 const HAS_WORLD=typeof World!=="undefined";
 const LAND={NL:"Nederland",DE:"Duitsland",BE:"België",FR:"Frankrijk",AT:"Oostenrijk",IT:"Italië",ES:"Spanje",IE:"Ierland",LU:"Luxemburg",PL:"Polen",GB:"Verenigd Koninkrijk",US:"Verenigde Staten",CN:"China",HK:"Hongkong"};
-let zSeq=0,zFilter="alles",zLast=null,zExact="",zSeen=null,zHtml="";
+let zSeq=0,zFilter="alles",zLast=null,zExact="",zSeen=null,zHtml="",zDrawn="";
 // Tijdelijk eenvoudig (4-12-2026): Alles/Nieuw/Tweedehands/Buitenland en de links naar tweedehandssites uit beeld,
 // supermarkt vanzelf per soort. De volledige versie zit er nog: bewaarde instelling zoekAlles = true zet hem terug.
 const ZOEK_SIMPEL=!store.get("zoekAlles",false),USED_LINKS=["Marktplaats","2dehands","eBay"];
@@ -8073,7 +8105,7 @@ async function worldSearch(raw){
   const rq=HAS_BOOK?Recipe.recipeWords(q):null;if(rq!=null){$("zoekInput").value=rq;openBook();return} // "recept lasagne"
   if(HAS_BOOK&&!book)loadBook().then(b=>{if(b&&my===zSeq&&zLast&&zLast.raw===q)drawWorld()});
   if(q.length<2){$("zoekOut").innerHTML=`<p class="mut">Typ minstens 2 letters of een barcode.</p>`;return}
-  $("zoekOut").innerHTML=`<p class="mut">Zoeken in alle bronnen…</p>`;setNote(null);
+  $("zoekOut").innerHTML=`<p class="mut">Zoeken in alle bronnen…</p>`;zDrawn="";setNote(null);
   const code=/^\d{8,14}$/.test(q)?q:"";
   let kw=code?null:await kwAsk(kwTextOf(q));if(my!==zSeq)return;
   const fx=code?{text:q,fixes:[]}:await fixQuery(q,zExact===q,kw);
@@ -8081,13 +8113,21 @@ async function worldSearch(raw){
   const nm=code?await nameForCode(code):{name:fx.text,bolHit:null};
   if(my!==zSeq)return;
   const name=nm.name;
-  const [loc,w,b,e,fl,pp]=await Promise.all([name?kwAsk(kwTextOf(name)).then(k=>{kw=k||kw;return localSearch(name,ZOEK_SIMPEL?5000:8)}):{res:[]},name?webSearch(name,8):[],name?bolSearch(name):[],ebayGet(code||name),name?loadFolders():null,name&&HAS_PP?ppAsk(KoopWizer.queryText({q:name})):[]]);
-  if(my!==zSeq)return;
+  // De supermarktprijzen meteen in beeld; webshops, aanbiedingen en productdatabases vullen zich aan.
+  let drawn=null;
+  const show=(loc,[w,b,e,fl,pp],busy)=>{
   const bols=b.concat(nm.bolHit&&nm.bolHit.price>0&&!b.some(x=>x.ean===nm.bolHit.ean)?[{ean:nm.bolHit.ean||code,name:nm.bolHit.name,price:nm.bolHit.price,url:nm.bolHit.url,img:nm.bolHit.img}]:[]);
   const web=mergeWeb(w,bols).map(g=>{const bh=bols.find(x=>x.ean&&x.ean===g.ean);return bh&&g.shops===1&&g.cheapest==="bol"?{...g,url:bh.url,img:g.img||bh.img}:g});
-  zLast={q:name||q,code,raw:q,fx,rows:World.rows({local:loc.res.slice(0,8),web,ebay:e.items}),loc:loc.res,kw:kw&&kw.url,e,locErr:!!name&&!kw,folders:name&&(fl||pp.length)?realOffers([...pp,...(fl||[])],name):[]};
+  zLast=drawn={...(drawn&&drawn.products?{products:drawn.products}:{}),busy,q:name||q,code,raw:q,fx,rows:World.rows({local:loc.res.slice(0,8),web,ebay:e.items}),loc:loc.res,kw:kw&&kw.url,e,locErr:!!name&&!kw,folders:name&&(fl||pp.length)?realOffers([...pp,...(fl||[])],name):[]};
   drawWorld();
-  if(name)loadWorldProducts(name,my);
+  };
+  const go=()=>{if(name&&drawn)loadWorldProducts(name,my)};
+  const locP=name?kwAsk(kwTextOf(name)).then(k=>{kw=k||kw;return localSearch(name,ZOEK_SIMPEL?5000:8)}):Promise.resolve({res:[]});
+  const restP=Promise.all([name?soon(webSearch(name,8),5000,[]):[],name?bolSearch(name):[],ebayGet(code||name),name?soon(loadFolders(),5000,null):null,name&&HAS_PP?ppAsk(KoopWizer.queryText({q:name})):[]]);
+  const loc=await locP;if(my!==zSeq)return;
+  const first=loc.res.length>0;if(first){show(loc,[[],[],{items:[],off:true},null,[]],true);go()}
+  const rest=await restP;if(my!==zSeq)return;
+  show(loc,rest,false);if(!first)go();
   // Foto's bij supermarktresultaten (die hebben er zelf geen): één zoekopdracht bij Open Food Facts, dan via de barcode.
   const sup=zLast.rows.filter(r=>r.src==="super"&&!photoCache.get(r.q));
   if(!sup.length||!HAS_PIC||!name)return;
@@ -8172,6 +8212,14 @@ function moreLinks(z,links){
 }
 const PARTNER="Links kunnen partnerlinks zijn: de app krijgt dan een vergoeding, jij betaalt niets extra.";
 function setNote(z){const t=z?worldNote(z):"";$("zoekNote").textContent=t;$("zoekNoteBox").hidden=!t||zMode==="rec";$("zoekPartner").textContent=z?PARTNER:""}
+// Opnieuw tekenen als er iets bij komt: niet als er niets verandert, en wat je openklapte blijft open.
+function zOut(h){
+  const el=$("zoekOut"),all=()=>el.querySelectorAll?[...el.querySelectorAll("details")]:[],nm=x=>x.firstElementChild?x.firstElementChild.textContent:"";
+  if(h===zHtml&&el.innerHTML&&zDrawn===zLast.q)return;
+  const open=zDrawn===zLast.q?all().filter(x=>x.open).map(nm):[];
+  zHtml=h;zDrawn=zLast.q;el.innerHTML=h;
+  if(open.length)for(const x of all())if(open.includes(nm(x)))x.open=true;
+}
 function drawWorld(){
   const z=zLast;if(!z)return;
   const g=World.group(z.rows,z.code||z.q),n=g.nieuw.length+g.tweedehands.length+g.buitenland.length;
@@ -8183,7 +8231,7 @@ function drawWorld(){
       +(folders?`<h3 class="zh"><span>${z.folders.some(o=>o.pp)?"Deze week in de aanbieding":"In de folder deze week"}</span><span>${z.folders.some(o=>o.pp)?"laag naar hoog":"aanbiedingen"}</span></h3>`+z.folders.map(folderRow).join(""):"")
       +prodSection(z)+bookLine(z)+moreLinks(z,links);
     if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
-    zHtml=h;$("zoekOut").innerHTML=h;setNote(z);return;
+    zOut(h);setNote(z);return;
   }
   const sec=(k,title,sub)=>{if(zFilter!=="alles"&&zFilter!==k)return "";const rs=g[k];if(!rs.length)return zFilter===k?`<h3 class="zh"><span>${title}</span><span></span></h3><p class="mut">Niets gevonden.</p>`:"";return `<h3 class="zh"><span>${title}</span><span>${sub}</span></h3>`+rs.map(worldRow).join("")};
   let h=fixHint(z.fx,z.raw,"data-zexact")+bookTop(z)+(n||(z.folders&&z.folders.length)?"":`<p class="mut">Geen winkelprijzen gevonden voor ‘${esc(z.q)}’.${z.products&&!z.products.length?" Probeer andere woorden, of kijk via de links hieronder.":""}</p>`)
@@ -8192,7 +8240,7 @@ function drawWorld(){
     +prodSection(z)
     +bookLine(z)+moreLinks(z,links);
   if(zSeen)h=markSeen(h,zSeen.attr,zSeen.val);
-  zHtml=h;$("zoekOut").innerHTML=h;
+  zOut(h);
   setNote(z);
 }
 $("zoekForm").addEventListener("submit",e=>{e.preventDefault();if(zMode==="rec"){bkCur=null;drawBook();const i=$("zoekInput");if(i.blur)i.blur();return}worldSearch($("zoekInput").value)});
@@ -8352,7 +8400,7 @@ const meldShow=()=>{showTab("more");$("meldBox").open=true;$("meldBox").scrollIn
 $("meldMenu").addEventListener("click",meldShow);$("meldTip").addEventListener("click",meldShow);
 // Op een melding getikt: naar "Deze week in de aanbieding" op het beginscherm.
 function openDeals(){dealGo=Date.now();dealsAll=true;showTab("scan");if($("scanView").dataset.mode==="prod")newScan();if(dealsFor.length)drawDeals();else if(dealN)refreshDeals()} // dealN 0: de app start net, dan komt refreshDeals vanzelf
-if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.open==="aanbiedingen")openDeals()});
+if("serviceWorker" in navigator&&navigator.serviceWorker.addEventListener)navigator.serviceWorker.addEventListener("message",e=>{const m=e.data||{};if(m.open==="aanbiedingen")openDeals();else if(m.version)newVersion(m.version)}); // de app opende vanaf de telefoon en intussen kwam er een nieuwe versie binnen
 if(store.get("meldWeg",[]).length)setTimeout(()=>meld?null:meldClear(),5000);
 let toastT=0;
 function toast(t){const el=$("toast");el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},2200)}
