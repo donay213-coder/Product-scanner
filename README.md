@@ -3,7 +3,7 @@
 Scan een barcode met je telefooncamera en zie bij welke winkel het product het goedkoopst is.
 De app is een PWA: je kunt hem op je beginscherm zetten. Online: https://donay213-coder.github.io/Product-scanner/
 
-Bronnen: Open Food Facts, Open Prices, KoopWizer, Checkjebon, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops
+Bronnen: Open Food Facts, Open Prices, KoopWizer, Checkjebon, PrijsProfeet, weekfolders (folder_scraper, MIT), dagelijkse productbestanden van webshops
 via partnerprogramma's en (na aansluiten) bol en eBay live via `worker/bol-worker.mjs`.
 Links naar webshops kunnen partnerlinks zijn: koop je via zo'n link iets, dan krijgt de app een vergoeding van de winkel. Je betaalt niets extra.
 
@@ -44,6 +44,7 @@ De camera werkt alleen via **https** (of localhost). Voor gebruik op je telefoon
 | Open Food Facts | productnaam, merk, inhoud, foto, Nutri-Score, categorie, vegetarisch/vegan en allergenen | gratis, op barcode; ook zoeken per categorie voor gezondere alternatieven. Gegevens onder de ODbL-licentie: bron vermelden |
 | Open Prices | prijzen die gebruikers hebben ingestuurd, incl. "aanbieding"-vlag | dun voor NL-producten |
 | KoopWizer (gratis API, met bronvermelding) | online prijzen van AH, Jumbo, Dirk, Hoogvliet, DekaMarkt, Vomar, Poiesz, Aldi en Ekoplaza, elke nacht bijgewerkt | per product of zoekwoord opgevraagd, niet tijdens het typen; hooguit 45 vragen per minuut; antwoorden blijven 7 dagen op de telefoon (`lib/koopwizer.js`) |
+| PrijsProfeet (gratis laag, met bronvermelding) | aanbiedingen van deze week bij negentien Nederlandse supermarkten, elke nacht bijgewerkt | via de eigen server (`/acties`), per product of zoekwoord; server bewaart 6 uur, telefoon 12 uur (samen hooguit 24 uur, dat moet van hen). Een gewone korting telt als prijs; "2 voor" en "1+1 gratis" staan er alleen bij (`lib/prijsprofeet.js`) |
 | Checkjebon (MIT) | reserve, en winkels die KoopWizer niet heeft: online prijzen van o.a. AH, Jumbo, Plus, Dirk, Hoogvliet, Vomar, Coop, SPAR, Jan Linders | geen barcodes: de app koppelt op merk + naam + inhoud |
 | UPCitemdb | naam en webshopaanbiedingen voor niet-voedingsproducten | gratis proefversie, beperkt aantal per dag |
 | Webshops (partnerprogramma's) | actuele prijzen van o.a. Coolblue, Praxis, Hema, Blokker, bol: van weegschaal en koelkast tot boormachine en cement | dagelijks bestand `catalog.json` op de tak `catalogus`, gemaakt door de taak Webshopcatalogus uit de productbestanden van Awin, TradeTracker, Daisycon en dergelijke. Links kunnen partnerlinks zijn (vergoeding bij een aankoop) |
@@ -123,7 +124,8 @@ Google Shopping, Tweakers Pricewatch, Beslist, bol, Coolblue, enzovoort), omdat 
 - Een product op je lijstje zonder bekende grootte (bijvoorbeeld ooit gezocht op alleen "pindakaas") wordt niet meer ververst: de oude prijs blijft staan. Zoek het opnieuw op met grootte.
 - De dataset wordt elke 6 uur ververst; zie `/api/health`.
 - Webshopprijzen zijn er pas als een winkel je aanvraag in een partnerprogramma heeft goedgekeurd; tot die tijd zijn er alleen de knoppen naar de winkels. bol werkt niet met een productbestand maar met een API met geheime sleutel; daarvoor is later nog een kleine tussenserver nodig.
-- Weekaanbiedingen komen uit de weekfolders van AH, Jumbo, Hoogvliet, Aldi en Nettorama (folder_scraper, open bestand). Andere ketens en acties buiten de folder ontbreken, en de koppeling aan een product gaat op naam: controleer de actie in de winkel.
+- Weekaanbiedingen komen van PrijsProfeet (negentien ketens, alleen met de eigen server) en uit de weekfolders van AH, Jumbo, Hoogvliet, Aldi en Nettorama (folder_scraper, open bestand). Heeft PrijsProfeet bij een winkel een treffer, dan vervalt de folder van die winkel. De koppeling aan een product gaat op barcode of op naam: controleer de actie in de winkel.
+- PrijsProfeet werkt zonder sleutel (120 zoekopdrachten per minuut voor alle gebruikers samen). Wordt dat te weinig: vraag op prijsprofeet.nl/api een gratis sleutel aan en zet hem in Cloudflare als `PRIJSPROFEET_KEY` (Secret), nooit in de app of op GitHub. De gewone prijzen van PrijsProfeet zijn betaald (Pro of Business) en zitten niet in de app. De gegevens mogen niet als bestand op GitHub gezet worden (voorwaarden art. 7).
 - Huismerken worden herkend aan de merknaam vooraan (AH, Jumbo, 1 de Beste enzovoort). Bij Lidl staat het merk niet in de naam; daar telt een product als eigen merk als alle woorden ook in huismerken van andere winkels voorkomen. Huismerk, beste koop, verdelen en delen werken alleen in de statische versie (GitHub Pages).
 - Gezondere alternatieven en voorkeuren (vegetarisch, vegan, allergenen) komen uit Open Food Facts, ingevuld door vrijwilligers en vaak onvolledig. De app zegt alleen "past" bij een duidelijke melding; ontbreken ingrediënten, dan is het "onbekend" en wordt zo'n alternatief overgeslagen. Dit is geen medisch advies; controleer altijd de verpakking. Alleen in de statische versie.
 - Open Food Facts staat 10 zoekopdrachten en 15 productopvragen per minuut per IP toe; bij rechtstreekse aanvragen vanaf de telefoon geldt dat per gebruiker. Zoekresultaten worden per sessie bewaard.

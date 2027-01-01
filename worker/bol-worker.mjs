@@ -3,7 +3,8 @@
 //  - bol (Marketing Catalog API): de geheime bol-sleutel staat hier, niet in de app;
 //  - MusicBrainz (muziek): wil een eigen User-Agent met contactadres, dat kan een browser niet;
 //  - UPCitemdb (overige barcodes): staat alleen verzoeken van zijn eigen website toe;
-//  - eBay (Browse API): zoeken op eBay Nederland, Duitsland en België; de eBay-sleutel staat hier, niet in de app.
+//  - eBay (Browse API): zoeken op eBay Nederland, Duitsland en België; de eBay-sleutel staat hier, niet in de app;
+//  - PrijsProfeet (aanbiedingen van supermarkten): staat geen verzoeken vanuit een andere website toe.
 // Werkt ook zonder bol- of eBay-sleutels: dan doet hij wat wel kan.
 //
 // Instellen in Cloudflare (Worker → Settings → Variables and Secrets), alles optioneel:
@@ -15,6 +16,7 @@
 //   EBAY_CLIENT_SECRET Cert ID (Client Secret) daarbij                                    (Secret)
 //   EBAY_CAMPAIGN_ID   campagne-ID uit eBay Partner Network (voor de vergoeding)          (Text, optioneel)
 //   EBAY_MARKETS       welke eBay-landen (standaard EBAY_NL,EBAY_DE,EBAY_BE; alleen euro-landen)  (Text, optioneel)
+//   PRIJSPROFEET_KEY   gratis sleutel van prijsprofeet.nl/api; werkt ook zonder, met een lagere limiet (Secret, optioneel)
 //   ALLOWED_ORIGINS    websites die deze server mogen gebruiken (standaard https://donay213-coder.github.io)
 //   LIJSTEN            opslagvakken (Durable Object, class Lijst) voor samen-lijstjes; staat in wrangler.jsonc, Cloudflare maakt ze zelf
 //   LISTS of OPSLAG    KV-opslag (Storage & Databases → KV): gedeelde kassabonprijzen, en samen-lijstjes als LIJSTEN er niet is (optioneel)
@@ -26,6 +28,7 @@
 //   /mb/<barcode>    MusicBrainz-uitgaven met deze barcode (antwoord van MusicBrainz ongewijzigd)
 //   /upc/<barcode>   UPCitemdb (antwoord ongewijzigd; gratis 100 per dag, daarom lang bewaard)
 //   /ebay?q=<tekst>  eBay-aanbiedingen (Kopen-direct) in euro: prijs, verzendkosten, nieuw of gebruikt
+//   /acties?q=<tekst> aanbiedingen van deze week bij supermarkten (PrijsProfeet), 6 uur bewaard
 //   /lijst           POST: nieuw samen-lijstje; /lijst/<id> GET ophalen, PUT bijwerken (met versie), DELETE stoppen voor iedereen
 
 const API = 'https://api.bol.com/marketing/catalog/v1';
@@ -200,6 +203,30 @@ async function tankList(env, ctx, lat, lng, type) {
     dist: typeof x.dist === 'number' ? x.dist : null, price: typeof x.price === 'number' && x.price > 0 ? x.price : null, open: x.isOpen !== false, lat: x.lat, lng: x.lng,
   }));
   return { body: { stations, type, source: TANK_SOURCE, license: 'CC BY 4.0', link: 'https://www.tankerkoenig.de' }, status: 200, ttl: 300 };
+}
+
+// Aanbiedingen van PrijsProfeet. Werkt zonder sleutel. Voorwaarden: alleen opvragen waar iemand naar kijkt, hooguit 24 uur bewaren,
+// niet als eigen gegevensbron aanbieden (daarom alleen voor onze eigen app, zie ALLOWED_ORIGINS), en in de app de bron met link tonen.
+const PP_SEARCH = 'https://www.prijsprofeet.nl/api/v1/search';
+const PP_TTL = 6 * 3600;
+async function ppSearch(env, q) {
+  const qs = new URLSearchParams({ q, promotion_status: 'active', page_size: '50' });
+  let r;
+  try {
+    r = await fetch(PP_SEARCH + '?' + qs, { headers: { accept: 'application/json', 'user-agent': 'boodschappen-app/1.0', ...(env.PRIJSPROFEET_KEY ? { 'x-api-key': env.PRIJSPROFEET_KEY } : {}) }, signal: AbortSignal.timeout(6000) });
+  } catch (e) { throw new Fail('PrijsProfeet geeft geen antwoord'); }
+  if (r.status === 429) return { body: { error: 'PrijsProfeet: even te veel vragen' }, status: 429, ttl: 0 };
+  if (!r.ok) throw new Fail('PrijsProfeet geeft een fout (' + r.status + ')');
+  const j = await r.json().catch(() => null);
+  if (!j || !Array.isArray(j.results)) throw new Fail('PrijsProfeet: antwoord onleesbaar');
+  const s = (v, n) => (v == null || v === '' ? undefined : String(v).slice(0, n)), num = (v) => (typeof v === 'number' && v > 0 ? v : undefined);
+  const items = j.results.filter((x) => x && x.name && x.retailer && (!x.promotion_status || x.promotion_status === 'active') && (!x.currency || x.currency === 'EUR')).slice(0, 50).map((x) => ({
+    r: s(x.retailer, 30), n: s(x.name, 160), b: s(x.brand, 60), q: s(x.quantity, 40), e: s(x.ean, 14), p: num(x.price), o: num(x.original_price),
+    d: Array.isArray(x.promotional_keywords) && x.promotional_keywords.length ? x.promotional_keywords.slice(0, 3).map((k) => s(k, 60)) : undefined,
+    t: s(x.promotion_type, 20), mq: num(x.multi_buy_quantity), mp: num(x.multi_buy_price), lp: num(x.loyalty_price), l: s(x.loyalty_program, 30), c: s(x.card_required, 30),
+    f: s(x.valid_from, 10), u: s(x.valid_until, 10), ue: x.valid_until_estimated === true || undefined, s: x.in_store_only === true || undefined, on: x.online_only === true || undefined, url: s(x.product_url, 300),
+  }));
+  return { body: { items, source: 'PrijsProfeet', link: 'https://www.prijsprofeet.nl' }, status: 200, ttl: PP_TTL };
 }
 
 async function withCache(ctx, key, origin, build) {
@@ -455,6 +482,11 @@ export default {
         if (!hasTank(env)) return json({ stations: [], disabled: true }, 200, origin);
         const la = Number(lat.toFixed(2)), ln = Number(lng.toFixed(2)); // ~1 km: genoeg voor "bij mij in de buurt", en beter voor je privacy
         return await withCache(ctx, `tank/${type}/${la}/${ln}`, origin, () => tankList(env, ctx, la, ln, type));
+      }
+      if (u.pathname === '/acties') {
+        const q = String(u.searchParams.get('q') || '').replace(/[*?]/g, ' ').trim().replace(/\s+/g, ' ');
+        if (q.length < 2 || q.length > 100) return json({ error: 'zoekterm van 2 tot 100 tekens' }, 400, origin);
+        return await withCache(ctx, 'acties/' + encodeURIComponent(q.toLowerCase()), origin, () => ppSearch(env, q));
       }
       if (u.pathname === '/ebay') {
         const q = String(u.searchParams.get('q') || '').trim().replace(/\s+/g, ' ');
