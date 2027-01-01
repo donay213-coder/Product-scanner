@@ -22,11 +22,20 @@ test('vraagt alleen lopende aanbiedingen op, zonder gegevens van de gebruiker; a
   const r = await call('/acties?q=' + encodeURIComponent(' Calvé  pindakaas '));
   assert.strictEqual(r.status, 200);
   assert.strictEqual(calls[0].u.origin + calls[0].u.pathname, 'https://www.prijsprofeet.nl/api/v1/search');
-  assert.deepStrictEqual(Object.fromEntries(calls[0].u.searchParams), { q: 'Calvé pindakaas', promotion_status: 'active', page_size: '50' });
+  assert.deepStrictEqual(Object.fromEntries(calls[0].u.searchParams), { q: 'Calvé pindakaas', page_size: '100' });
   const sent = JSON.stringify(calls[0].h);
   assert.ok(!/1\.2\.3\.4|donay|github|x-api-key/i.test(sent), sent); assert.ok(!/bot|crawler|spider|slurp/i.test(sent), 'zulke namen weigert PrijsProfeet');
   assert.deepStrictEqual(r.json, { items: [{ r: 'plus', n: 'Calvé Pindakaas', b: 'Calvé', q: '650 g', e: '8712100000000', p: 3.49, o: 4.99, d: ['30% korting'], t: 'percentage', f: '2026-12-28', u: '2027-01-03', ue: true, url: 'https://www.plus.nl/product/1' }], source: 'PrijsProfeet', link: 'https://www.prijsprofeet.nl' });
   const o = P.parse(r.json)[0]; assert.deepStrictEqual([o.shop, o.price, o.guessed], ['Plus', 3.49, true], 'de app begrijpt het antwoord');
+});
+
+test('gewone prijs bij Albert Heijn en Jumbo gaat apart mee, ook van een aanbieding die nog komt (die zelf niet)', async () => {
+  const J1 = 'https://www.jumbo.com/producten/coca-cola-zero-sugar-6-x-1,5-l-712419PAK', A1 = 'https://www.ah.nl/producten/product/wi67881/red-bull';
+  const { call } = await setup(() => J({ results: [R({ retailer: 'jumbo', product_url: J1, price: 12.46, original_price: 14.95 }), R({ retailer: 'albert_heijn', product_url: A1, price: 5, original_price: 7.15, promotion_status: 'upcoming' }), R(), R({ retailer: 'jumbo', product_url: 'https://www.jumbo.com/', original_price: 3 }), R({ retailer: 'albert_heijn', product_url: A1 + '2', original_price: null }), null] }));
+  const r = await call('/acties?q=cola');
+  assert.deepStrictEqual(r.json.g, { 'jumbo|712419PAK': 14.95, 'ah|wi67881': 7.15 }); assert.strictEqual(r.json.items.length, 4, 'de komende aanbieding staat er niet tussen');
+  const K = require('../lib/koopwizer'); assert.deepStrictEqual(Object.keys(r.json.g), [K.artOf('jumbo', J1), K.artOf('ah', A1)], 'zelfde artikel als in de app');
+  assert.deepStrictEqual(P.regular(r.json), r.json.g);
 });
 
 test('zelfde vraag binnen 6 uur: uit de bewaarde antwoorden', async () => {

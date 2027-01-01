@@ -209,8 +209,14 @@ async function tankList(env, ctx, lat, lng, type) {
 // niet als eigen gegevensbron aanbieden (daarom alleen voor onze eigen app, zie ALLOWED_ORIGINS), en in de app de bron met link tonen.
 const PP_SEARCH = 'https://www.prijsprofeet.nl/api/v1/search';
 const PP_TTL = 6 * 3600;
+// g: de gewone prijs (zonder korting) bij Albert Heijn en Jumbo, ook van aanbiedingen die nog komen: daar loopt KoopWizer achter.
+// Het artikel uit de link, net als artOf in lib/koopwizer.js (een test bewaakt dat).
+const ppArt = (r, url) => {
+  const u = String(url || '').split(/[?#]/)[0], m = r === 'jumbo' ? /\/producten\/.*-(\d+[a-z]+)\/?$/i.exec(u) : r === 'albert_heijn' ? /\/(wi\d+)(?:\/|$)/i.exec(u) : null;
+  return m ? (r === 'jumbo' ? 'jumbo|' + m[1].toUpperCase() : 'ah|' + m[1].toLowerCase()) : '';
+};
 async function ppSearch(env, q) {
-  const qs = new URLSearchParams({ q, promotion_status: 'active', page_size: '50' });
+  const qs = new URLSearchParams({ q, page_size: '100' }); // eerst wat nu loopt, daarna wat nog komt
   let r;
   try {
     r = await fetch(PP_SEARCH + '?' + qs, { headers: { accept: 'application/json', 'user-agent': 'boodschappen-app/1.0', ...(env.PRIJSPROFEET_KEY ? { 'x-api-key': env.PRIJSPROFEET_KEY } : {}) }, signal: AbortSignal.timeout(6000) });
@@ -226,7 +232,9 @@ async function ppSearch(env, q) {
     t: s(x.promotion_type, 20), mq: num(x.multi_buy_quantity), mp: num(x.multi_buy_price), lp: num(x.loyalty_price), l: s(x.loyalty_program, 30), c: s(x.card_required, 30),
     f: s(x.valid_from, 10), u: s(x.valid_until, 10), ue: x.valid_until_estimated === true || undefined, s: x.in_store_only === true || undefined, on: x.online_only === true || undefined, url: s(x.product_url, 300),
   }));
-  return { body: { items, source: 'PrijsProfeet', link: 'https://www.prijsprofeet.nl' }, status: 200, ttl: PP_TTL };
+  const g = {};
+  for (const x of j.results) { const k = x && (!x.currency || x.currency === 'EUR') && ppArt(x.retailer, x.product_url), p = num(x && x.original_price); if (k && p && !(x.price > p)) g[k] = p; }
+  return { body: { items, ...(Object.keys(g).length ? { g } : {}), source: 'PrijsProfeet', link: 'https://www.prijsprofeet.nl' }, status: 200, ttl: PP_TTL };
 }
 
 async function withCache(ctx, key, origin, build) {
