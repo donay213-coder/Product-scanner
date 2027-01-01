@@ -106,7 +106,7 @@ test('zoekt iemand een soort of een merk? Bij een soort vraagt de app ook de goe
   assert.strictEqual(K.second('calve pindakaas', items), null);
   assert.deepStrictEqual(K.second('pindakaas', items), { q: 'pindakaas', cheap: true });
   assert.strictEqual(K.second('pindakaas', []), null, 'niets gevonden: dan ook geen goedkoopste');
-  for (const [q, want] of [['Tomaten', 'trostomaten'], ['sinaasappels', 'handsinaasappels'], ['appel', 'elstar appels'], ['paprika\'s', 'paprika rood'], ['wortels', 'winterpeen'], ['sla', 'ijsbergsla']]) assert.deepStrictEqual(K.second(q, items), { q: want, cheap: false }, q);
+  for (const [q, want] of [['Tomaten', 'trostomaten'], ['sinaasappels', 'handsinaasappels'], ['appel', 'elstar appels'], ['paprika\'s', 'paprika rood'], ['wortels', 'winterpeen'], ['sla', 'ijsbergsla'], ['eieren', 'scharreleieren'], ['bloem', 'tarwebloem'], ['suiker', 'kristalsuiker'], ['gehakt', 'half om half gehakt']]) assert.deepStrictEqual(K.second(q, items), { q: want, cheap: false }, q);
   assert.deepStrictEqual(K.second('gepelde tomaten', items), { q: 'gepelde tomaten', cheap: true });
 });
 

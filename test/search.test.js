@@ -345,11 +345,14 @@ test('zoeken op verse groente en fruit: trostomaten zijn tomaten, aardappels gee
   const A = require('../lib/aisles');
   const ch = [{ key: 'dirk', items: [
     shopItem('Trostomaten', '', 1.9, '', 'groente'), shopItem('Tomaten Ketchup', 'Heinz', 1.99, '400 ml', 'conserven'), shopItem('Handsinaasappels', '', 1.98, '1 kg', 'groente'), shopItem('Sinaasappel', 'Taksi', 1.99, '1,5 l', 'dranken'),
-    shopItem('Elstar appels', '', 1.99, '', 'groente'), shopItem('Zoete aardappels', '', 1.49, '', 'groente'), shopItem('Paprika', 'Pringles', 1.32, '', 'snoep'), shopItem('Paprika rood', '', 0.89, '', 'groente'), shopItem('Winterpeen', '', 0.98, '1 kg', 'groente'), shopItem('Wortelen extra fijn', 'Hak', 1.49, '370 g', 'conserven')] }];
+    shopItem('Elstar appels', '', 1.99, '', 'groente'), shopItem('Zoete aardappels', '', 1.49, '', 'groente'), shopItem('Paprika', 'Pringles', 1.32, '', 'snoep'), shopItem('Paprika rood', '', 0.89, '', 'groente'), shopItem('Winterpeen', '', 0.98, '1 kg', 'groente'), shopItem('Wortelen extra fijn', 'Hak', 1.49, '370 g', 'conserven'),
+    shopItem('Scharreleieren M/L', 'AH', 2.59, '', 'zuivel'), shopItem('Ei salade', 'Johma', 2.19, '', 'kaas'), shopItem('Chocolademelk', 'Chocomel', 2.1, '1 l', 'zuivel'), shopItem('Halfvolle melk', 'Campina', 1.49, '1 l', 'zuivel')] }];
   const ix = S.buildIndex(ch), kinds = (q) => S.groupKinds(S.searchLocal(ix, q, { max: 50 }).filter((r) => r.score >= 3), A.byName, { q }).map((g) => [g.key, g.items.map((i) => i.name).join()]);
   assert.deepStrictEqual(kinds('tomaten'), [['groente', 'Trostomaten'], ['conserven', 'Heinz Tomaten Ketchup']]);
   assert.deepStrictEqual(kinds('sinaasappels'), [['groente', 'Handsinaasappels'], ['dranken', 'Taksi Sinaasappel']]);
   assert.deepStrictEqual(kinds('appels'), [['groente', 'Elstar appels']]);
   assert.deepStrictEqual(kinds('paprika'), [['groente', 'Paprika rood'], ['snoep', 'Pringles Paprika']]);
+  for (const q of ['ei', 'eieren']) assert.strictEqual(kinds(q)[0].join(), 'zuivel,AH Scharreleieren M/L', q);
+  assert.deepStrictEqual(kinds('melk'), [['zuivel', 'Campina Halfvolle melk']], 'chocolademelk is geen melk');
   assert.deepStrictEqual(kinds('wortels'), [['groente', 'Winterpeen'], ['conserven', 'Hak Wortelen extra fijn']]);
 });

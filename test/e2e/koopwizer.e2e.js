@@ -42,7 +42,7 @@ const delen = [async () => {
   ok(/href="https:\/\/www\.dirk\.nl\/boodschappen[^"]*44287"/.test(t.els.prices.innerHTML), 'link naar het product bij de winkel');
 
   // Nog een keer: geen nieuwe vraag binnen zes uur
-  const n = ASK(t).length;
+  await t.wait(600); const n = ASK(t).length; // eerst de vragen voor goedkopere keuzes laten uitlopen
   await t.scan('8710908000000');
   ok(ASK(t).length === n, 'hetzelfde product: niet nog eens vragen');
 

@@ -81,3 +81,17 @@ test('opties per ingrediënt: alleen echte kandidaten, eerst bij jouw winkel, pe
   assert.deepEqual(boter.map((o) => o.name), ['Roomboter ongezouten', 'AH Roomboter gezouten'], 'geen roombotertaartjes');
   assert.deepEqual(opts('saffraan', 'Lidl', null), []);
 });
+
+test('met de namen van KoopWizer: één ei, rode uien, winterpeen, tarwebloem en half-om-half gehakt', () => {
+  assert.deepEqual(['2 grote rode uien', 'verse basilicum', '1 ei', 'volle melk', 'verse'].map((x) => R.askText(x)), ['rode uien', 'basilicum', 'ei', 'volle melk', 'verse']);
+  const K = require('../lib/koopwizer');
+  const it = (name, price, aisle, size) => { const x = K.item({ name, brand: '', price, size }); x.aisle = aisle; return x; };
+  const idx = S.buildIndex([{ key: 'dirk', items: [it('Scharreleieren M/L', 2.49, 'zuivel'), it('Ei salade', 1.99, 'kaas'), it('Surprise ei', 1.29, 'snoep'), it('Rode uien', 0.95, 'groente'), it('Uien', 0.79, 'groente'),
+    it('Winterpeen', 0.98, 'groente', '1 kg'), it('Luchtverfrisser bloemen', 0.85, 'huishouden'), it('Tarwebloem', 0.8, 'ontbijt'), it('Kruidenmix voor gehakt', 0.69, 'conserven', '40 g'), it('Half-om-half gehakt', 3.49, 'vlees')] }], () => 'Dirk');
+  const names = (name) => R.options(S.searchLocal(idx, R.searchQuery(name), { max: 300 }), name, 'Dirk', {}).map((o) => o.name);
+  assert.deepEqual(names('ei'), ['Scharreleieren M/L']);
+  assert.deepEqual(names('rode ui'), ['Rode uien']);
+  assert.deepEqual(names('wortels'), ['Winterpeen']);
+  assert.deepEqual(names('bloem'), ['Tarwebloem']);
+  assert.deepEqual(names('gehakt'), ['Half-om-half gehakt']);
+});

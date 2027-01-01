@@ -141,7 +141,7 @@ a.btn{text-decoration:none}a.btn.pri{background:var(--ink);color:var(--bg)}
 .chk{width:44px;padding:0;justify-content:center;font-size:20px}
 .qty{display:flex;align-items:center;gap:4px;justify-content:flex-end}.qty button{width:36px;min-height:36px;padding:0;justify-content:center}
 .lt{text-align:right;font-weight:800;white-space:nowrap}
-.tot{display:flex;justify-content:space-between;font-weight:800;font-size:18px;padding:12px 0 4px}
+.tot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800;font-size:18px;padding:12px 0 4px}
 .upd{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:var(--bg);padding:10px 14px;font-weight:600}.upd[hidden]{display:none}.upd button{flex:none;white-space:nowrap;background:var(--bg);color:var(--ink);border:0;border-radius:8px;padding:8px 14px;font:inherit;min-height:40px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;max-width:90vw;text-align:center}
 .addform{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
@@ -432,7 +432,7 @@ h3.lsec span:last-child{font-style:normal;font-weight:700;font-size:15px}
 .addrow input{border-radius:999px;padding:0 18px}
 .addrow button{border-radius:50%;background:var(--tag);color:#000}
 #listTotal.tot:not(:empty){align-items:flex-end;margin:10px -16px 0;padding:24px 16px 12px;background:var(--tag);color:#000;font-size:20px;clip-path:polygon(0 12px,100% 0,100% 100%,0 100%)}
-#listTotal span:last-child{font-size:30px;line-height:1}
+#listTotal span:last-child{margin-left:auto;font-size:30px;line-height:1}
 .bigdone{border-radius:999px;background:var(--ink);color:var(--bg);font-style:italic;font-weight:900;font-size:19px}
 .pkbest{border-radius:18px}.pkbig{font-size:28px}
 .tip{background:var(--pale)}
@@ -2842,7 +2842,7 @@ $("recGo").addEventListener("click",async()=>{
   const items=Recipe.parse($("recText").value);recItems=[];
   if(!items.length){$("recAdd").hidden=true;$("recOut").innerHTML=`<p class="mut">Geen ingrediënten gevonden. Zet elk ingrediënt op een eigen regel, bijvoorbeeld “400 g spaghetti”.</p>`;return}
   $("recOut").innerHTML=`<p class="mut">Zoeken…</p>`;
-  await kwMany(items.slice(0,25).map(it=>kwTextOf(Recipe.searchQuery(it.name))),(n,all)=>{$("recOut").innerHTML=`<p class="mut">Prijzen zoeken… ${n}/${all}</p>`});
+  await kwMany(items.slice(0,25).map(it=>kwTextOf(Recipe.askText(it.name))),(n,all)=>{$("recOut").innerHTML=`<p class="mut">Prijzen zoeken… ${n}/${all}</p>`});
   let idx=null;try{idx=await searchIndex();if(!idx.length)idx=null}catch(e){}
   recNoData=!idx;const out=[];
   for(let i=0;i<items.length;i++){
@@ -3103,7 +3103,7 @@ async function refreshPrices(manual){
       const mqNew=job.ean&&d.product&&d.product.name?{name:d.product.name,brand:d.product.brand||"",qty:d.product.qty||""}:null;
       // Weten we niet hoeveel erin zit, dan zegt het niets als een winkel er niet bij staat: daar blijft de oude prijs.
       const vague=!!d.others&&!Match.buildQuery(d.qa||{}).size;let kept=false;
-      for(const [shop,it] of job.refs){if(vague&&it.price!=null&&pm[shop]==null){kept=true;continue}const n=Match.applyFresh(it,pm,shop,now);if(it.price!=null&&n.price!==it.price)changed++;Object.assign(it,n);setOld(it,oldOf(d.prices,pm));const hit=Match.alarmHit(it);if(Match.newAlarm(it.hit,hit))alarms.push({name:it.name,...hit});it.hit=hit;if(!it.mq&&mqNew)it.mq=mqNew;if(!it.al&&d.product&&Array.isArray(d.product.alg))it.al=alOf(d.product)}
+      for(const [shop,it] of job.refs){if(vague&&it.price!=null&&pm[shop]==null){kept=true;it.tried=now;continue}const n=Match.applyFresh(it,pm,shop,now);if(it.price!=null&&n.price!==it.price)changed++;Object.assign(it,n);setOld(it,oldOf(d.prices,pm));const hit=Match.alarmHit(it);if(Match.newAlarm(it.hit,hit))alarms.push({name:it.name,...hit});it.hit=hit;if(!it.mq&&mqNew)it.mq=mqNew;if(!it.al&&d.product&&Array.isArray(d.product.alg))it.al=alOf(d.product)}
       if(kept)failed++;
     }catch(e){failed++}
     refreshUI(true,++done,todo.length);
@@ -3122,7 +3122,7 @@ async function refreshPrices(manual){
 function autoRefresh(){
   if(typeof Match==="undefined"||refreshing||!$("autoRefresh").checked)return;
   const now=Date.now();if(now-lastTry<30*60e3)return;
-  if(Object.values(lists).flat().some(x=>!x.done&&Match.isStale(x,now,MAXAGE))){lastTry=now;refreshPrices(false)}
+  if(Object.values(lists).flat().some(x=>!x.done&&Match.isStale(x,now,MAXAGE)&&!(now-x.tried<MAXAGE))){lastTry=now;refreshPrices(false)}
 }
 $("autoRefresh").checked=store.get("autoRefresh",true);
 $("autoRefresh").addEventListener("change",()=>store.set("autoRefresh",$("autoRefresh").checked));
