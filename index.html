@@ -81,7 +81,7 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .prodhead{display:flex;align-items:flex-start;gap:4px}.prodhead h3{flex:1}
 .chips.toggles button{min-height:44px}.chips .grp{flex-basis:100%;margin:10px 0 2px;font-weight:700;font-size:14px;color:var(--mut)}.chips.toggles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tanklist li{grid-template-columns:minmax(0,1fr) auto}.list.tanklist li .sub{white-space:normal;overflow:visible;text-overflow:clip}.tanklist .p{font-weight:800;font-size:18px}
-.list li.restli{display:block;padding:0;border-bottom:0}.restli>details>summary{padding:12px 2px;min-height:44px;cursor:pointer;color:var(--mut)}
+.list li.near{display:block;padding:0;border:0}.list li.near p{margin:0 0 6px}.list li.near .sr{min-height:56px}.list li.near .sub{white-space:normal}.list li.restli{display:block;padding:0;border-bottom:0}.restli>details>summary{padding:12px 2px;min-height:44px;cursor:pointer;color:var(--mut)}
 .asub.else{margin-top:4px}
 .view.hit{outline:5px solid #1db954;outline-offset:-5px}.view.hit::after{content:"✓";position:absolute;inset:auto 12px 12px auto;background:#1db954;color:#fff;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;font-size:26px;font-weight:800}
 .tip{border-left:4px solid var(--ink)}.tip p{margin:6px 0 8px}.news{margin:6px 0 10px;padding-left:20px;line-height:1.45}.news li{margin:3px 0}
@@ -937,7 +937,7 @@ html.s-lock{overflow:hidden}
 <div class="toast" id="toast" role="status" hidden></div>
 </main>
 
-<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-a00ef10";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
+<script>window.STANDALONE=true;window.APP_VERSION="2027-01-01-d849558";window.CATALOG_BASE="https://raw.githubusercontent.com/donay213-coder/Product-scanner/catalogus/";window.BOL_BASE="https://product-scanner.donay213.workers.dev/";</script>
 <script>(function(){
 'use strict';
 // Productnamen en verpakkingsgroottes normaliseren en supermarktproducten aan elkaar koppelen.
@@ -1064,7 +1064,8 @@ function packsOf(size, pack, link) {
 const samePacks = (a, b) => !a || !b || a === b || (a === MANY && b > 1) || (b === MANY && a > 1);
 
 function buildQuery({ name, brand, qty, q } = {}) {
-  const text = q || [brand, name].filter(Boolean).join(' ');
+  const dubbel = brand && name && (' ' + norm(name) + ' ').includes(' ' + norm(brand) + ' '); // niet "Red Bull Red Bull"
+  const text = q || [dubbel ? '' : brand, name].filter(Boolean).join(' ');
   const toks = new Set(tokens(stripSize(text)));
   const brandToks = new Set(q ? [] : tokens(brand));
   for (const t of brandToks) toks.add(t);
@@ -5990,7 +5991,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API; else 
   ["Geen exact zelfde product gevonden. Kies hieronder een grootte.", "No exactly matching product found. Choose a size below."],
   ["Geen ingrediënten gevonden. Zet elk ingrediënt op een eigen regel, bijvoorbeeld “400 g spaghetti”.", "No ingredients found. Put each ingredient on its own line, for example “400 g spaghetti”."],
   ["Geen internet.", "No internet."],
-  ["Geen prijs voor precies dit product. Hieronder staan andere groottes en varianten.", "No price for exactly this product. Other sizes and variants are below."],
+  ["Precies dit product vinden we bij geen enkele winkel. Deze wel:", "We can't find this exact product at any shop. These we can:"],
+  ["Kies welk product je zoekt:", "Choose the product you mean:"],
+  ["Meer maten en smaken (⟨n⟩)", "More sizes and flavours (⟨1⟩)"],
   ["Geen producten met een prijs gevonden. Maak de foto recht van boven, met de hele bon in beeld en goed licht.", "No products with a price found. Take the photo straight from above, with the whole receipt in view and good light."],
   ["Geen supermarktprijzen gevonden op ⟨x⟩.", "No supermarket prices found on ⟨1⟩."],
   ["Geen tankstations gevonden binnen 5 km.", "No petrol stations found within 5 km."],
@@ -7028,6 +7031,7 @@ async function lookup(code,q,back){
   if(my!==lookSeq)return; // intussen iets anders geopend
   if(code&&names[code]&&!(d.product&&d.product.name))d.product={...(d.product||{}),name:names[code],brand:"",qty:"",img:"",nutri:"",nova:"",eco:""};
   current={code,data:d};
+  if(SEARCH&&!atShop(d)&&!(d.product&&d.product.nonfood)){try{d.near=await nearOf(d)}catch(e){}if(my!==lookSeq)return}
   if(code&&d.product&&d.product.name&&!(d.sources&&d.sources.offline))seenPut(code,d.product);
   addHistory({code,q:code?"":(q||""),name:d.product?.name?prodLabel(d.product.brand,d.product.name,d.product.qty):(q||code)});
   render();maybeA2HS();
@@ -7120,6 +7124,19 @@ const shownVariants=o=>!o?[]:o.variant;
 const nOthers=o=>o?o.size.length+shownVariants(o).length+(o.unknown||[]).length:0;
 const perUnit=l=>l==="l"?"liter":l==="kg"?"kilo":"stuk";
 const oldMark=x=>isOldT(priceAt(x))?` <span class="oudp">${esc(fmtD(priceAt(x)))}, kan oud zijn</span>`:"";
+// Geen enkele winkel heeft precies dit product: dan de maten en smaken die er wel zijn, met dezelfde regels als bij het zoeken.
+const atShop=d=>(d.prices||[]).some(x=>["Supermarkt","PrijsProfeet","Folder"].includes(x.source));
+async function nearOf(d){
+  const out=[];
+  for(const q of [...new Set([prodQ(d),coreQ(d)])]){if(q.length<3)continue;const {real,rest}=realSort((await localSearch(q,5000)).res,q);for(const g of byMinPrice(Search.pickTop(real.length?real:rest.filter(r=>r.score>=3),12)))if(!out.some(x=>x.q===g.q))out.push(g)}
+  if(!out.length&&d.others)for(const g of [...d.others.size,...shownVariants(d.others)])out.push({name:g.name,size:g.label,q:g.q,offers:g.offers,shops:g.offers.length,minPrice:g.offers[0].price,cheapest:Shops.chainInfo(g.offers[0].chain).name});
+  return out.slice(0,18);
+}
+function nearHTML(all,exact){
+  const li=g=>`<li class="near">${localRow(g,null)}</li>`;
+  return `<li class="near"><p class="mut">${exact?"Precies dit product vinden we bij geen enkele winkel. Deze wel:":"Kies welk product je zoekt:"}</p></li>`+all.slice(0,6).map(li).join("")
+    +(all.length>6?`<li class="restli"><details><summary>Meer maten en smaken (${all.length-6})</summary><ul class="list">${all.slice(6).map(li).join("")}</ul></details></li>`:"");
+}
 function othersHTML(o,noSame,tip){
   if(!nOthers(o))return "";
   const secs=current?secsOf(current.data):new Set();
@@ -7391,13 +7408,14 @@ function render(){
     const name=u?`<a href="${esc(u)}" target="_blank" rel="${x.source==="Webshop"?"sponsored noopener":"noopener"}">${esc(x.shop)}</a>`:esc(x.shop);
     const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.nosize?"inhoud niet vermeld":"",x.deal?`actie: ${x.deal}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
     return `<li><div><strong>${chipFor(x)?shopChip(x.shop):""}${name}</strong>${x.source!=="Supermarkt"&&!x.pp?`<span class="src">${x.source==="Open Prices"?"gebruikersprijs":esc(x.source)}</span>`:""}${x.promo?'<span class="src">aanbieding</span>':""}${x.confidence==="middel"?'<span class="src warn">controleer variant</span>':""}<div class="sub${x.pp||x.folder?" heel":""}">${esc(sub)}${x.mine?` <button class="del" data-del="${esc(x.id)}">verwijderen</button>`:""}</div>${oldTxt(x)?`<div class="sub oudr">${esc(oldTxt(x))}</div>`:""}${pbar(dd)}</div><div><div class="p">${money(x.price,x.cur)}</div>${dd!=null?`<div class="diff ${dd===0?"best":dd<0?"down":""}">${dd===0?"laagste":dd<0?"−"+eur(-dd):"+"+eur(dd)}</div>`:""}</div><button class="addi" data-add="${i}" aria-label="Op lijstje ${esc(x.shop)}">${PLUSSVG}</button></li>`};
-  $("prices").innerHTML=list.length?(hasMine()&&split.rest.length&&split.mine.length
+  const near=d.near&&d.near.length&&!atShop(d)?nearHTML(d.near,!!current.code||!!Match.parseSize(d.query||"")):"";
+  $("prices").innerHTML=(list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
     :!hasMine()&&list.length>5
     ?list.slice(0,4).map(priceRow).join("")+`<li class="restli"><details><summary>Meer winkels (${list.length-4})</summary><ul class="list">${list.slice(4).map((x,k)=>priceRow(x,k+4)).join("")}</ul></details></li>`
     :list.map(priceRow).join(""))
-    :nOthers(d.others)?`<li><div class="mut">Geen prijs voor precies dit product. Hieronder staan andere groottes en varianten.</div></li>`
-    :`<li><div class="mut">Nog geen prijzen gevonden. Probeer hierboven de productnaam te typen, zoek via de links hieronder, of voeg zelf een prijs toe.</div></li>`;
+    :near?""
+    :`<li><div class="mut">Nog geen prijzen gevonden. Probeer hierboven de productnaam te typen, zoek via de links hieronder, of voeg zelf een prijs toe.</div></li>`)+near;
   $("pricesNote").textContent=sourceNote(d.sources||{});
   const sameRows=(d.prices||[]).filter(x=>x.source==="Supermarkt");
   $("others").innerHTML=othersHTML(d.others,!(d.sources?.supermarkten?.gevonden),typeof Deals!=="undefined"?Deals.bestDeal(sameRows,d.others):null);
@@ -7441,6 +7459,7 @@ $("addForm").addEventListener("submit",e=>{
   store.set(k,arr);store.set("lastShop",shop);fillShopSelect(shop);$("price").value="";render();
 });
 $("prices").addEventListener("click",e=>{
+  const nb=(e.target.closest&&e.target.closest("button"))||e.target;if(nb.dataset?.sq){lookup("",nb.dataset.sq,true);return}
   const ai=e.target.dataset?.add;if(ai!=null&&ai!==""){addToList(current.rows[+ai]);return}
   const id=e.target.dataset?.del;if(!id)return;
   const k=mineKey();store.set(k,store.get(k,[]).filter(x=>x.id!==id));render();
