@@ -22,16 +22,18 @@ const routes = (u, r) => {
   await type('pinda');
   let o = out(); console.log('PINDA:', o);
   const iSnoep = o.indexOf('Koek, snoep en chips'), iBeleg = o.indexOf('Ontbijt en beleg'), iSaus = o.indexOf('Soep, saus en conserven');
-  ok(iSnoep > -1 && iBeleg > iSnoep && iSaus > iBeleg, 'pinda: eerst pinda\'s (snoep en noten), dan pindakaas (beleg), dan saus');
-  ok(o.indexOf("G'woon Pindas gezouten") > iSnoep && o.indexOf("G'woon Pindas gezouten") < iBeleg && o.indexOf('Calvé Pindakaas') > iBeleg, 'elk product onder zijn eigen kopje');
+  const iRest = o.indexOf('Andere producten met ‘pinda’');
+  ok(o.indexOf("Duyvis Pinda's") > -1 && o.indexOf("G'woon Pindas gezouten") > -1 && iRest > o.indexOf("G'woon Pindas gezouten") && iRest > o.indexOf("Duyvis Pinda's") && iSnoep === -1, 'pinda: eerst de pinda\'s zelf, zonder kopje');
+  ok(iBeleg > iRest && iSaus > iBeleg && o.indexOf('Calvé Pindakaas') > iBeleg, 'pindakaas en pindasaus ingeklapt eronder, elk onder zijn eigen kopje');
+  ok(/<details class="zmore zrest"><summary>/.test(mk('searchOut').innerHTML), 'ingeklapt: open je zelf');
   ok(!/data-kind|aria-pressed/.test(mk('searchOut').innerHTML), 'geen knoppen om een soort te kiezen: het gaat vanzelf');
 
   await type('appel');
   o = out(); console.log('APPEL:', o);
   const iFruit = o.indexOf('Groente en fruit'), iZoet = o.indexOf('Koek, snoep en chips');
-  ok(iFruit > -1 && iZoet > -1, 'appel: fruit en snoep elk een eigen kopje');
-  ok(o.indexOf('Elstar appels') > iFruit && o.indexOf('Kanzi appels') > iFruit && (iZoet < iFruit || o.indexOf('Elstar appels') < iZoet), 'appels onder fruit');
-  ok(o.indexOf('Red Band Zoete appels') > iZoet && (iFruit < iZoet || o.indexOf('Red Band Zoete appels') < iFruit), 'Red Band (snoep) niet bij het fruit');
+  const iR = o.indexOf('Andere producten met ‘appel’');
+  ok(o.indexOf('Elstar appels') > -1 && o.indexOf('Elstar appels') < iR && o.indexOf('Kanzi appels') < iR, 'appel: eerst de appels zelf');
+  ok(iFruit > iR && iZoet > iR && o.indexOf('Red Band Zoete appels') > iZoet, 'Red Band (snoep) en rode kool met appel ingeklapt eronder, elk onder een eigen kopje');
   ok(iFruit < o.indexOf('Appelsap') || o.indexOf('Frisdrank, sap, koffie en thee') > -1, 'appelsap bij drinken');
   ok(o.indexOf('Elstar appels') < o.indexOf('Rode kool met appel'), 'het product zelf (appels) vóór een smaak (rode kool met appel)');
 
@@ -42,5 +44,5 @@ const routes = (u, r) => {
   // Zoek (hele zoekopdracht): ook in groepjes
   mk('eanInput').value = 'pinda'; t.submit('eanForm'); await wait(500);
   o = out();
-  ok(o.indexOf('Koek, snoep en chips') > -1 && o.indexOf('Ontbijt en beleg') > o.indexOf('Koek, snoep en chips'), 'na Zoek: ook in groepjes');
+  ok(o.indexOf("Duyvis Pinda's") > -1 && o.indexOf('Ontbijt en beleg') > o.indexOf('Andere producten met ‘pinda’'), 'na Zoek: net zo');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
