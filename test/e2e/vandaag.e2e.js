@@ -15,7 +15,7 @@ const app = ({ ls = {}, down = false, slow = 0, pp = PP } = {}) => setup({ ls, e
 (async () => {
   let t = app({ slow: 15 }); const { ok } = t; await t.wait(60);
   const raw = () => t.mk('bookOut').innerHTML, out = () => t.strip(raw()).replace(/\u00a0/g, ' '), asked = () => t.calls.filter((u) => u.startsWith(B + 'acties')).length;
-  const names = () => [...raw().split('Alle recepten')[0].matchAll(/data-bk="([^"]*)"/g)].map((m) => m[1]);
+  const names = () => [...raw().split('Alle recepten')[0].matchAll(/data-bk="([^"]*)"/g)].map((m) => m[1].replace(/&#39;/g, "'"));
   ok(t.mk('zmDayV').hidden === false && asked() === 0, 'op het eerste scherm staat het bij Recepten, zonder iets op te vragen');
   t.click('zmRec'); await t.wait(30);
   ok(/Vandaag goedkoop.*Aanbiedingen zoeken…/.test(out()) && /Alle recepten/.test(out()), 'meteen het scherm, met een regel dat hij zoekt');
