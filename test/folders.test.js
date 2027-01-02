@@ -61,3 +61,11 @@ test('priceRows: Aldi-folderprijs bij hetzelfde product, niet bij keuzes, bereik
   assert.deepStrictEqual(rows('Lay\'s', 'Paprika', '370 g'), [], 'keuze tussen smaken: geen prijs');
   assert.deepStrictEqual(rows('Haribo', 'Goudberen', '250 g'), ['Nettorama 1.19'], 'bereik 300-400 gram en "2 voor" tellen niet; Goudbeertjes = Goudberen');
 });
+
+test('op het lijstje zonder maat ("rundergehakt"): de laagste prijs per kilo, niet het kleinste pakje', () => {
+  const P = require('../lib/prijsprofeet'), x = (r, q, p) => ({ r, n: 'Rundergehakt', q, p, d: [], t: 'limited' });
+  const l = P.parse({ items: [x('plus', '250 g', 4.24), x('lidl', '750 g', 8.99), x('nettorama', '500 gram', 4.99)] });
+  const top = (name) => F.forItems(l, [{ key: 'a', name, q: name }])[0].offers.map((o) => o.shop);
+  assert.deepStrictEqual(top('Rundergehakt'), ['Nettorama', 'Lidl', 'Plus']);
+  assert.strictEqual(top('Rundergehakt 250 g')[0], 'Plus', 'wel een maat: dan gewoon die');
+});
