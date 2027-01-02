@@ -88,7 +88,7 @@ test('wat de app vraagt: haverdrink bij havermelk, kipfilet erbij bij kip', () =
   assert.strictEqual(K.queryText({ q: 'gemberbier' }), 'ginger beer');
   assert.strictEqual(K.queryText({ q: 'kokosmelk' }), 'kokosmelk');
   const items = [{ b: 'Merk' }];
-  for (const [q, want] of [['kip', 'kipfilet'], ['Zalm', 'zalmfilet'], ['ham', 'achterham'], ['peren', 'conference peren'], ['druiven', 'witte druiven'], ['roomboter', 'roomboter ongezouten']]) assert.deepStrictEqual(K.second(q, items), { q: want, cheap: false }, q);
+  for (const [q, want] of [['kip', 'kipfilet'], ['Zalm', 'zalmfilet'], ['ham', 'achterham'], ['peren', 'conference peren'], ['druiven', 'witte druiven'], ['roomboter', 'roomboter ongezouten']]) assert.deepStrictEqual(K.more(q, { items, all: true }), [{ q: want }], q);
   assert.ok(Search.synonyms('havermelk').includes('haverdrink'));
 });
 
@@ -111,4 +111,28 @@ test('wat er in het merk zit telt niet mee als het product zelf', () => {
   assert.ok(!Real.isIt('zout', 'Boerderij Chips Chips zeezout', { own: 'chips zeezout' }), 'chips zijn geen zout');
   assert.ok(Real.isIt('chips', 'Boerderij Chips Chips zeezout', { own: 'chips zeezout' }));
   assert.ok(Real.isIt('kattensnoep', 'Catisfactions Kattensnoep', { own: 'kattensnoep' }));
+});
+
+test('"stroopwafels van Sondey": het woordje van hoeft niet in de naam te staan, de rest wel', () => {
+  const o = { brand: 'SONDEY', own: 'roomboter stroopwafels' };
+  assert.strictEqual(Real.isIt('stroopwafels van sondey', 'SONDEY Roomboter stroopwafels', o), true);
+  assert.strictEqual(Real.isIt('stroopwafels van markus', 'SONDEY Roomboter stroopwafels', o), false);
+  assert.strictEqual(Real.isIt('van gilse', 'Jozo Zout'), false);
+  assert.deepStrictEqual(Real.spellings('spek van koek'), ['spekkoek']);
+});
+
+test('"Dr. Oetker Ristorante 4 kazen" is een pizza, geen kaas', () => {
+  const n = 'Dr. Oetker Ristorante 4 kazen', o = { brand: 'Dr. Oetker' };
+  for (const q of ['kaas', 'spinazie']) assert.strictEqual(Real.isIt(q, n, o), false, q);
+  for (const q of ['dr oetker', 'dr. oetker ristorante', 'ristorante']) assert.strictEqual(Real.isIt(q, n, o), true, q);
+  assert.strictEqual(require('../lib/aisles').byName(n), 'diepvries');
+  assert.strictEqual(Real.isIt('kaas', 'MILBONA Plakken Goudse jonge kaas', { brand: 'MILBONA' }), true);
+});
+
+test('rum cola is geen cola, tenzij je erom vraagt', () => {
+  assert.strictEqual(Real.isIt('cola', 'Rum cola'), false);
+  assert.strictEqual(Real.isIt('tonic', "Gordon's Gin Tonic 250 ml", { brand: "Gordon's" }), false);
+  assert.strictEqual(Real.isIt('rum cola', 'Rum cola'), true);
+  assert.strictEqual(Real.isIt('bacardi cola', 'Bacardi Cola 250 ml', { brand: 'Bacardi' }), true);
+  assert.strictEqual(Real.isIt('cola', 'FREEWAY Cola', { brand: 'FREEWAY' }), true);
 });

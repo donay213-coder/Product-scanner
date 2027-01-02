@@ -596,3 +596,13 @@ test('merk al in de naam: niet dubbel in de zoektekst', () => {
   assert.equal(buildQuery({ name: 'Pindakaas', brand: 'Calvé' }).text, 'Calvé Pindakaas');
   assert.ok(buildQuery({ name: 'Red Bull', brand: 'Red Bull' }).brand.has('bull'));
 });
+
+test('huismerk van Lidl of Aldi zonder inhoud: heet het precies zo, dan is het dat product', () => {
+  const K = require('../lib/koopwizer'), it = (name, brand, price, size) => K.item({ name, brand, price, size });
+  const ch = [{ key: 'lidl', items: [it('Roomboter stroopwafels', 'SONDEY', 2.29), it('Roomboter stroopwafels', 'SONDEY', 2.29), it('Mini roomboterstroopwafels', 'SONDEY', 2.26)] },
+    { key: 'aldi', items: [it('Smeuïge Pindakaas', 'Calvé', 4.65), it('Halfvolle melk', 'MILSANI', 0.99), it('Halfvolle melk', 'MILSANI', 1.35)] }, { key: 'dirk', items: [it('Smeuïge Pindakaas', 'Calvé', 4.35)] }];
+  const same = (name, brand, qty) => findSame(ch, buildQuery({ name, brand, qty })).map((m) => [m.chain, m.price, !!m.nosize]);
+  assert.deepStrictEqual(same('Roomboter stroopwafels', 'Sondey', '400 g'), [['lidl', 2.29, true]], 'twee keer dezelfde naam en prijs is één product');
+  assert.deepStrictEqual(same('Halfvolle melk', 'Milsani', '1 l'), [], 'twee prijzen: dan weten we niet welke');
+  assert.deepStrictEqual(same('Smeuïge Pindakaas', 'Calvé', '650 g'), [], 'een merk dat ook bij andere winkels ligt: niet zonder inhoud');
+});

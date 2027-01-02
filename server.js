@@ -21,12 +21,11 @@ async function superPrices(text) {
   const now = Date.now(), key = text.toLowerCase();
   if (text && !KoopWizer.asked(kwDb, key, now)) {
     if (kwLimit.take(now) > 0) return null;
-    const got = KoopWizer.parse(await getJSON(KoopWizer.searchUrl(text)));
+    const een = KoopWizer.first(text), got = KoopWizer.parse(await getJSON(KoopWizer.searchUrl(een.q, een)));
     if (!got) return null;
-    const nog = KoopWizer.second(text, got.items);
-    if (nog && !kwLimit.take(now)) {
-      try { const more = KoopWizer.parse(await getJSON(KoopWizer.searchUrl(nog.q, nog.cheap))); got.items.push(...more.items.filter((x) => !got.items.some((y) => y.id === x.id))); } catch (e) { got.half = true; /* dan zonder de goedkoopste */ }
-    }
+    // De goedkoopste en de huismerken erbij, tegelijk; lukt dat niet, dan zonder en over vijf minuten nog eens.
+    const more = await Promise.all(KoopWizer.more(text, got).map((o) => (kwLimit.take(now) > 0 ? null : getJSON(KoopWizer.searchUrl(o.q, o)).then(KoopWizer.parse).catch(() => null))));
+    for (const m of more) if (m) got.items.push(...m.items.filter((x) => !got.items.some((y) => y.id === x.id))); else got.half = true;
     kwDb = KoopWizer.merge(kwDb, key, got, now);
   }
   const chains = [];

@@ -36,7 +36,7 @@ const mk = (base) => setup({
   // veel supermarktresultaten: webshops moeten toch in beeld blijven
   t.mk('eanInput').value = 'weegschaal'; t.fire('eanInput', 'input'); await t.wait(900);
   const h = t.mk('searchOut').innerHTML, cut = h.indexOf('In webshops');
-  const nSuper = (h.slice(0, cut).match(/class="sr( wt)?"/g) || []).length;
+  const nSuper = (h.slice(0, cut).replace(/<details[\s\S]*?<\/details>/g, '').match(/class="sr( wt)?"/g) || []).length;
   t.ok(cut > 0 && nSuper > 0 && nSuper <= 5, `met webshopresultaten hooguit 5 uit de supermarkt (nu ${nSuper})`);
   // gereedschap op naam (zonder barcode in de catalogus bij een winkel) via de zoekbalk
   await t.scan('3165140123456'); await t.wait(400);

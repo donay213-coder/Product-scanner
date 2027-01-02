@@ -381,3 +381,11 @@ test('los of aan elkaar: redbull vindt Red Bull en kip filet vindt Kipfilet', ()
   assert.equal(S.respace(ix, 'Pindakaas'), 'pindakaas');
   assert.equal(S.respace(ix, 'kipfilet'), 'kipfilet');
 });
+
+test('withOwn: van Lidl en Aldi altijd het best passende in beeld, want hun huismerken liggen nergens anders', () => {
+  const r = (name, shop, score, minPrice) => ({ name, score, minPrice, offers: [{ shop, price: minPrice }] });
+  const list = [r('A', 'Dirk', 9, 1), r('B', 'Jumbo', 9, 2), r('SONDEY Digestives', 'Lidl', 4, 0.75), r('SONDEY Roomboter stroopwafels', 'Lidl', 7, 2.29), r('HEERLIJCK Stroopwafels', 'Aldi', 9, 2.29)];
+  assert.deepStrictEqual(S.withOwn(list.slice(0, 2), list).map((x) => x.name), ['A', 'B', 'SONDEY Roomboter stroopwafels', 'HEERLIJCK Stroopwafels']);
+  assert.deepStrictEqual(S.withOwn([list[0], list[4]], list).map((x) => x.name), ['A', 'HEERLIJCK Stroopwafels', 'SONDEY Roomboter stroopwafels'], 'staat Aldi er al, dan niet nog een');
+  assert.deepStrictEqual(S.withOwn(list.slice(0, 2), list.slice(0, 2)).length, 2);
+});

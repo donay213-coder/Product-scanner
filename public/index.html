@@ -943,7 +943,7 @@ html[data-letters] .view{max-height:calc(56vh/var(--z))}html[data-letters] .toas
           <li>bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
           <li>voor de supermarktprijzen gaan alleen productnamen en zoekwoorden naar KoopWizer (www.koopwizer.com): van het product dat je opent of scant, wat je zoekt, wat je typt bij Zoeken of op een lijstje (zodra je even stopt met typen), de producten op je lijstje bij verversen en bestellen, de ingrediënten van een recept of je weekmenu, en de soort product voor goedkopere en gezondere keuzes;</li>
-          <li>aanbiedingen: de naam van het product dat je opent of scant, je zoekwoorden na Zoek, en de namen van je vaste boodschappen en van de producten op je lijstje, en als je Recepten opent ook twintig vaste woorden (zoals kipfilet en broccoli, voor iedereen dezelfde), naar onze eigen server (bij Cloudflare) en van daar naar PrijsProfeet (www.prijsprofeet.nl). PrijsProfeet ziet alleen onze server, niet jouw telefoon of IP-adres;</li>
+          <li>aanbiedingen: de naam van het product dat je opent of scant (of de barcode, als de naam nergens bekend is), je zoekwoorden na Zoek, en de namen van je vaste boodschappen en van de producten op je lijstje, en als je Recepten opent ook twintig vaste woorden (zoals kipfilet en broccoli, voor iedereen dezelfde), naar onze eigen server (bij Cloudflare) en van daar naar PrijsProfeet (www.prijsprofeet.nl). PrijsProfeet ziet alleen onze server, niet jouw telefoon of IP-adres;</li>
           <li>meldingen bij aanbiedingen, alleen als je ze aanzet: de namen en barcodes van je vaste boodschappen en van wat op je lijstje staat (hooguit 30), de winkels die je koos, je taal en het adres waarop je telefoon meldingen ontvangt, naar onze eigen server (bij Cloudflare). Die bewaart dit en zoekt elke ochtend de aanbiedingen op bij PrijsProfeet. De melding gaat versleuteld via de bezorgdienst van je telefoon of browser (Apple, Google, Mozilla of Microsoft); die kan de tekst niet lezen. Zet je de meldingen uit, of open je de app 60 dagen niet, dan wordt alles gewist;</li>
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
           <li>bol: bij scannen de barcode, en na Zoek je zoekwoorden, naar onze eigen bol-server (bij Cloudflare) en van daar naar bol, om de actuele bol-prijs op te halen. Wat je tijdens het typen ziet, gaat niet naar bol;</li>
@@ -1209,22 +1209,26 @@ async function kwAsk(text,patient,kort){ // kort: één vraag per woord is genoe
     // Op zijn beurt wachten: verversen laat altijd tien vragen over voor scannen en zoeken.
     const turn=async()=>{for(let w;(w=patient&&kwLim.room(Date.now())<=10?1500:kwLim.take(Date.now()))>0;){if(!patient)return false;await new Promise(r=>unref(setTimeout(r,Math.min(w,60e3))))}return true};
     if(!await turn())return null;
-    const ask=async (q,cheap)=>{
-      const r=await withTimeout(fetch(KoopWizer.searchUrl(q,cheap)),KW_MS);
+    const ask=async o=>{
+      const r=await withTimeout(fetch(KoopWizer.searchUrl(o.q,o)),KW_MS);
       if(r.status===429){kwLim.pause(1000*Math.min(600,Number(r.headers&&r.headers.get("retry-after"))||60),Date.now());return null}
       if(!r.ok)throw new Error(r.status);
       const got=KoopWizer.parse(await withTimeout(r.json(),KW_MS));if(!got)throw new Error("antwoord onleesbaar");
       return got;
     };
-    const gotP=ask(text,false),a=!patient&&!/\s/.test(text)&&HAS_AISLES&&Aisles.byName(text)&&kwLim.room(Date.now())>25?KoopWizer.ahead(text):null;
-    // Eén gewoon woord ("melk"): de tweede vraag gaat meteen mee. Blijkt het toch een merk, dan telt dat antwoord niet.
-    const early=a&&kwLim.take(Date.now())<=0?ask(a.q,a.cheap).catch(()=>null):null;
+    // De vervolgvragen (KoopWizer.more) gaan tegelijk. Een recept met 25 dingen moet ook passen, dus alleen als er ruimte is;
+    // Ekoplaza (de derde) alleen als er veel ruimte is of als je daar komt.
+    const both=o=>async m=>{const n=KoopWizer.lacking(o,m);if(n&&(patient||kwLim.room(Date.now())>15)&&await turn()){const x=await ask(n).catch(()=>null);if(x)m.items.push(...x.items)}return m};
+    const extra=(o,i)=>{if(i>1&&!(patient?myShops.includes("Ekoplaza"):kwLim.room(Date.now())>25))return undefined;return (async()=>(patient||kwLim.room(Date.now())>15)&&await turn()?ask(o).then(both(o)).catch(()=>null):null)()};
+    const gotP=ask(KoopWizer.first(text)),vroeg=new Map();
+    // Eén gewoon woord ("melk"): die vragen gaan meteen mee. Blijkt het toch een merk, dan tellen die antwoorden niet.
+    if(!patient&&!/\s/.test(text)&&HAS_AISLES&&Aisles.byName(text)&&kwLim.room(Date.now())>25)KoopWizer.more(text,null).forEach((o,i)=>vroeg.set(KoopWizer.searchUrl(o.q,o),extra(o,i)));
     const got=await gotP;if(!got)return null;
-    const nog=KoopWizer.second(text,got.items);
-    if(nog){
-      const more=early?await early:!(kort&&nog.cheap)&&(patient||kwLim.room(Date.now())>20)&&await turn()?await ask(nog.q,nog.cheap).catch(()=>null):null; // een recept met 25 dingen moet ook passen
-      if(more)got.items=got.items.concat(more.items.filter(x=>!got.items.some(y=>y.id===x.id)));else got.half=true;
-    }
+    const nog=KoopWizer.more(text,got),doen=kort?nog.filter(o=>o.q!==text):nog,had=new Set(got.items.map(x=>x.id));
+    if(doen.length<nog.length)got.half=true;
+    (await Promise.all(doen.map((o,i)=>{const u=KoopWizer.searchUrl(o.q,o);return vroeg.has(u)?vroeg.get(u):extra(o,i)}))).forEach(m=>{
+      if(m)for(const x of m.items){if(!had.has(x.id)){had.add(x.id);got.items.push(x)}}else if(m===null)got.half=true;
+    });
     KoopWizer.merge(db,key,got,Date.now());kwSave();
     if(got.gone)sup=null;else if(sup){supAdded(KoopWizer.apply(sup,got.items,{now:Date.now()}));fixSup()}
     kwSrc(got.url);return {url:got.url};
@@ -1285,7 +1289,7 @@ function ppSave(){clearTimeout(ppSaveT);ppSaveT=unref(setTimeout(async()=>{try{c
 // De aanbiedingen die nu gelden bij deze zoekwoorden; [] als het niet lukt (dan blijven de weekfolders over). patient: mag op zijn beurt wachten.
 async function ppAsk(text,patient){
   if(!HAS_PP||!text||text.length<2)return [];
-  text=PrijsProfeet.ask(text);
+  text=PrijsProfeet.ask((KoopWizer.shopIn(text)||{q:text}).q);
   const db=await ppOpen(),key=text.toLowerCase(),had=PrijsProfeet.get(db,key,Date.now()),back=()=>ppLive(PrijsProfeet.get(db,key,Date.now(),true));
   if(had)return ppLive(had);
   if(navigator.onLine===false||Date.now()<ppDown)return back();
@@ -1371,21 +1375,28 @@ async function viaBrowser(code,qText,strict,known,live){ // known: {name,brand,q
     if(!elsewhere)extra=(await once("extra",()=>lookupExtra(code))).extra;
   }
   const offOff=code&&!known&&p.status==="rejected"; // Open Food Facts onbereikbaar (geen internet)
-  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:(o.brands||"").split(",")[0].trim(),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],pack:o.packaging_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
+  let product=nonfood?{name:o.product_name_nl||o.product_name||"",brand:brandOf(o.brands),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:"",nova:"",eco:"",nonfood,info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null}:known?{name:known.name||"",brand:known.brand||"",qty:known.qty||"",img:"",nutri:"",nova:"",eco:""}:o?{name:o.product_name_nl||o.product_name||"",brand:brandOf(o.brands),qty:o.quantity||"",img:o.image_front_small_url||o.image_front_url||"",nutri:o.nutriscore_grade||"",nova:o.nova_group||"",eco:o.ecoscore_grade||"",cats:o.categories_tags||[],pack:o.packaging_tags||[],diet:o.ingredients_analysis_tags||[],alg:o.allergens_tags||[],traces:o.traces_tags||[],ingDone:(o.states_tags||[]).includes("en:ingredients-completed"),info:typeof Food!=="undefined"?Food.descInfo(o,LANG):null,...(typeof Health!=="undefined"?Health.halalInfo(o):{})}:null;
   if(!product&&offOff){const sv=seenGet(code);if(sv)product={...sv}} // eerder gescand: ook zonder internet bekend
   if(!product&&extra)product={name:extra.name,brand:extra.brand,qty:extra.qty,img:extra.img,nutri:"",nova:"",eco:"",nonfood:extra.src,desc:extra.desc||""};
+  // Kent niemand de naam: PrijsProfeet weet van veel huismerken in de aanbieding de barcode.
+  if(HAS_PP&&code&&!known&&!offOff&&!(product&&product.name)){
+    const e=code.replace(/^0+/,""),hit=(await once("ppc",()=>ppAsk(code))).find(x=>x.ean===e);
+    if(hit)product={img:"",nutri:"",nova:"",eco:"",...(product||{}),name:hit.product,brand:(product&&product.brand)||hit.b||"",qty:(product&&product.qty)||hit.size||""};
+  }
+  // Een huismerk van Lidl of Aldi (te zien aan de barcode) hoeven we alleen daar te zoeken.
+  const own=HAS_KW&&code&&!(product&&product.nonfood)?KoopWizer.codeShop(code):"",ownName=own?Shops.chainInfo(own).name:"";
   const prices=[],seen=new Set(),sources={standalone:true,...(offOff?{offline:true}:{}),...(extra?{product:{bron:extra.src}}:{}),openprices:"niet gevraagd"};
   if(live&&live.onName&&product&&product.name)live.onName(product);
   const q=Match.buildQuery({name:product?.name,brand:product?.brand,qty:product?.qty,q:qText});
   const folderP=typeof Folders!=="undefined"&&Folders.priceRows?loadFolders().catch(()=>null):null; // tegelijk ophalen
   // KoopWizer en PrijsProfeet: niet voor boeken en muziek, die verkopen supermarkten niet
-  const kwText=HAS_KW&&q.tokens.size&&!(extra&&/Open Library|MusicBrainz/.test(extra.src))?KoopWizer.queryText({name:product?.name,brand:product?.brand,q:qText}):"",kwP=kwAsk(kwText,strict),ppP=ppAsk(kwText,strict),gmP=sharedPrices();
+  const kwText=HAS_KW&&q.tokens.size&&!(extra&&/Open Library|MusicBrainz/.test(extra.src))?KoopWizer.queryText({name:product?.name,brand:product?.brand,q:qText}):"",atS=atOne(kwText),kwP=kwAsk(kwText&&own&&!atS?kwText+" "+ownName:kwText,strict),ppP=ppAsk(kwText,strict),gmP=sharedPrices();
   let others=null,cands=[],end=0;
   const LAAT={},tijdig=async(p,alt)=>{if(!live||!live.cap)return p;const x=await soon(Promise.resolve(p).catch(()=>alt),Math.max(0,end-Date.now()),LAAT);if(x!==LAAT)return x;live.late=true;return alt};
   let ppGot=null;const ppQ=async()=>ppGot||(ppGot=await tijdig(ppP,[]));
   try{
     const kw=await kwP;end=Date.now()+(live&&live.cap||0);await ppQ();await tijdig(gmP,null);const chains=await loadSuper();
-    cands=q.tokens.size?Match.findCandidates(chains,q):[];others=Match.groupOthers(cands,q);
+    cands=q.tokens.size&&!(q.fromText&&atS)?Match.findCandidates(chains,q):[];others=Match.groupOthers(cands,q);
     const m=Match.pickSame(cands.filter(x=>!x.pp));
     // source "Supermarkt" = online supermarktprijs van KoopWizer (at: wanneer die gezien is)
     for(const x of m){const c=Shops.chainInfo(x.chain);prices.push({source:"Supermarkt",shop:c.name,chain:c.key,link:x.link||"",place:"online prijs",matchedName:x.name,size:x.size,price:x.price,cur:"EUR",unit:x.unit,confidence:x.confidence,url:x.url||(c.product&&x.link&&c.key==="ah"?c.product(x.link):c.search?c.search(q.text):""),at:x.at,...(x.kw?{kw:true}:{}),...(x.ok?{ok:true}:{}),...(x.fix?{fix:x.fix}:{}),...(x.src?{src:x.src}:{}),...(x.seen?{seen:x.seen}:{}),...(x.hint?{hint:x.hint}:{}),...(x.nosize?{nosize:true}:{}),...(x.was>x.price?{was:x.was,promo:true}:{}),...(x.deal?{deal:x.deal}:{})})}
@@ -1485,12 +1496,13 @@ async function lookup(code,q,back){
   let d;
   try{d=await fetchData(code,q,false,undefined,live)}catch(e){if(my===lookSeq)showErr("Opzoeken mislukt: de server is niet bereikbaar.");return}
   if(my!==lookSeq)return; // intussen iets anders geopend
-  if(code&&names[code]&&!(d.product&&d.product.name))d.product={...(d.product||{}),name:names[code],brand:"",qty:"",img:"",nutri:"",nova:"",eco:""};
+  if(code&&names[code])d.product=d.product&&d.product.name?{...d.product,name:names[code],brand:""}:{...(d.product||{}),name:names[code],brand:"",qty:"",img:"",nutri:"",nova:"",eco:""};
   current={code,data:d};
   if(SEARCH&&!atShop(d)&&!(d.product&&d.product.nonfood)){try{d.near=await nearOf(d)}catch(e){}if(my!==lookSeq)return}
   if(code&&d.product&&d.product.name&&!(d.sources&&d.sources.offline))seenPut(code,d.product);
   addHistory({code,q:code?"":(q||""),name:d.product?.name?prodLabel(d.product.brand,d.product.name,d.product.qty):(q||code)});
   render();maybeA2HS();
+  if(d.near&&!d.near.length&&d.product)nearMore(d).then(n=>{if(n.length&&current&&current.data===d&&!atShop(d)){d.near=n;render()}}).catch(()=>{});
   if(live.late)fetchData(code,q,false,undefined,{memo:live.memo}).then(f=>{ // wat te laat was, komt er nu bij
     if(!current||current.data!==d)return;
     const was=JSON.stringify(d.prices),named=d.product&&d.product.name;
@@ -1592,9 +1604,21 @@ async function nearOf(d){
   if(!out.length&&d.others)for(const g of [...d.others.size,...shownVariants(d.others)])out.push({name:g.name,size:g.label,q:g.q,offers:g.offers,shops:g.offers.length,minPrice:g.offers[0].price,cheapest:Shops.chainInfo(g.offers[0].chain).name});
   return out.slice(0,18);
 }
-function nearHTML(all,exact){
+// Nog niets: bij Open Food Facts staat de naam vaak in een andere taal ("Sirupwaffeln"). Dan op de soort (die kent het wel in het
+// Nederlands) bij dit merk, en anders alles van het merk.
+async function nearMore(d){
+  const p=d.product||{},code=current&&current.code,own=code?KoopWizer.codeShop(code):"",b=brandOf(p.brand),s=atOne(b+" x"),shop=own||(s&&s.c)||"",at=shop?" "+Shops.chainInfo(shop).name:"",merk=s?"":b;
+  if(!HAS_KW||!merk&&!shop)return [];
+  const find=async q=>{await kwAsk(kwTextOf(q));const {real,rest}=realSort((await localSearch(q,5000)).res,q);return byMinPrice(Search.pickTop(real.length?real:rest.filter(r=>r.score>=3),18))};
+  const tags=typeof Health!=="undefined"?Health.catCandidates(p.cats,2):[];
+  for(const c of tags.length?await catNamesNl(tags).catch(()=>[]):[])for(const q of new Set([merk+" "+c.nl+at,...(shop?[c.nl+at]:[])])){const r=await find(q.trim());if(r.length)return r}
+  return merk?find(merk+at):[];
+}
+// Een huismerk van Lidl of Aldi, of een barcode die niemand kent: dan wijs je zelf aan welk product het is.
+const pickKeep=()=>{const d=current&&current.data,c=current&&current.code;return !!c&&!atShop(d)&&(!!ownShop(c)||!!names[c]||!(d.product&&d.product.name))};
+function nearHTML(all,exact,keep){
   const li=g=>`<li class="near">${localRow(g,null)}</li>`;
-  return `<li class="near"><p class="mut">${exact?"Precies dit product vinden we bij geen enkele winkel. Deze wel:":"Kies welk product je zoekt:"}</p></li>`+all.slice(0,6).map(li).join("")
+  return `<li class="near"><p class="mut">${keep?"Is het een van deze? Tik hem aan, dan onthoudt de app het.":exact?"Precies dit product vinden we bij geen enkele winkel. Deze wel:":"Kies welk product je zoekt:"}</p></li>`+all.slice(0,6).map(li).join("")
     +(all.length>6?`<li class="restli"><details><summary>Meer maten en smaken (${all.length-6})</summary><ul class="list">${all.slice(6).map(li).join("")}</ul></details></li>`:"");
 }
 function othersHTML(o,noSame,tip){
@@ -1649,7 +1673,8 @@ async function loadETable(){if(eTable)return eTable;try{eTable=await withTimeout
 // Woorden per allergeen (uit Open Food Facts), alleen nodig als je zelf allergenen hebt ingesteld.
 async function loadAlgTable(){if(algTable)return algTable;try{algTable=await withTimeout(getJSON("allergenen.json"),8000)}catch(e){}return algTable}
 // Naam zoals op de verpakking: merk (als dat niet al in de naam staat), naam en inhoud.
-const prodLabel=(brand,name,qty)=>{const b=String(brand||"").split(",")[0].trim(),n=String(name||"").trim(),k=x=>x.toLowerCase().replace(/[^\p{L}\d]/gu,"");const dup=k(n).includes(k(b))||(k(b)==="albertheijn"&&/^ah\b/i.test(n));return [b&&!dup?b:"",n,String(qty||"").trim()].filter(Boolean).join(" ")};
+const brandOf=b=>HAS_KW?KoopWizer.mainBrand(b):String(b||"").split(",")[0].trim(); // "Lidl, Sondey" is Sondey
+const prodLabel=(brand,name,qty)=>{const b=brandOf(brand),n=String(name||"").trim(),k=x=>x.toLowerCase().replace(/[^\p{L}\d]/gu,"");const dup=k(n).includes(k(b))||(k(b)==="albertheijn"&&/^ah\b/i.test(n));return [b&&!dup?b:"",n,String(qty||"").trim()].filter(Boolean).join(" ")};
 const offLabel=o=>o?prodLabel(o.brands,o.product_name_nl||o.product_name,o.quantity):"";
 async function foodDetail(src,code){
   let o=null;
@@ -1787,7 +1812,7 @@ function drawBest(){
 function renderProd(){
   const d=current.data,p=d.product||{},title=p.name||(d.query&&!current.code?d.query:"Onbekend product");
   const pic=picTag(p.img||d.photo);
-  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name||d.query&&!current.code&&collectPrices().length?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code&&$("foodBox").hidden?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
+  $("prod").innerHTML=`<span class="pimg">${pic||`<div class="ph"></div>`}</span><div><div class="prodhead"><h3>${esc(title)}</h3>${favBtn(d,p)}</div><div class="mut">${esc([p.brand,p.qty].filter(Boolean).join(" · ")||(p.name||d.query&&!current.code&&collectPrices().length?"":d.sources&&d.sources.offline?"Dit product kent de app zonder internet nog niet. Typ hieronder de naam om te vergelijken met de bewaarde prijzen.":ownShop(current.code)?`Dit lijkt een product van ${ownShop(current.code)}. Typ wat het is, bijvoorbeeld stroopwafels.`:"Typ hieronder de naam om toch te vergelijken"))}</div>${current.code&&$("foodBox").hidden?`<div class="mut">EAN ${esc(current.code)}</div>`:""}${d.desc||p.desc?`<p class="pdesc">${esc(d.desc||p.desc)}</p>`:""}</div>`;
   $("eanLine").textContent=current.code?"EAN "+current.code:"";
 }
 // Ster: bewaren als vaste boodschap (alleen bij een echt product of een zoekopdracht)
@@ -1880,7 +1905,7 @@ function render(){
   const priceRow=(x,i)=>{
     const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.nosize&&!x.unit?"inhoud niet vermeld":"",x.deal?`actie: ${x.deal}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
     return `<li class="pl1"><button type="button" class="rij kaal prow" data-row="${i}" data-shop="${esc(x.shop)}"><span><strong translate="no">${esc(x.shop)}</strong>${x.source!=="Supermarkt"&&!x.pp?` <span class="src">${x.source==="Open Prices"||x.gm?"gebruikersprijs":esc(x.source)}</span>`:""}${x.promo?' <span class="src">aanbieding</span>':""}${x.confidence==="middel"?' <span class="src warn">controleer variant</span>':""}${sub?`<span class="sub">${esc(sub)}</span>`:""}${x.fix?`<span class="sub own">${esc(ownTxt(x))}</span>`:x.seen?`<span class="sub soft">${seenTxt(x)}</span>`:(oldTxt(x)?`<span class="sub oudr">${esc(oldTxt(x))}</span>`:unsureTxt(x)&&!x.hint?`<span class="sub soft">${unsureTxt(x)}</span>`:"")+(x.hint?`<span class="sub soft">${hintTxt(x)}</span>`:"")}</span><span class="p">${money(x.price,x.cur)}</span></button></li>`};
-  const near=d.near&&d.near.length&&!atShop(d)?nearHTML(d.near,!!current.code||!!Match.parseSize(d.query||"")):"";
+  const near=d.near&&d.near.length&&!atShop(d)?nearHTML(d.near,!(d.qa&&d.qa.q&&atOne(d.qa.q))&&(!!current.code||!!Match.parseSize(d.query||"")),pickKeep()):"";
   $("prices").innerHTML=(list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
     :!hasMine()&&list.length>5
@@ -1994,7 +2019,8 @@ $("addForm").addEventListener("submit",e=>{
   store.set(k,arr);store.set("lastShop",shop);fillShopSelect(shop);$("price").value="";addU="";$("addMsg").textContent="";render();if(m){gmShare([m]);toast(`Opgeslagen en gedeeld: ${shop} ${eur(v)}`)}
 });
 $("prices").addEventListener("click",e=>{
-  const nb=(e.target.closest&&e.target.closest("button"))||e.target;if(nb.dataset?.sq){lookup("",nb.dataset.sq,true);return}
+  const nb=(e.target.closest&&e.target.closest("button"))||e.target;if(nb.dataset?.sq){ // gescand en zelf aangewezen welk product het is: dat onthouden we
+    const c=pickKeep()&&current.code;if(c){names[c]=nb.dataset.sq.slice(0,80);store.set("names",names);lookup(c,names[c],true)}else lookup("",nb.dataset.sq,true);return}
   const rw=((e.target.closest&&e.target.closest("[data-row]"))||e.target).dataset?.row;if(rw!=null&&rw!==""&&current.rows[+rw])sSheetOpen({k:"row",i:+rw});
 });
 // Je eigen prijs weghalen
@@ -2139,7 +2165,8 @@ $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsD
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
 const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
-const NEWS={id:"2027-01-02d",items:[
+const NEWS={id:"2027-01-02e",items:[
+  ["Huismerken:","zoeken en scannen vindt nu ook de huismerken van Lidl en Aldi, zoals Sondey en Milsani. Typ je de winkel erbij, dan zie je alleen die winkel."],
   ["Weekmenu:","kies bij Recepten een paar gerechten voor de week. De app maakt er één lijstje van en zegt wat het ongeveer kost."],
   ["Vandaag goedkoop:","bij Recepten zie je elke dag een paar gerechten waarvan de ingrediënten in de aanbieding zijn."],
   ["Goedkoper lijstje:","tik onder je lijstje op Maak mijn lijstje goedkoper. Je kiest zelf wat je wisselt."],
@@ -2482,7 +2509,7 @@ const localRow=(g,hits,live)=>{const old=live?"":oldTxt(g.offers&&g.offers[0]);r
 // Vanzelf per soort (afdeling op naam): snoep en fruit apart, het product zelf vóór een smaak. Eén soort: gewoon op prijs.
 // opt: groups (aantal soorten), per (producten per soort), single (aantal als er maar één soort is).
 // Het product zelf voorop (lib/real.js): bij "spek" geen spekkoek en geen Spekkenpret. Wat er alleen op lijkt staat er ingeklapt onder.
-const realSort=(pool,q)=>typeof Real!=="undefined"&&q?Real.sort(pool,q):{real:pool,rest:[]};
+const realSort=(pool,q)=>{const s=q&&atOne(q);return typeof Real!=="undefined"&&q?Real.sort(pool,s?s.q:q):{real:pool,rest:[]}};
 // Een stukje middenin telt alleen mee als het het product zelf is: achterham bij "ham" wel, aardappel bij "appel" niet.
 function superHTML(res,q,opt,draw){
   const good=res.filter(r=>r.score>=3),s=realSort(res,q),has=typeof Real!=="undefined",real=has?s.real:good.length?good:res;let rest=s.rest;
@@ -2492,12 +2519,19 @@ function superHTML(res,q,opt,draw){
   const last=Match.norm(q).split(" ").pop(),typing=opt.live&&rest.some(r=>Match.norm(r.name).split(" ").some(w=>w.length>last.length&&w.startsWith(last))); // nog aan het typen: "pindak"
   return (typing?"":`<p class="mut">Niet precies gevonden. Dit lijkt erop:</p>`)+draw(rest);
 }
+// De rest, ingeklapt: niets valt weg. Op prijs; bij heel veel de best passende zestig.
+function moreHTML(list,shown,row,inRest){
+  const had=new Set(shown),over=list.filter(g=>!had.has(g)),n=over.length;if(!n)return "";
+  const rows=byMinPrice(n>60?[...over].sort((a,b)=>b.score-a.score||b.shops-a.shops).slice(0,60):over).map(row).join("");
+  return inRest?rows:`<details class="zmore"><summary>${n>60?"Nog 60 producten":n===1?"Nog 1 product":`Nog ${n} producten`}</summary>${rows}</details>`;
+}
 function localHTML(res,err,hits,opt={groups:4,per:3,single:8}){
   if(!res||!res.length)return opt.live==="bezig"?`<p class="mut">Zoeken bij alle supermarkten…</p>`:opt.live==="niet"?`<p class="mut">Druk op Zoek om bij alle supermarkten te zoeken.</p>`:`<p class="mut">${err?"De supermarktprijzen zijn nu niet bereikbaar. Probeer het later opnieuw.":"Niet gevonden bij de supermarkten."}</p>`;
-  return `<h3>In de supermarkt</h3>`+superHTML(res,opt.q,opt,list=>{
-    const kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(list,Aisles.byName,opt):[];
-    if(kinds.length>1)return kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(g=>localRow(g,hits,opt.live)).join("")).join("");
-    return byMinPrice(Search.pickTop(list,opt.single)).map(g=>localRow(g,hits,opt.live)).join("");
+  const one=atOne(opt.q);
+  return `<h3>${one?`Bij ${esc(Shops.chainInfo(one.c).name)}`:"In de supermarkt"}</h3>`+superHTML(res,opt.q,opt,(list,more)=>{
+    const row=g=>localRow(g,hits,opt.live),kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(list,Aisles.byName,opt):[];
+    if(kinds.length>1)return kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(row).join("")).join("")+moreHTML(list,kinds.flatMap(k=>k.items),row,more);
+    const pick=Search.pickTop(list,opt.single),top=byMinPrice(opt.single>5?Search.withOwn(pick,list):pick);return top.map(row).join("")+moreHTML(list,top,row,more);
   });
 }
 // Weekfolders laden: één keer per 6 uur, eerst jsDelivr, dan GitHub zelf.
@@ -2536,12 +2570,14 @@ async function renderFolderDeals(d){
 // naar woorden die in de antwoorden vaak voorkomen, en niet als je "toch op eigen woord" koos.
 let exactQ="",lastFull=false;
 async function fixQuery(q,exact,kw){
-  if(exact||!kw||typeof Search==="undefined"||!Search.correct)return {text:q,fixes:[]};
+  if(exact||!kw||typeof Search==="undefined"||!Search.correct||atOne(q))return {text:q,fixes:[]};
   try{
-    const has=async t=>realSort(Search.searchLocal(await searchIndex(),t,{max:5000}),t).real.length;
+    const real=async t=>realSort(Search.searchLocal(await searchIndex(),t,{max:5000}),t).real,has=async t=>(await real(t)).length;
     // "redbull" heet in de winkels Red Bull: zo vragen we het ook aan de andere bronnen.
     const sp=Search.respace(await searchIndex(),q);if(sp!==Match.norm(q)&&await has(sp))return {text:sp,fixes:[]};
-    const n=await has(q);if(n>3)return {text:q,fixes:[]};
+    const gevonden=await real(q),n=gevonden.length;if(n>3)return {text:q,fixes:[]};
+    // Een merk met maar een paar producten (stroopwafels van Sondey): dan hoeven we niets anders te proberen.
+    const nq=" "+Match.canon(q)+" ";if(gevonden.some(g=>{const nn=Match.canon(Match.stripSize(g.name)),b=g.own&&nn.endsWith(g.own)?nn.slice(0,-g.own.length).trim():"";return b&&nq.includes(" "+b+" ")}))return {text:q,fixes:[]};
     // Anders geschreven dan in de winkel: "spek koek" is spekkoek, "eiersalade" heet Ei salade.
     for(const s of typeof Real!=="undefined"?Real.spellings(q):[]){if(HAS_KW&&kwLim.room(Date.now())<(n?25:10))break;await kwAsk(kwTextOf(s));if(await has(s)>n)return {text:s,fixes:n?[]:[s]}}
     if(n)return {text:q,fixes:[]};
@@ -2551,7 +2587,9 @@ async function fixQuery(q,exact,kw){
 const fixHint=(fx,q,attr)=>fx&&fx.fixes.length?`<p class="mut" style="margin:6px 0">Gezocht op ‘${esc(fx.text)}’. <button class="lnk" ${attr}="${esc(q)}">Zoek toch op ‘${esc(q)}’</button></p>`:"";
 // Suggesties bij het typen op een lijstje: eerst het product zelf.
 async function suggSearch(q){const {res}=await localSearch(q,5000),{real,rest}=realSort(res||[],q);return homeSugg([...real,...rest].slice(0,5))}
-async function localSearch(q,max){try{return {res:Search.searchLocal(await searchIndex(),q,{max})}}catch(e){return {res:[],err:true}}}
+// "stroopwafels lidl": alleen wat Lidl heeft.
+const atOne=q=>HAS_KW?KoopWizer.shopIn(q):null,ownShop=code=>{const c=HAS_KW&&code?KoopWizer.codeShop(code):"";return c?Shops.chainInfo(c).name:""};
+async function localSearch(q,max){try{const ix=await searchIndex(),s=atOne(q);return {res:s?Search.searchLocal(ix.filter(e=>e.shop===Shops.chainInfo(s.c).name),s.q,{max}):Search.searchLocal(ix,q,{max})}}catch(e){return {res:[],err:true}}}
 async function webSearch(q,max){try{const cat=await loadCatalog();return cat?Catalog.search(cat,q,max):[]}catch(e){return []}}
 const webHTML=w=>w.length?`<h3>In webshops</h3>`+byMinPrice(w).map(g=>`<button class="sr wt" ${g.ean?`data-code="${esc(g.ean)}"`:`data-sq="${esc(g.name)}"`}>${thumb(g.img||"",g.cheapest)}<span><strong>${esc(g.name)}</strong></span><span class="r">${g.shops>1?`vanaf ${eur(g.minPrice)}<span class="sub">${g.shops} winkels</span>`:`${eur(g.minPrice)} · ${esc(g.cheapest)}`}</span></button>`).join(""):"";
 // kw: het antwoord van KoopWizer (null: lukte niet). Zonder kw is er net getypt: eerst tonen wat de telefoon al weet, dan vragen.
@@ -2758,7 +2796,8 @@ function simpleSuper(z){
   const row=r=>worldRow(World.rows({local:[r]})[0]);let many=null;
   const h=superHTML(res,z.q,{},(list,more)=>{
     const kinds=HAS_AISLES&&Search.groupKinds?Search.groupKinds(list,Aisles.byName,{groups:4,per:3,q:z.q}):[];if(many===null)many=kinds.length>1;
-    return kinds.length>1?kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(row).join("")).join(""):byMinPrice(Search.pickTop(list,8)).map(row).join("");
+    if(kinds.length>1)return kinds.map(k=>`<h4 class="kind">${esc(Aisles.label(k.key))}</h4>`+k.items.map(row).join("")).join("")+moreHTML(list,kinds.flatMap(k=>k.items),row,more);
+    const top=byMinPrice(Search.withOwn(Search.pickTop(list,8),list));return top.map(row).join("")+moreHTML(list,top,row,more);
   });
   return `<h3 class="zh"><span>In de supermarkt</span><span>${many?"per soort, laag naar hoog":"laag naar hoog"}</span></h3>`+h;
 }
@@ -4747,7 +4786,7 @@ $("searchOut").addEventListener("click",e=>{
 $("nameForm").addEventListener("submit",e=>{
   e.preventDefault();const q=$("nameInput").value.trim();if(!q)return;
   const code=current&&current.code;
-  if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=q.slice(0,80);store.set("names",names);lookup(code,names[code],true);return}
+  if(code&&!(current.data.product&&current.data.product.name&&!names[code])){names[code]=(q+(ownShop(code)&&!atOne(q)?" "+ownShop(code):"")).slice(0,80);store.set("names",names);lookup(code,names[code],true);return} // Lidl of Aldi: daar zoeken
   lookup("",q,true);
 });
 drawHistory();drawFavs();renderMyShops();$("a2hs").hidden=true;updateOffline();$("dealWrap").hidden=true;setTimeout(refreshDeals,1200);

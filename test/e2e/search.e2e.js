@@ -38,7 +38,7 @@ const n = (s) => calls.filter((u) => u.includes(s)).length;
   await type('p');
   ok(out() === '', 'te kort: geen resultaten');
   const asked = () => calls.filter(setup.isKw).map((u) => new URL(u).searchParams.get('q'));
-  ok(JSON.stringify(asked()) === '["pinda","pinda"]', 'KoopWizer pas gevraagd na het typen, niet bij één letter: ' + asked());
+  ok(asked().length > 0 && asked().length <= 4 && asked().every((q) => q === 'pinda'), 'KoopWizer pas gevraagd na het typen, niet bij één letter: ' + asked());
   mk('eanInput').value = 'chocoladevla'; fire('eanInput', 'input', {}); await wait(300);
   ok(/^Zoeken bij alle supermarkten…$/.test(out()), 'tijdens het vragen: ' + out());
   await wait(600);

@@ -59,7 +59,8 @@ function kw(shops, u, now = Date.now()) {
     const name = [slug(it.n), slug(String(it.s || '').replace(/^per /i, ''))].filter(Boolean).join('-');
     return c === 'ah' ? `https://www.ah.nl/producten/product/wi${(/^wi(\d+)/.exec(it.l || '') || [0, 1000 + i])[1]}/${name}` : c === 'jumbo' ? `https://www.jumbo.com/producten/${name}-${100000 + i}STK` : `https://www.${c}.nl/producten/${name}/${i}`;
   };
-  (shops || []).forEach((c) => (c.d || []).forEach((it, i) => {
+  const only = (p.get('retailers') || '').split(',').filter(Boolean), from = 20 * ((Number(p.get('page')) || 1) - 1);
+  (shops || []).filter((c) => !only.length || only.includes(RETAILER[c.n] || c.n)).forEach((c) => (c.d || []).forEach((it, i) => {
     const have = M.tokens(it.n), words = M.canon(it.n).split(' '), hit = (f) => want.filter((w) => have.some((h) => f(w, h)) || words.some((h) => f(w, h))).length;
     const exact = hit((w, h) => h === w || h.startsWith(w) || (w.length > 3 && h.includes(w))), loose = exact || hit((w, h) => w.length > 3 && near(w, h));
     if (!(Number(it.p) > 0) || (want.length && !loose)) return;
@@ -67,7 +68,7 @@ function kw(shops, u, now = Date.now()) {
       priceCents: Math.round(it.p * 100), regularPriceCents: null, url: it.url || link(c.n, it, i), observedAt: new Date(now - (it.at || 0.2) * 864e5).toISOString(), promo: null }] } });
   }));
   const list = cheap && all.some((x) => x.full) ? all.filter((x) => x.full).sort((a, b) => a.p.offers[0].priceCents - b.p.offers[0].priceCents) : all.sort((a, b) => b.score - a.score);
-  return { data: list.slice(0, 20).map((x) => x.p), meta: { canonical: 'https://www.koopwizer.com/search?q=' + encodeURIComponent(q) } };
+  return { data: list.slice(from, from + 20).map((x) => x.p), meta: { canonical: 'https://www.koopwizer.com/search?q=' + encodeURIComponent(q) } };
 }
 setup.kw = kw;
 setup.isKw = (u) => String(u).includes('koopwizer.com/api');

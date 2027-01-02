@@ -13,14 +13,14 @@ const PK = { id: 'g1', name: 'Smeuïge Pindakaas Regular', brand: 'Calvé', offe
   of('vomar', 199, 'https://www.vomar.nl/producten/calve-pindakaas-650-g', { observedAt: null }),
   of('poiesz', 189, 'https://webwinkel.poiesz-supermarkten.nl/calve-pindakaas-650-g', { observedAt: iso(120) })] };
 const KW = { meta: { canonical: 'https://www.koopwizer.com/search?q=calv%C3%A9+pindakaas' }, data: [PK] };
-const MELK = [{ n: 'dirk', d: [{ n: 'Halfvolle melk', b: '1 de Beste', p: 1.05, s: '1 l' }, ...Array.from({ length: 25 }, (_, i) => ({ n: 'Halfvolle melk', b: 'Merk' + i, p: 2 + i / 100, s: '1 l' }))] }];
+const MELK = [{ n: 'dirk', d: [...Array.from({ length: 25 }, (_, i) => ({ n: 'Halfvolle melk', b: 'Merk' + i, p: 2 + i / 100, s: '1 l' })), { n: 'Halfvolle melk', b: '1 de Beste', p: 1.05, s: '1 l' }] }]; // het huismerk staat achteraan, zoals in het echt
 const routes = ({ kw = KW } = {}) => async (u, resp) => {
   if (setup.isKw(u)) return kw instanceof Function ? kw(u, resp) : resp(kw);
   if (u.includes('openfoodfacts.org/api/v2/product')) return resp({ status: 1, product: { product_name: 'Pindakaas', brands: 'Calvé', quantity: '650 g' } });
   if (u.includes('api/v1/prices')) return resp({ items: [] });
   return null;
 };
-const ASK = (t) => t.calls.filter(setup.isKw).map((u) => { const p = new URL(u).searchParams; return p.get('q') + (p.get('sort') ? ' (goedkoopste)' : ''); });
+const ASK = (t) => t.calls.filter(setup.isKw).map((u) => { const p = new URL(u).searchParams; return p.get('q') + (p.get('sort') ? ' (goedkoopste)' : '') + (p.get('retailers') ? ` (${p.get('retailers')})` : ''); });
 const rowsOf = (t) => t.strip(t.els.prices.innerHTML);
 
 const delen = [async () => {
@@ -38,7 +38,7 @@ const delen = [async () => {
   ok(/^https:\/\/www\.koopwizer\.com\/search\?q=/.test(t.mk('srcKw').href), 'de bronregel onderaan linkt naar de bladzijde van KoopWizer: ' + t.mk('srcKw').href);
   ok(/Supermarktprijzen kunnen een dag oud zijn/.test(t.els.pricesNote.textContent) && !/KoopWizer/.test(t.els.pricesNote.textContent), 'uitleg zonder bron: ' + t.els.pricesNote.textContent);
   ok(ASK(t)[0] === 'Calvé Pindakaas' && ASK(t).filter((q) => /Calvé/.test(q)).length === 1, 'één vraag over het product, met merk en naam en zonder inhoud: ' + ASK(t));
-  ok(ASK(t).length <= 3 && ASK(t).slice(1).every((q) => /^Pindakaas/.test(q)), 'en voor goedkopere keuzes het soort product');
+  ok(ASK(t).length <= 5 && ASK(t).slice(1).every((q) => /^Pindakaas/.test(q)), 'en voor goedkopere keuzes het soort product');
   ok(/href="https:\/\/www\.dirk\.nl\/boodschappen[^"]*44287"/.test(t.row(t.addIdx('Dirk'))), 'link naar het product bij de winkel');
 
   // Nog een keer: geen nieuwe vraag binnen zes uur
@@ -76,9 +76,9 @@ const delen = [async () => {
   ok(/5 winkels/.test(world) && !/KoopWizer/.test(world) && world.includes(`prijs van ${nl(OUD)}, kan oud zijn`), 'tabblad Zoeken: hetzelfde, met de datum bij de oude prijs: ' + world.slice(0, 200));
 }, async () => {
   // 3. Een soort product: ook de goedkoopste erbij vragen, anders mist het huismerk
-  const s = setup({ routes: routes({ kw: (u, r) => { const a = setup.kw(MELK, u); if (!u.includes('sort=cheapest')) a.data = a.data.filter((p) => p.brand !== '1 de Beste').slice(0, 20); return r(a); } }) }), ok = s.ok;
+  const s = setup({ routes: routes({ kw: (u, r) => r(setup.kw(MELK, u)) }) }), ok = s.ok;
   s.mk('eanInput').value = 'halfvolle melk'; s.submit('eanForm'); await s.wait(500);
-  ok(ASK(s).join() === 'halfvolle melk,halfvolle melk (goedkoopste)' && /€ 1,05/.test(s.strip(s.els.searchOut.innerHTML)), 'halfvolle melk: twee vragen, en de goedkoopste staat erbij: ' + ASK(s));
+  ok(ASK(s).join() === 'halfvolle melk,halfvolle melk (goedkoopste),halfvolle melk (lidl,aldi),halfvolle melk (ekoplaza)' && /€ 1,05/.test(s.strip(s.els.searchOut.innerHTML)), 'halfvolle melk: ook de goedkoopste en de huismerken gevraagd, en de goedkoopste staat erbij: ' + ASK(s));
 }, async () => {
   // 4. Storing, te druk, onleesbaar of geen antwoord: duidelijke melding, en niet blijven proberen
   await Promise.all([['storing', (u, r) => r({}, 500)], ['te druk', (u, r) => r({}, 429)], ['onleesbaar', { raar: 1 }], ['hangt', () => new Promise(() => {})]].map(async ([naam, kw]) => {

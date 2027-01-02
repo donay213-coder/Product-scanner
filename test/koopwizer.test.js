@@ -22,7 +22,9 @@ test('zoekvraag: zonder inhoud en het merk niet dubbel', () => {
   assert.strictEqual(K.queryText({ q: 'halfvolle melk 1 l' }), 'halfvolle melk');
   assert.strictEqual(K.queryText({ name: 'Halfvolle melk', brand: 'Albert Heijn' }), 'AH Halfvolle melk', 'zo heet het huismerk bij KoopWizer');
   assert.ok(K.searchUrl('Calvé & co').endsWith('q=Calv%C3%A9%20%26%20co'));
-  assert.ok(K.searchUrl('melk', true).endsWith('q=melk&sort=cheapest'));
+  assert.ok(K.searchUrl('melk', { cheap: true }).endsWith('q=melk&sort=cheapest'));
+  assert.ok(K.searchUrl('melk', { shops: 'lidl,aldi' }).endsWith('q=melk&retailers=lidl,aldi'));
+  assert.ok(K.searchUrl('sondey', { page: 2 }).endsWith('q=sondey&page=2'));
 });
 
 test('grootte uit de naam of de link van een winkel', () => {
@@ -101,13 +103,49 @@ test('zoekindex: toegevoegde producten zijn meteen te vinden, zonder opnieuw te 
   assert.ok(g.offers.some((o) => o.shop === 'aldi' && o.price === 4.65 && o.at > 0));
 });
 
-test('zoekt iemand een soort of een merk? Bij een soort vraagt de app ook de goedkoopste op, of het verse product', () => {
-  const items = K.parse(answer(calve)).items;
-  assert.strictEqual(K.second('calve pindakaas', items), null);
-  assert.deepStrictEqual(K.second('pindakaas', items), { q: 'pindakaas', cheap: true });
-  assert.strictEqual(K.second('pindakaas', []), null, 'niets gevonden: dan ook geen goedkoopste');
-  for (const [q, want] of [['Tomaten', 'trostomaten'], ['sinaasappels', 'handsinaasappels'], ['appel', 'elstar appels'], ['paprika\'s', 'paprika rood'], ['wortels', 'winterpeen'], ['sla', 'ijsbergsla'], ['eieren', 'scharreleieren'], ['bloem', 'tarwebloem'], ['suiker', 'kristalsuiker'], ['gehakt', 'half om half gehakt']]) assert.deepStrictEqual(K.second(q, items), { q: want, cheap: false }, q);
-  assert.deepStrictEqual(K.second('gepelde tomaten', items), { q: 'gepelde tomaten', cheap: true });
+test('zoekt iemand een soort of een merk? Bij een soort vraagt de app ook de goedkoopste (of het verse product) en de huismerken op', () => {
+  const items = K.parse(answer(calve)).items, got = { items, all: false }, own = (q) => [{ q, shops: 'lidl,aldi' }, { q, shops: 'ekoplaza' }];
+  assert.deepStrictEqual(K.first('pindakaas'), { q: 'pindakaas' });
+  assert.deepStrictEqual(K.more('calve pindakaas', got), [{ q: 'calve pindakaas', page: 2 }], 'een merk: de volgende twintig');
+  assert.deepStrictEqual(K.more('calve pindakaas', { items, all: true }), []);
+  assert.deepStrictEqual(K.more('pindakaas', got), [{ q: 'pindakaas', cheap: true }, ...own('pindakaas')]);
+  assert.deepStrictEqual(K.more('pindakaas', null), K.more('pindakaas', got), 'alvast gevraagd: dezelfde vragen');
+  assert.deepStrictEqual(K.more('pindakaas', { items, all: true }), [], 'alles staat al in het antwoord');
+  assert.deepStrictEqual(K.more('pindakaas', { items: [], all: true }), [], 'niets gevonden: dan ook geen goedkoopste');
+  for (const [q, want] of [['Tomaten', 'trostomaten'], ['sinaasappels', 'handsinaasappels'], ['appel', 'elstar appels'], ['paprika\'s', 'paprika rood'], ['wortels', 'winterpeen'], ['sla', 'ijsbergsla'], ['eieren', 'scharreleieren'], ['bloem', 'tarwebloem'], ['suiker', 'kristalsuiker'], ['gehakt', 'half om half gehakt']]) {
+    assert.deepStrictEqual(K.more(q, got), [{ q: want }, ...own(q)], q);
+    assert.deepStrictEqual(K.more(q, { items, all: true }), [{ q: want }], q + ': het verse product altijd');
+  }
+  assert.deepStrictEqual(K.more('gepelde tomaten', got)[0], { q: 'gepelde tomaten', cheap: true });
+});
+
+test('is dit alles? Volgens het totaal van de bron, niet volgens het aantal dat kwam', () => {
+  const van = (n, total) => K.parse({ data: Array.from({ length: n }, () => ({})), meta: total == null ? {} : { total } }).all;
+  assert.deepStrictEqual([van(19, 206), van(19, 19), van(20, 20), van(20, 21), van(19), van(20)], [false, true, true, false, true, false]);
+});
+
+test('Lidl valt weg achter Aldi: dan Lidl nog even apart vragen', () => {
+  const o = { q: 'kaas', shops: 'lidl,aldi' }, it = (c) => ({ o: [{ c }] });
+  assert.deepStrictEqual(K.lacking(o, { items: [it('aldi'), it('aldi'), it('aldi'), it('lidl')], all: false }), { q: 'kaas', shops: 'lidl' });
+  for (const got of [{ items: ['aldi', 'lidl', 'aldi', 'lidl', 'aldi', 'lidl'].map(it), all: false }, { items: [it('aldi')], all: true }, { items: [], all: false }, null]) assert.strictEqual(K.lacking(o, got), null);
+  assert.strictEqual(K.lacking({ q: 'kaas', shops: 'ekoplaza' }, { items: [], all: false }), null);
+  assert.strictEqual(K.lacking({ q: 'kaas' }, { items: [], all: false }), null);
+});
+
+test('zoeken bij één winkel: "stroopwafels lidl", "melk bij de jumbo"; "AH melk" is gewoon het huismerk', () => {
+  for (const [t, c, q] of [['stroopwafels lidl', 'lidl', 'stroopwafels'], ['Lidl Stroopwafels', 'lidl', 'Stroopwafels'], ['stroopwafels van de Lidl', 'lidl', 'stroopwafels'], ['melk bij de jumbo', 'jumbo', 'melk'], ['cola bij Albert Heijn', 'ah', 'cola'], ['kaas dekamarkt', 'dekamarkt', 'kaas'], ['huismerk aldi cola', 'aldi', 'cola']]) {
+    const s = K.shopIn(t); assert.deepStrictEqual([s && s.c, s && s.q], [c, q], t);
+  }
+  for (const t of ['AH melk', 'Jumbo cola', 'lidl', 'stroopwafels', 'Hoogvliet halfvolle melk', '']) assert.strictEqual(K.shopIn(t), null, t);
+  assert.deepStrictEqual(K.first('cola bij Albert Heijn'), { q: 'cola', shops: 'albertheijn' });
+  assert.deepStrictEqual(K.more('melk lidl', { items: [1], all: true }), []);
+  assert.deepStrictEqual(K.more('melk lidl', { items: [1], all: false }), [{ q: 'melk', shops: 'lidl', cheap: true }]);
+});
+
+test('merk en barcode: "Lidl, Sondey" is Sondey, en aan de barcode zie je Lidl of Aldi', () => {
+  assert.deepStrictEqual(['Lidl, Sondey', 'Sondey, Lidl', 'Lidl', 'Calvé, Unilever', '', null].map(K.mainBrand), ['Sondey', 'Sondey', 'Lidl', 'Calvé', '', '']);
+  assert.strictEqual(K.queryText({ name: 'Stroopwafels', brand: 'Lidl, Sondey' }), 'Sondey Stroopwafels');
+  for (const [c, w] of [['4056489207795', 'lidl'], ['4335619391734', 'lidl'], ['20670306', 'lidl'], ['0000020670306', 'lidl'], ['4088600123456', 'aldi'], ['4061462123456', 'aldi'], ['26012345', 'aldi'], ['8718907123456', ''], ['2012345678901', ''], ['90162602', ''], ['', '']]) assert.strictEqual(K.codeShop(c), w, c);
 });
 
 test('de afdeling komt van de winkels zelf, en de naam zonder merk gaat mee voor het zoeken', () => {
