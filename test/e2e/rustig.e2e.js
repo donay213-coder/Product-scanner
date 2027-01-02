@@ -23,9 +23,9 @@ const tik = (t, d, box) => t.fire('_document', 'click', { target: { closest: () 
 
   // 2. Elk scherm heeft een regel die het opent, een titel en een pijl terug
   const pages = [...html.matchAll(/data-pg="(pg\w+)"/g)].map((m) => m[1]), uniek = [...new Set(pages)];
-  ok(uniek.length === 12, 'twaalf eigen schermen: ' + uniek.join(', '));
+  ok(uniek.length === 13, 'dertien eigen schermen: ' + uniek.join(', '));
   ok(uniek.every((id) => new RegExp(`id="${id}"[^>]*>\\s*<div class="bb"><button[^>]*data-up="1" aria-label="Terug">[\\s\\S]*?</button><h2`).test(html) || (console.log(id), false)), 'allemaal met pijl terug en titel');
-  const home = { pgDeals: 'scanView', pgHist: 'scanView', pgFavs: 'scanView', pgShops: 'result', pgAbout: 'result', pgCards: 'moreView', pgMine: 'moreView', pgPrefs: 'moreView', pgBuy: 'moreView', pgLand: 'moreView', pgHelp: 'moreView', pgData: 'moreView' };
+  const home = { pgDeals: 'scanView', pgHist: 'scanView', pgFavs: 'scanView', pgShops: 'result', pgAbout: 'result', pgCards: 'moreView', pgMine: 'moreView', pgPrefs: 'moreView', pgBuy: 'moreView', pgBig: 'moreView', pgLand: 'moreView', pgHelp: 'moreView', pgData: 'moreView' };
   ok(uniek.every((id) => { tik(t, { pg: id }); const open = mk(home[id]).dataset.page === id && mk(id).hidden === false; tik(t, { up: '1' }, id); return open && mk(home[id]).dataset.page === '' && mk(id).hidden === true; }), 'open en weer dicht');
 
   // 3. Wat eerst los op het scherm stond, bestaat nog
