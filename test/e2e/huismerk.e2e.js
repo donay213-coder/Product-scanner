@@ -40,9 +40,11 @@ const routes = (u, r) => {
   t.ok(/Dit lijkt een product van Lidl/.test(prod()), 'barcode die niemand kent: je ziet wel dat het van Lidl is');
   t.mk('nameInput').value = 'stroopwafels'; t.submit('nameForm'); await t.wait(600);
   t.ok(/Is het een van deze/.test(pr()) && /SONDEY Roomboter/.test(pr()) && !/Merk\d/.test(pr()), 'naam getypt: kies welke van Lidl het is');
+  t.ok(t.mk('result').className === 'kies', 'en die keuze staat boven de winkelknoppen');
   const sq = 'SONDEY Roomboter stroopwafels', btn = { dataset: { sq } }; btn.closest = (s) => (/button|sq/.test(s) ? btn : null);
   t.fire('prices', 'click', { target: btn }); await t.wait(600);
   t.ok(/9,29/.test(pr()) && /SONDEY Roomboter/.test(prod()), 'aangetikt: naam en prijs');
+  t.ok(t.mk('result').className === '', 'met een prijs: gewone volgorde');
   await t.scan('4056489000013'); await t.wait(600);
   t.ok(/9,29/.test(pr()) && /SONDEY Roomboter/.test(prod()), 'en de volgende keer weet de app het nog');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
