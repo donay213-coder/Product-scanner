@@ -82,6 +82,8 @@ form.ean{display:flex;gap:8px;margin-top:10px}form.ean input{flex:1}
 .prodhead{display:flex;align-items:flex-start;gap:4px}.prodhead h3{flex:1}
 .chips.toggles button{min-height:44px}.chips .grp{flex-basis:100%;margin:10px 0 2px;font-weight:700;font-size:14px;color:var(--mut)}.chips.toggles button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tanklist li{grid-template-columns:minmax(0,1fr) auto}.list.tanklist li .sub{white-space:normal;overflow:visible;text-overflow:clip}.tanklist .p{font-weight:800;font-size:18px}
+/* Geen prijs, wel keuzes: eerst kiezen, dan pas de winkelknoppen */
+#result.kies:not([hidden]){display:flex;flex-direction:column}#result.kies>#prodRows,#result.kies>#otherCard{order:1}#result.kies #prices{margin-top:20px}
 .list li.near{display:block;padding:0;border:0}.list li.near p{margin:0 0 6px}.list li.near .sr{min-height:56px}.list li.near .sub{white-space:normal}.list li.restli{display:block;padding:0;border-bottom:0}.restli>details>summary{padding:12px 2px;min-height:44px;cursor:pointer;color:var(--mut)}
 .asub.else{margin-top:4px}
 .view.hit{outline:5px solid #1db954;outline-offset:-5px}.view.hit::after{content:"✓";position:absolute;inset:auto 12px 12px auto;background:#1db954;color:#fff;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;font-size:26px;font-weight:800}
@@ -1906,6 +1908,7 @@ function render(){
     const sub=[x.was>x.price?`van ${eur(x.was)}`:"",x.nosize&&!x.unit?"inhoud niet vermeld":"",x.deal?`actie: ${x.deal}`:"",x.matchedName&&(x.confidence==="middel"||typeof Match==="undefined"||Match.differs(p.name||"",x.matchedName))?`Gevonden als: ${x.matchedName}${x.size?" ("+x.size+")":""}`:x.place!=="online prijs"?x.place:"",x.unit?`${eur(x.unit.v)} per ${x.unit.label}`:"",x.date&&new Date(x.date).toLocaleDateString(LOC,{day:"numeric",month:"short",year:"numeric"})].filter(Boolean).join(" · ");
     return `<li class="pl1"><button type="button" class="rij kaal prow" data-row="${i}" data-shop="${esc(x.shop)}"><span><strong translate="no">${esc(x.shop)}</strong>${x.source!=="Supermarkt"&&!x.pp?` <span class="src">${x.source==="Open Prices"||x.gm?"gebruikersprijs":esc(x.source)}</span>`:""}${x.promo?' <span class="src">aanbieding</span>':""}${x.confidence==="middel"?' <span class="src warn">controleer variant</span>':""}${sub?`<span class="sub">${esc(sub)}</span>`:""}${x.fix?`<span class="sub own">${esc(ownTxt(x))}</span>`:x.seen?`<span class="sub soft">${seenTxt(x)}</span>`:(oldTxt(x)?`<span class="sub oudr">${esc(oldTxt(x))}</span>`:unsureTxt(x)&&!x.hint?`<span class="sub soft">${unsureTxt(x)}</span>`:"")+(x.hint?`<span class="sub soft">${hintTxt(x)}</span>`:"")}</span><span class="p">${money(x.price,x.cur)}</span></button></li>`};
   const near=d.near&&d.near.length&&!atShop(d)?nearHTML(d.near,!(d.qa&&d.qa.q&&atOne(d.qa.q))&&(!!current.code||!!Match.parseSize(d.query||"")),pickKeep()):"";
+  $("result").classList.toggle("kies",!!near&&!list.length);
   $("prices").innerHTML=(list.length?(hasMine()&&split.rest.length&&split.mine.length
     ?split.mine.map(x=>priceRow(x,list.indexOf(x))).join("")+`<li class="restli"><details><summary>Andere winkels (${split.rest.length})</summary><ul class="list">${split.rest.map(x=>priceRow(x,list.indexOf(x))).join("")}</ul></details></li>`
     :!hasMine()&&list.length>5
