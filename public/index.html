@@ -412,6 +412,9 @@ input::placeholder,#recText::placeholder{color:var(--mut);opacity:1}
 #zoekFilter button[aria-pressed=true],.schips button[aria-pressed=true],.chips.toggles button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #zoekView[data-rec="1"] #zoekForm,#zoekView[data-rec="1"] #bkPaste{display:none}
 .sres h3.bkname{margin:6px 0 4px!important;font-size:26px;line-height:1.2;font-weight:700;color:var(--ink)}.bkpers{display:flex;align-items:center;gap:16px;margin:14px 0}.bkpers button{flex:none;width:50px;border-radius:16px}#bookOut [data-bkback]{display:none}.recrow b{font-weight:400}#bookOut .bkacts{display:grid;gap:10px;margin:22px 0}.bkacts button{width:100%;min-height:58px;font-size:18px}.sr.bk .r{display:none}
+.wkp{margin:18px 0 0;font-size:17px;line-height:1.45}.wkd{display:flex;align-items:center;border-bottom:1px solid var(--line)}.wkd .sr{flex:1;min-width:0;border:0}.wkx{flex:none;width:48px;min-height:48px;margin-right:-12px;padding:0;background:none;border:0;color:var(--mut);font-size:17px}
+.wkmore{display:flex;flex-wrap:wrap;gap:0 24px}.wks{margin:22px 0 0}.wks b{display:block;font-size:26px;line-height:1.2}.wks .sub{display:block;margin-top:4px}.wks .sub span+span::before{content:"· "}#wkSum{margin:22px 0 0}#bookOut .wks+.bkacts,#bookOut #wkSum+.bkacts{margin-top:14px}.recrow .wkn{flex:1;min-width:0}.recrow .wkc{flex:none;white-space:nowrap}
+.recrow[data-wkt] b{color:var(--ink);font-weight:500}.wkbar{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));z-index:3;padding:14px 0 26px;background:linear-gradient(transparent,var(--bg) 30%)}.wkbar button{width:100%;min-height:58px;font-size:18px}#zoekView[data-rec="2"] #bkPaste{display:none}.rij.wkr{width:100%}.qx.am{font-weight:400}
 .recrow .sub.bkdl{color:var(--ink)}.dayw{min-height:300px;padding-top:14px;color:var(--mut)}
 /* product: foto, naam, prijs, één knop */
 #result{position:relative}
@@ -939,7 +942,7 @@ html[data-letters] .view{max-height:calc(56vh/var(--z))}html[data-letters] .toas
           <li>bij zoeken op naam: je zoekwoorden naar Open Food Facts (search.openfoodfacts.org), maar pas als je op Zoek drukt;</li>
           <li>bij een gescand voedingsmiddel: de productcategorie naar Open Food Facts (world.openfoodfacts.org), om de Nederlandse naam van de soort op te halen voor goedkopere alternatieven;</li>
           <li>bij "Gezondere keuzes": de productcategorie naar Open Food Facts (search.openfoodfacts.org, en als die niet antwoordt world.openfoodfacts.org);</li>
-          <li>voor de supermarktprijzen gaan alleen productnamen en zoekwoorden naar KoopWizer (www.koopwizer.com): van het product dat je opent of scant, wat je zoekt, wat je typt bij Zoeken of op een lijstje (zodra je even stopt met typen), de producten op je lijstje bij verversen en bestellen, de ingrediënten van een recept, en de soort product voor goedkopere en gezondere keuzes;</li>
+          <li>voor de supermarktprijzen gaan alleen productnamen en zoekwoorden naar KoopWizer (www.koopwizer.com): van het product dat je opent of scant, wat je zoekt, wat je typt bij Zoeken of op een lijstje (zodra je even stopt met typen), de producten op je lijstje bij verversen en bestellen, de ingrediënten van een recept of je weekmenu, en de soort product voor goedkopere en gezondere keuzes;</li>
           <li>aanbiedingen: de naam van het product dat je opent of scant, je zoekwoorden na Zoek, en de namen van je vaste boodschappen en van de producten op je lijstje, en als je Recepten opent ook twintig vaste woorden (zoals kipfilet en broccoli, voor iedereen dezelfde), naar onze eigen server (bij Cloudflare) en van daar naar PrijsProfeet (www.prijsprofeet.nl). PrijsProfeet ziet alleen onze server, niet jouw telefoon of IP-adres;</li>
           <li>meldingen bij aanbiedingen, alleen als je ze aanzet: de namen en barcodes van je vaste boodschappen en van wat op je lijstje staat (hooguit 30), de winkels die je koos, je taal en het adres waarop je telefoon meldingen ontvangt, naar onze eigen server (bij Cloudflare). Die bewaart dit en zoekt elke ochtend de aanbiedingen op bij PrijsProfeet. De melding gaat versleuteld via de bezorgdienst van je telefoon of browser (Apple, Google, Mozilla of Microsoft); die kan de tekst niet lezen. Zet je de meldingen uit, of open je de app 60 dagen niet, dan wordt alles gewist;</li>
           <li>de weekaanbiedingen: één bestand met de folders van deze week, gedownload via jsDelivr of GitHub (hooguit eens per 6 uur). Er gaat niets over jou of je zoekwoorden mee;</li>
@@ -1196,7 +1199,7 @@ function kwOpen(){ // antwoorden van de laatste dagen, bewaard op dit apparaat
 function kwSave(){clearTimeout(kwSaveT);kwSaveT=unref(setTimeout(async()=>{try{const c=await caches.open("cjb");await c.put("/kw-data",new Response(JSON.stringify(kwDb),{headers:{"content-type":"application/json"}}))}catch(e){}},1500))}
 // Vraagt de prijzen op en zet ze bij de supermarktprijzen. Geeft {url} (voor de bronvermelding), of null als het niet lukt:
 // dan heeft de app alleen wat hij nog wist. Bij een soort ("halfvolle melk") vraagt hij ook de goedkoopste op, of het verse product. patient: verversen mag op zijn beurt wachten, een scan of zoekopdracht niet.
-async function kwAsk(text,patient){
+async function kwAsk(text,patient,kort){ // kort: één vraag per woord is genoeg (weekmenu: dertig ingrediënten)
   if(!HAS_KW||!text||text.length<2)return null;
   const db=await kwOpen(),key=text.toLowerCase(),had=KoopWizer.asked(db,key,Date.now());
   if(had){kwSrc(had.u);return {url:had.u}}
@@ -1204,7 +1207,7 @@ async function kwAsk(text,patient){
   if(kwBusy.has(key))return kwBusy.get(key);
   const p=(async()=>{
     // Op zijn beurt wachten: verversen laat altijd tien vragen over voor scannen en zoeken.
-    const turn=async()=>{for(let w;(w=patient&&kwLim.room(Date.now())<=10?1500:kwLim.take(Date.now()))>0;){if(!patient)return false;await new Promise(r=>setTimeout(r,Math.min(w,60e3)))}return true};
+    const turn=async()=>{for(let w;(w=patient&&kwLim.room(Date.now())<=10?1500:kwLim.take(Date.now()))>0;){if(!patient)return false;await new Promise(r=>unref(setTimeout(r,Math.min(w,60e3))))}return true};
     if(!await turn())return null;
     const ask=async (q,cheap)=>{
       const r=await withTimeout(fetch(KoopWizer.searchUrl(q,cheap)),KW_MS);
@@ -1219,7 +1222,7 @@ async function kwAsk(text,patient){
     const got=await gotP;if(!got)return null;
     const nog=KoopWizer.second(text,got.items);
     if(nog){
-      const more=early?await early:(patient||kwLim.room(Date.now())>20)&&await turn()?await ask(nog.q,nog.cheap).catch(()=>null):null; // een recept met 25 dingen moet ook passen
+      const more=early?await early:!(kort&&nog.cheap)&&(patient||kwLim.room(Date.now())>20)&&await turn()?await ask(nog.q,nog.cheap).catch(()=>null):null; // een recept met 25 dingen moet ook passen
       if(more)got.items=got.items.concat(more.items.filter(x=>!got.items.some(y=>y.id===x.id)));else got.half=true;
     }
     KoopWizer.merge(db,key,got,Date.now());kwSave();
@@ -2064,14 +2067,14 @@ $("prod").addEventListener("click",e=>{
 // Op het lijstje zonder geopend product (vaste boodschap, achter elkaar scannen, recept, winkelvondst). Staat het er al (in welk
 // vak ook), dan daar aantal +1. Prijs: die van de winkel waar het komt te staan (uit pm); nog zonder winkel: geen. Geeft de winkel terug.
 const onListToast=sh=>toast(sh?`Staat op je lijstje, bij ${sh}`:"Staat op je lijstje","Bekijk",()=>{showTab("list");toMine()});
-function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null,od=null},stil){
+function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null,od=null,amt="",wk=0,ing=0},stil){
   const same=x=>(ean&&x.ean===ean)||(!ean&&!x.ean&&x.name.toLowerCase()===String(name).toLowerCase());
   const at=Object.keys(lists).find(k=>(lists[k]||[]).some(x=>same(x)&&!x.done))??Object.keys(lists).find(k=>(lists[k]||[]).some(same));
   if(at!=null)shop=at;
   const arr=lists[shop]=lists[shop]||[],ex=arr.find(x=>same(x)&&!x.done)||arr.find(same);
   const allPm=ex&&pm?{...(ex.pm||{}),...pm}:pm,price=shop&&allPm&&allPm[shop]!=null?allPm[shop]:null;
   if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(allPm)ex.pm=allPm;if(pm)setOld(ex,od);if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;}
-  else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(od?{od}:{})})}
+  else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(od?{od}:{}),...(amt?{amt}:{}),...(wk?{wk}:{}),...(ing?{ing}:{})})}
   if(!stil){saveLists();renderLists()}return shop;
 }
 /* ---------- Mijn winkels ---------- */
@@ -2136,7 +2139,8 @@ $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsD
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
 const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
-const NEWS={id:"2027-01-02c",items:[
+const NEWS={id:"2027-01-02d",items:[
+  ["Weekmenu:","kies bij Recepten een paar gerechten voor de week. De app maakt er één lijstje van en zegt wat het ongeveer kost."],
   ["Vandaag goedkoop:","bij Recepten zie je elke dag een paar gerechten waarvan de ingrediënten in de aanbieding zijn."],
   ["Goedkoper lijstje:","tik onder je lijstje op Maak mijn lijstje goedkoper. Je kiest zelf wat je wisselt."],
   ["Grotere letters:","bij Meer maak je de hele app groter."],
@@ -2850,7 +2854,8 @@ const saveLists=()=>{store.set("lists",lists);clearTimeout(dealT);dealT=setTimeo
 /* ---------- Aanbiedingen voor jouw boodschappen (folders van deze week) ---------- */
 let dealsFor=[],dealT=0,dealN=0,dealsAll=false,dealBusy=false;
 const favItems=()=>favs.map(f=>({key:keyOf(f),name:f.name,code:f.code||"",q:f.q||""}));
-const listItems=()=>Object.values(lists).flat().filter(x=>x&&!x.done).map(x=>({key:listKey(x),name:x.mq?prodLabel(x.mq.brand,x.mq.name,x.mq.qty):x.name,code:x.ean||"",q:x.q||x.name}));
+const listItems=()=>Object.values(lists).flat().filter(x=>x&&!x.done).map(x=>({key:listKey(x),name:x.mq?prodLabel(x.mq.brand,x.mq.name,x.mq.qty):x.name,code:x.ean||"",q:x.q||x.name,...(x.ing&&!x.q?{ing:1}:{})}));
+const ingOk=(it,o)=>!it.ing||typeof Recipe==="undefined"||Recipe.offerIs(it.name,o); // van een recept: alleen als het echt dat ingrediënt is
 const listKey=x=>x.ean?"c:"+x.ean:"n:"+String(x.name||"").toLowerCase();
 async function refreshDeals(){
   if(typeof Folders==="undefined"||!Folders.forItems)return;
@@ -2859,7 +2864,7 @@ async function refreshDeals(){
   const my=++dealN;let l=null,pp=[];dealBusy=items.length>0;drawNoDeals();
   if(items.length){try{l=await loadFolders()}catch(e){}if(HAS_PP)pp=ppLive(PrijsProfeet.all(await ppOpen(),Date.now()))}
   if(my!==dealN)return;
-  const show=()=>{const a=[...pp,...(l||[])];dealsFor=a.length?Folders.forItems(a,items,mineShops()):[];drawDeals();renderLists()};
+  const show=()=>{const a=[...pp,...(l||[])];dealsFor=a.length?Folders.forItems(a,items,mineShops(),ingOk):[];drawDeals();renderLists()};
   dealBusy=HAS_PP&&items.length>0;show();if(!dealBusy)return;
   // Wat we nog niet weten, rustig één voor één vragen (hooguit 30 producten, en per product hooguit twee keer per dag).
   for(const t of [...new Set(items.map(x=>KoopWizer.queryText({q:x.name})))].slice(0,30)){await ppAsk(t,true);if(my!==dealN)return}
@@ -3229,7 +3234,7 @@ $("recAdd").addEventListener("click",()=>{
     if(!x.on)continue;n++;
     const m=x.sel!=null?x.opts[x.sel]:null;
     if(m){const pm={};for(const o of m.offers||[])if(pm[o.shop]==null||o.price<pm[o.shop])pm[o.shop]=o.price;sh=addSimple(sh,{name:recName(m),q:m.q,pm,od:oldOf(m.offers,pm)})}
-    else sh=addSimple(sh,{name:x.name.charAt(0).toUpperCase()+x.name.slice(1)});
+    else sh=addSimple(sh,{name:x.name.charAt(0).toUpperCase()+x.name.slice(1),ing:1});
   }
   recItems=[];$("recText").value="";$("recOut").innerHTML="";$("recAdd").hidden=true;$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false");
   toast(`${n} ${n===1?"product":"producten"} op je lijstje`);
@@ -3237,7 +3242,9 @@ $("recAdd").addEventListener("click",()=>{
 /* ---------- Recepten zoeken (recepten.json: eigen recepten, los van internet) ---------- */
 // Bij Zoeken, regel Recepten. Zoeken gebeurt op de telefoon: er gaat niets naar buiten.
 const HAS_BOOK=HAS_RECIPE&&!!Recipe.find;
-let zMode="prod",book=null,bookP=null,bkCur=null,bkAll=false,bkT=0,bkUp=false,recBack=false; // bkUp: de recepten kwamen uit de zoekresultaten; recBack: "Recept plakken" kwam uit een recept
+let zMode="prod",book=null,bookP=null,bkCur=null,bkAll=false,bkT=0,bkUp=false,recBack=false,wkOpen=false,wkPick=false; // wkOpen: in het weekmenu; wkPick: daar gerechten aan het kiezen; bkUp: de recepten kwamen uit de zoekresultaten; recBack: "Recept plakken" kwam uit een recept
+const HAS_WEEK=HAS_BOOK&&typeof Weekmenu!=="undefined",WK_MAX=14;
+let week=(()=>{const w=store.get("week",null)||{};return {r:Array.isArray(w.r)?[...new Set(w.r.filter(x=>typeof x==="string"))].slice(0,WK_MAX):[],sw:w.sw&&typeof w.sw==="object"&&!Array.isArray(w.sw)?w.sw:{},put:!!w.put}})();
 const loadBook=()=>bookP||(bookP=withTimeout(getJSON("recepten.json"),8000).then(j=>{if(!Array.isArray(j)||!j.length)throw new Error("leeg");return book=j}).catch(()=>{bookP=null;return null}));
 const bkPers=()=>Math.min(20,Math.max(1,Math.round(+store.get("bkPers",4))||4));
 const bkSub=r=>`${r.m} min · ${r.i.length} ingrediënten${r.v?" · zonder vlees of vis":""}`;
@@ -3247,10 +3254,12 @@ const bookTop=z=>HAS_BOOK&&book&&!z.code?Recipe.exact(book,z.q).slice(0,2).map(r
 const bookLine=z=>{const n=HAS_BOOK&&book&&!z.code?Recipe.find(book,z.q,true).length:0;return n>Math.min(2,n&&Recipe.exact(book,z.q).length)?`<button type="button" class="sr" data-bkall="1"><span><strong>${n===1?`1 recept met ‘${esc(z.q)}’`:`${n} recepten met ‘${esc(z.q)}’`}</strong></span><span class="r">›</span></button>`:""};
 function setMode(m){
   zMode=m;const rec=m==="rec";
-  $("zTitle").textContent=rec?"Recepten":"Verder zoeken";$("bkPaste").hidden=!rec;$("zoekView").dataset.rec=rec&&bkCur?"1":"";
+  $("bkPaste").hidden=!rec;recHead();
   $("bookOut").hidden=!rec;$("zoekOut").hidden=rec;$("zoekPartner").hidden=rec;$("zoekFilter").hidden=rec||ZOEK_SIMPEL;$("zoekNoteBox").hidden=rec||!$("zoekNote").textContent;
   $("zoekInput").placeholder=rec?"Zoek een recept":"Zoek een product";
 }
+// Titel en zoekvak van het scherm: bij een recept en in het weekmenu is er geen zoekvak.
+function recHead(){const rec=zMode==="rec",wk=rec&&wkOpen&&!wkPick&&!bkCur;$("zTitle").textContent=!rec?"Verder zoeken":wk?"Weekmenu":wkPick&&!bkCur?"Kies gerechten":"Recepten";$("zoekView").dataset.rec=rec&&(bkCur||wk)?"1":rec&&wkPick?"2":""}
 function bookBack(){if(bkCur.back){bkCur=null;setMode("prod");toTop();return}const n=bkCur.r.n;bkCur=null;drawBook();const el=document.querySelector(`[data-bk="${n.replace(/"/g,"")}"]`);if(el)el.scrollIntoView({block:"center"})}
 /* Vandaag goedkoop (lib/dinner.js): recepten waarvan de ingrediënten nu in de aanbieding zijn. De aanbiedingen worden pas gevraagd als je Recepten opent. */
 const HAS_DAY=HAS_BOOK&&HAS_PP&&typeof Dinner!=="undefined",dayOn=()=>HAS_DAY&&country!=="de"&&!prefs.vegan;
@@ -3269,10 +3278,12 @@ function dayStart(){
     dayList=Dinner.today(book,dayOffers,{n:Dinner.day(new Date()),own:mineShops().length>0,ok:Dinner.okFor(prefsOn()?prefs:{})});
   })().catch(()=>{}).finally(()=>{dayP=null;dayList=dayList||[];if(zMode==="rec"&&!bkCur)drawBook()});
 }
+// Een regel met een rondje ervoor: gerechten kiezen voor het weekmenu.
+const wkTick=(r,sub)=>`<button type="button" class="recrow" data-wkt="${esc(r.n)}" aria-pressed="${week.r.includes(r.n)}"><span class="rc" aria-hidden="true">${week.r.includes(r.n)?"✓":""}</span><span><b translate="no">${esc(r.n)}</b>${sub}</span></button>`;
 const dayKort=o=>nbEur(o.price?eur(o.price):Folders.label(o).split(" · ")[0]),hoofd=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function dayHtml(){
   if(!dayOn()||(dayList&&!dayList.length))return "";
-  return `<h3 class="zh"><span>Vandaag goedkoop</span><span>door de aanbiedingen</span></h3>`+(dayList?dayList.map(x=>`<button type="button" class="sr bk" data-bk="${esc(x.r.n)}"><span><strong translate="no">${esc(x.r.n)}</strong><span class="sub">${x.items.slice(0,2).map((d,i)=>`<span translate="no">${esc((i?d.name:hoofd(d.name))+" "+Dinner.sizeText(d.offer)).trim()}</span> <span>${dayKort(d.offer)}</span>`).join(" · ")}</span><span class="sub">${esc(`Bij ${x.shop} · ${x.r.m} min`)}</span></span></button>`).join("")+(myShops.length?"":`<button type="button" class="linkbtn" data-daymine="1">Kies je eigen winkels</button>`):`<p class="dayw" role="status">Aanbiedingen zoeken…</p>`);
+  return `<h3 class="zh"><span>Vandaag goedkoop</span><span>door de aanbiedingen</span></h3>`+(dayList?dayList.map(x=>{const sub=`<span class="sub">${x.items.slice(0,2).map((d,i)=>`<span translate="no">${esc((i?d.name:hoofd(d.name))+" "+Dinner.sizeText(d.offer)).trim()}</span> <span>${dayKort(d.offer)}</span>`).join(" · ")}</span><span class="sub">${esc(`Bij ${x.shop} · ${x.r.m} min`)}</span>`;return wkPick?wkTick(x.r,sub):`<button type="button" class="sr bk" data-bk="${esc(x.r.n)}"><span><strong translate="no">${esc(x.r.n)}</strong>${sub}</span></button>`}).join("")+(myShops.length||wkPick?"":`<button type="button" class="linkbtn" data-daymine="1">Kies je eigen winkels</button>`):`<p class="dayw" role="status">Aanbiedingen zoeken…</p>`);
 }
 // Welke ingrediënten van dit recept zijn nu in de aanbieding? {regel: aanbieding}; van "Vandaag goedkoop" de winkel die daar stond.
 function bkDeals(r){
@@ -3282,14 +3293,15 @@ function bkDeals(r){
   return m;
 }
 $("zmDayV").hidden=!dayOn();
-function openBook(){bkCur=null;bkAll=false;setMode("rec");dayStart();drawBook()}
+function openBook(){bkCur=null;bkAll=wkOpen=wkPick=false;setMode("rec");dayStart();drawBook()}
 async function drawBook(){
-  const out=$("bookOut");$("zoekView").dataset.rec=bkCur?"1":"";
+  const out=$("bookOut");recHead();
   if(!book){out.innerHTML=`<p class="mut">Recepten laden…</p>`;if(!await loadBook()){out.innerHTML=`<p class="mut">De recepten laden nu niet. Probeer het later opnieuw.</p>`;return}}
   if(bkCur){out.innerHTML=recipeHTML();return}
-  const q=$("zoekInput").value.trim(),l=Recipe.find(book,q),max=bkAll?l.length:20;
-  if(l.length){out.innerHTML=(q?"":dayHtml())+`<h3 class="zh"><span>${q?"Recepten":"Alle recepten"}</span><span>${l.length}</span></h3>`+l.slice(0,max).map(r=>bkRow(r)).join("")+(l.length>max?`<button type="button" class="linkbtn" data-bkmore="1">Toon alle ${l.length} recepten</button>`:"");return}
-  out.innerHTML=`<p class="mut">Geen recept gevonden voor ‘${esc(q)}’.</p><div class="bkacts"><button type="button" data-bkpaste="1">Plak zelf een recept</button><button type="button" data-bkprod="1">Zoek dit bij producten</button></div><p class="mut"><a href="https://www.google.com/search?q=${encodeURIComponent("recept "+q)}" target="_blank" rel="noopener">Zoek het recept op internet ↗</a></p>`;
+  if(wkOpen&&!wkPick){out.innerHTML=weekHtml();return}
+  const q=$("zoekInput").value.trim(),all=Recipe.find(book,q),l=wkPick&&!q&&typeof Dinner!=="undefined"?all.filter(Dinner.dinner):all,max=bkAll?l.length:20; // kiezen voor de week: geen toetjes en bijgerechten, tenzij je erom vraagt
+  if(l.length){out.innerHTML=(q||wkPick?"":weekRow())+(q?"":dayHtml())+`<h3 class="zh"><span>${q?"Recepten":"Alle recepten"}</span><span>${l.length}</span></h3>`+l.slice(0,max).map(r=>wkPick?wkTick(r,`<span class="sub">${bkSub(r)}</span>`):bkRow(r)).join("")+(l.length>max?`<button type="button" class="linkbtn" data-bkmore="1">Toon alle ${l.length} recepten</button>`:"")+(wkPick?wkBar():"");return}
+  out.innerHTML=`<p class="mut">Geen recept gevonden voor ‘${esc(q)}’.</p><div class="bkacts"><button type="button" data-bkpaste="1">Plak zelf een recept</button><button type="button" data-bkprod="1">Zoek dit bij producten</button></div><p class="mut"><a href="https://www.google.com/search?q=${encodeURIComponent("recept "+q)}" target="_blank" rel="noopener">Zoek het recept op internet ↗</a></p>`+(wkPick?wkBar():"");
 }
 // Een recept is voor 4 personen, of maakt iets ("16 stuks"): dan reken je met halve porties.
 const bkBase=r=>{const m=/^(\d+) (.+)$/.exec(r.s||"");return m?{n:+m[1],what:m[2],step:Math.max(1,+m[1]/2)}:{n:4,what:"",step:1}};
@@ -3302,13 +3314,96 @@ const bkLines=()=>{const f=bkCur.n/bkBase(bkCur.r).n;return bkCur.r.i.map(x=>Rec
 const bkOn=()=>bkLines().filter((x,i)=>!bkCur.off.has(i));
 function recipeHTML(){
   const {r,n,off,done,back,deals}=bkCur,b=bkBase(r),cnt=bkOn().length;
-  return `<button type="button" class="linkbtn" data-bkback="1">${back?"‹ Terug naar producten":"‹ Terug naar recepten"}</button><h3 class="bkname" translate="no">${esc(r.n)}</h3><p class="mut" style="margin:0">${bkSub(r)}</p>`
+  return `<button type="button" class="linkbtn" data-bkback="1">${back?"‹ Terug naar producten":wkOpen?"‹ Terug naar weekmenu":"‹ Terug naar recepten"}</button><h3 class="bkname" translate="no">${esc(r.n)}</h3><p class="mut" style="margin:0">${bkSub(r)}</p>`
     +`<div class="bkpers"><button type="button" data-bkp="-1" aria-label="Minder"${n<=(b.what?b.step:1)?" disabled":""}>−</button><b aria-live="polite">${b.what?`<span translate="no">${n} ${esc(b.what)}</span>`:n===1?"1 persoon":`${n} personen`}</b><button type="button" data-bkp="1" aria-label="Meer"${n>=(b.what?b.n*4:20)?" disabled":""}>+</button></div>`
     +`<h3 class="zh"><span>Ingrediënten</span><span>tik uit wat je al hebt</span></h3>`
     +bkLines().map((x,i)=>`<button type="button" class="recrow" data-bki="${i}" aria-pressed="${!off.has(i)}"><span class="rc" aria-hidden="true">${off.has(i)?"":"✓"}</span><span><b translate="no">${esc(x)}</b>${deals[i]?`<span class="sub bkdl"><span>Aanbieding bij ${esc(deals[i].shop)}: ${dayKort(deals[i])}</span> · <span translate="no">${esc(deals[i].product+(deals[i].size&&!deals[i].product.includes(deals[i].size)?" "+deals[i].size:""))}</span></span>`:""}${off.has(i)?`<span class="sub">komt niet op je lijstje</span>`:""}</span></button>`).join("")
-    +`<div class="bkacts">${done?`<button type="button" class="pri" data-bklist="1">Op je lijstje gezet ✓ Bekijk je lijstje</button>`:`<button type="button" class="pri" data-bkadd="1"${cnt?"":" disabled"}>Zet ${cnt} op lijstje</button>`}<button type="button" data-bkpick="1"${cnt?"":" disabled"}>Kies producten met prijs</button></div>`
+    +`<div class="bkacts">${done?`<button type="button" class="pri" data-bklist="1">Op je lijstje gezet ✓ Bekijk je lijstje</button>`:`<button type="button" class="pri" data-bkadd="1"${cnt?"":" disabled"}>Zet ${cnt} op lijstje</button>`}<button type="button" data-bkpick="1"${cnt?"":" disabled"}>Kies producten met prijs</button>${!HAS_WEEK?"":week.r.includes(r.n)?`<button type="button" data-wk="1">In je weekmenu ✓ Bekijk</button>`:`<button type="button" data-wkadd="1">Zet in weekmenu</button>`}</div>`
     +(prefsOn()?`<p class="mut">Let op: recepten kijken we niet na op je allergieën en voorkeuren.</p>`:"")
     +`<h3 class="zh"><span>Zo maak je het</span><span></span></h3><ol class="bksteps" translate="no">${r.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
+}
+/* Weekmenu (lib/weekmenu.js): een paar gerechten kiezen, en de app maakt er één lijstje van. Blijft op de telefoon; voor de prijzen gaan alleen
+   de namen van de ingrediënten naar KoopWizer. week: {r: gerechten, sw: wat je zelf aan of uit tikte, put: staat al op je lijstje}. */
+const wkOn=it=>week.sw[it.key]!=null?!!week.sw[it.key]:!it.pantry;
+const wkDishes=()=>week.r.map(n=>(book||[]).find(r=>r.n===n)).filter(Boolean);
+const wkItems=()=>Weekmenu.merge(wkDishes().map(r=>({r,f:bkBase(r).what?1:bkPers()/4})));
+const wkSave=()=>store.set("week",week);
+function wkChange(){week.put=false;wkSave();drawBook();wkPrice()}
+const weekRow=()=>HAS_WEEK?`<button type="button" class="rij wkr" data-wk="1"><span>Weekmenu</span><span class="rv">${week.r.length?`${week.r.length} ${week.r.length===1?"gerecht":"gerechten"}`:"Eén lijstje"}</span></button>`:"";
+const wkBar=()=>`<div class="wkbar"><button type="button" class="pri" data-wkdone="1">${week.r.length?`Klaar: ${week.r.length} ${week.r.length===1?"gerecht":"gerechten"}`:"Klaar"}</button></div>`;
+function openWeek(){bkCur=null;wkOpen=true;wkPick=bkAll=false;setMode("rec");dayStart();drawBook().then(wkPrice);jump(0)}
+// Prijzen: één keer per ingrediënt vragen, rustig aan zodat er ruimte blijft om te zoeken. Gaat iemand weg, dan stopt het.
+let wkN=0,wkBusy=null,wkMemo={m:new Map()};const wkOpts=new Map();
+const wkShops=()=>listTarget()?[listTarget()]:mineShops();
+function wkCost(it){
+  const o=wkOpts.get(it.key),sh=wkShops(),tag=sh.join("|");if(!o)return null;
+  if(wkMemo.o!==dayOffers||wkMemo.tag!==tag)wkMemo={o:dayOffers,tag,m:new Map()};
+  const k=it.key+"|"+(it.need?it.need.unit+it.need.amount:"");
+  if(!wkMemo.m.has(k))wkMemo.m.set(k,Weekmenu.cost(it,o,dayOffers,sh)||(sh.length?Weekmenu.cost(it,o,dayOffers,[]):null)); // niet bij jouw winkel: dan wat het ergens anders kost
+  return wkMemo.m.get(k);
+}
+const wkBusyText=()=>`Prijzen zoeken… ${wkBusy[0]}/${wkBusy[1]}`;
+async function wkPrice(){
+  const my=++wkN,still=()=>my===wkN&&wkOpen&&zMode==="rec"&&!$("zoekView").hidden;wkBusy=null;
+  if(!HAS_KW||country==="de"||!book||wkPick)return;
+  const todo=wkItems().filter(it=>wkOn(it)&&!wkOpts.has(it.key));let i=0;if(!todo.length)return;
+  wkBusy=[0,todo.length];if(still()&&!bkCur)drawBook();
+  await Promise.all([1,2,3,4].map(async()=>{while(i<todo.length&&still()){
+    const it=todo[i++],n=it.need,got=await kwAsk(kwTextOf(Recipe.askText(it.name)),true,true);let o=[];
+    try{o=Recipe.options(Search.searchLocal(await searchIndex(),Recipe.searchQuery(it.name),{max:300}),it.name,"",n?{qty:n.amount,unit:n.unit==="st"?"":n.unit}:null,40)}catch(e){}
+    if(o.length||got)wkOpts.set(it.key,o);
+    if(my!==wkN)return;
+    wkBusy[0]++;if($("wkSum"))$("wkSum").textContent=wkBusyText();
+    const c=wkCost(it),el=c&&$("bookOut").querySelectorAll&&[...$("bookOut").querySelectorAll("[data-wkc]")].find(x=>x.dataset.wkc===it.key);if(el)el.innerHTML=nbEur(eur(c.price)); // de regels vullen zich, zonder dat het scherm verspringt
+  }}));
+  if(my!==wkN)return;
+  wkBusy=null;if(still()&&!wkPick&&!bkCur)drawBook();
+}
+function weekHtml(){
+  const l=wkDishes(),p=bkPers(),more=typeof Dinner!=="undefined"&&!prefs.vegan;
+  if(!l.length)return `<p class="wkp">Kies een paar gerechten. De app maakt er één lijstje van en telt op wat je vaker nodig hebt.</p><div class="bkacts"><button type="button" class="pri" data-wkpick="1">Kies gerechten</button>${more?`<button type="button" data-wkfill="5">Kies 5 gerechten voor mij</button>`:""}</div>`;
+  const all=wkItems(),on=all.filter(wkOn),got=on.map(wkCost),sum=got.reduce((a,c)=>a+(c?c.price:0),0),no=got.filter(c=>!c).length,cost=!HAS_KW||country==="de"?"":wkBusy?`<p class="sub" id="wkSum" role="status">${wkBusyText()}</p>`:sum&&no<on.length/2?`<p class="wks"><b>Ongeveer € ${Math.round(sum)}</b><span class="sub">${l.length>1?`<span>€ ${Math.round(sum/l.length)} per gerecht</span>`:""}${no?`<span>${no===1?"1 product zonder prijs":`${no} producten zonder prijs`}</span>`:""}</span></p>`:"";
+  const row=it=>{const o=wkOn(it),c=o?wkCost(it):null,sub=[c&&c.deal?`<span>Aanbieding bij ${esc(c.shop)}</span>`:"",it.from.length>1?`<span>voor ${it.from.length} gerechten</span>`:""].filter(Boolean).join(" · ");return `<button type="button" class="recrow" data-wki="${esc(it.key)}" aria-pressed="${o}"><span class="rc" aria-hidden="true">${o?"✓":""}</span><span class="wkn"><b translate="no">${esc(it.text)}</b>${sub?`<span class="sub">${sub}</span>`:""}</span>${o?`<span class="wkc" data-wkc="${esc(it.key)}">${c?nbEur(eur(c.price)):""}</span>`:""}</button>`};
+  const need=all.filter(x=>!x.pantry),home=all.filter(x=>x.pantry);
+  return `<div class="bkpers"><button type="button" data-wkp="-1" aria-label="Minder"${p<=1?" disabled":""}>−</button><b aria-live="polite">${p===1?"1 persoon":`${p} personen`}</b><button type="button" data-wkp="1" aria-label="Meer"${p>=20?" disabled":""}>+</button></div>`
+    +l.map(r=>`<div class="wkd"><button type="button" class="sr bk" data-bk="${esc(r.n)}"><span><strong translate="no">${esc(r.n)}</strong><span class="sub">${r.m} min</span></span></button><button type="button" class="wkx" data-wkrm="${esc(r.n)}" aria-label="Weghalen: ${esc(r.n)}">✕</button></div>`).join("")
+    +(l.length<WK_MAX?`<div class="wkmore"><button type="button" class="linkbtn" data-wkpick="1">Gerecht erbij</button>${more?`<button type="button" class="linkbtn" data-wkfill="1">Kies er een voor mij</button>`:""}</div>`:"")
+    +cost+`<div class="bkacts">${week.put?`<button type="button" class="pri" data-bklist="1">Op je lijstje gezet ✓ Bekijk je lijstje</button>`:`<button type="button" class="pri" data-wkput="1"${on.length?"":" disabled"}>Zet ${on.length} op lijstje</button>`}</div>`
+    +`<h3 class="zh"><span>Boodschappen</span><span>tik uit wat je al hebt</span></h3>`+need.map(row).join("")
+    +(home.length?`<h3 class="zh"><span>Vaak al in huis</span><span>tik aan wat op is</span></h3>`+home.map(row).join(""):"")
+    +(prefsOn()?`<p class="mut">Let op: recepten kijken we niet na op je allergieën en voorkeuren.</p>`:"")
+    +`<button type="button" class="linkbtn" data-wkclear="1">Weekmenu leegmaken</button>`;
+}
+// Op het lijstje, met hoeveel je nodig hebt. Zet je het weekmenu er nog een keer op, dan past hij de regels van de vorige keer aan.
+function weekPut(){
+  const items=wkItems().filter(wkOn),named=x=>String(x.w||x.name).toLowerCase(),names=new Set(items.map(it=>it.name.toLowerCase()));let sh=listTarget();
+  for(const k of Object.keys(lists))lists[k]=lists[k].filter(x=>!(x.wk&&!x.done&&!x.q&&!names.has(named(x))));
+  for(const it of items){
+    const all=Object.values(lists).flat().filter(x=>!x.ean&&named(x)===it.name.toLowerCase()),ex=all.find(x=>!x.done)||all.find(x=>x.wk);
+    if(ex){const amt=it.how==="1"?"":it.how;if(!(ex.done&&(ex.amt||"")===amt))ex.done=false;if(amt)ex.amt=amt;else delete ex.amt;ex.wk=1;ex.upd=Date.now()}
+    else sh=addSimple(sh,{name:hoofd(it.name),amt:it.how==="1"?"":it.how,wk:1,ing:1},true);
+  }
+  week.put=true;wkSave();saveLists();renderLists();drawBook();toast(`${items.length} ${items.length===1?"product":"producten"} op je lijstje`);
+}
+// Alle knoppen van het weekmenu. Geeft true als de tik hier bij hoorde.
+function weekClick(d){
+  if(!HAS_WEEK)return false;
+  if(d.wk!=null)openWeek();
+  else if(d.wkadd!=null){if(week.r.length>=WK_MAX){toast(`Er passen ${WK_MAX} gerechten in het weekmenu`);return true}week.r.push(bkCur.r.n);week.put=false;wkSave();drawBook();toast("Staat in je weekmenu","Bekijk",openWeek)}
+  else if(d.wkpick!=null){wkPick=true;bkAll=false;$("zoekInput").value="";drawBook();jump(0)}
+  else if(d.wkdone!=null){wkPick=false;$("zoekInput").value="";drawBook();jump(0);wkPrice()}
+  else if(d.wkt!=null){const at=week.r.indexOf(d.wkt);if(at>=0)week.r.splice(at,1);else if(week.r.length>=WK_MAX){toast(`Er passen ${WK_MAX} gerechten in het weekmenu`);return true}else week.r.push(d.wkt);week.put=false;wkSave();drawBook()}
+  else if(d.wkfill!=null){const l=Weekmenu.choose(book||[],wkDishes(),+d.wkfill,{first:(dayList||[]).map(x=>x.r),ok:Dinner.okFor(prefsOn()?prefs:{})});if(!l.length)return true;week.r.push(...l.map(r=>r.n));wkChange()}
+  else if(d.wkrm!=null){const at=week.r.indexOf(d.wkrm);if(at<0)return true;week.r.splice(at,1);wkChange();toast("Weggehaald","Terugzetten",()=>{if(!week.r.includes(d.wkrm)){week.r.splice(at,0,d.wkrm);wkChange()}})}
+  else if(d.wkp!=null){const n=bkPers()+ +d.wkp;if(n<1||n>20)return true;store.set("bkPers",n);wkChange()}
+  else if(d.wki!=null){const it=wkItems().find(x=>x.key===d.wki);if(!it)return true;week.sw[it.key]=!wkOn(it);wkChange()}
+  else if(d.wkput!=null)weekPut();
+  else if(d.wkclear!=null){
+    const was=JSON.stringify(week),had=Object.values(lists).flat().filter(x=>x.wk);for(const x of had)delete x.wk;saveLists(); // wat al op je lijstje staat, blijft staan
+    week={r:[],sw:{},put:false};wkChange();jump(0);toast("Weekmenu leeg","Terugzetten",()=>{week=JSON.parse(was);for(const x of had)x.wk=1;saveLists();wkSave();drawBook();wkPrice()});
+  }
+  else return false;
+  return true;
 }
 // Naar "Recept naar lijstje" bij Lijstje, met deze ingrediënten alvast ingevuld (lines) of leeg om zelf te plakken.
 function toPaste(lines){
@@ -3327,6 +3422,8 @@ $("zoekInput").addEventListener("input",()=>{if(zMode!=="rec")return;clearTimeou
 $("bookOut").addEventListener("click",e=>{
   const t=(e.target.closest&&e.target.closest("button"))||e.target,d=t.dataset||{};
   if(d.bk!=null)openRecipe(d.bk,false);
+  else if(weekClick(d))return;
+  else if(d.bklist!=null){showTab("list");toMine()}
   else if(d.bkmore!=null){bkAll=true;drawBook()}
   else if(d.bkpaste!=null)toPaste(null);
   else if(d.daymine!=null){showTab("more");pgOpen("pgMine")}
@@ -3337,10 +3434,9 @@ $("bookOut").addEventListener("click",e=>{
   else if(d.bki!=null){const i=+d.bki;if(!bkCur.off.delete(i))bkCur.off.add(i);bkCur.done=false;drawBook()}
   else if(d.bkadd!=null){
     let sh=listTarget(),n=0;
-    for(const x of bkOn()){const p=Recipe.parseLine(x);if(!p)continue;n++;sh=addSimple(sh,{name:p.name.charAt(0).toUpperCase()+p.name.slice(1)})}
+    for(const x of bkOn()){const p=Recipe.parseLine(x);if(!p)continue;n++;sh=addSimple(sh,{name:p.name.charAt(0).toUpperCase()+p.name.slice(1),ing:1})}
     bkCur.done=true;drawBook();toast(`${n} ${n===1?"product":"producten"} op je lijstje`);
   }
-  else if(d.bklist!=null){showTab("list");toMine()}
   else if(d.bkpick!=null)toPaste(bkOn());
 });
 /* ---------- Kassabon fotograferen ---------- */
@@ -3474,7 +3570,7 @@ const liHtml=(x,shop=listShop)=>{
   const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:multiBusy.has(x.id)?"prijs zoeken…":"prijs onbekend"}${old?` · ${esc(old)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
   const say=x.qty>1&&pr!=null||pr==null&&!(HAS_RECIPE&&!x.done&&!x.ean&&!multiBusy.has(x.id)&&listMode!=="winkel")||away||x.gone||x.dep||warn||x.alt,pk=pickFor===x.id,open=!pk&&(liOpen.has(x.id)||alarmEdit===x.id||priceEdit===x.id),kies=pr==null&&!away&&!multiBusy.has(x.id)&&canPick(x),own=!x.ean&&!x.q&&!x.mq||pr==null;
   return `<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div>`
-  +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open||pk}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong translate="no">${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}</button>${dealLine(x,shop)}`
+  +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open||pk}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong translate="no">${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}${x.amt?` <span class="qx am">${x.q?`<span>nodig:</span> `:""}<span translate="no">${esc(x.amt)}</span></span>`:""}</button>${dealLine(x,shop)}`
   +`<div class="sub"${say||old&&open?"":" hidden"}>${sub}</div>`
   +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${own&&!x.done?`<button class="del" data-act="price" data-id="${esc(x.id)}" aria-expanded="${priceEdit===x.id}">Eigen prijs</button>`:""}${canPick(x)&&!kies?`<button class="del" data-act="pick" data-id="${esc(x.id)}">Ander product</button>`:""}${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">prijsalarm</button>`:""}</div>`
   +`${histLine(x)}${priceEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="priceVal" inputmode="decimal" placeholder="Prijs, bv. 2,49" aria-label="Eigen prijs in euro" value="${x.price!=null?esc(String(x.price).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="priceSave" data-id="${esc(x.id)}">Opslaan</button>${x.price!=null?`<button data-act="priceOff" data-id="${esc(x.id)}">Prijs weg</button>`:""}</div>`:""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div>`
@@ -3641,7 +3737,7 @@ function goUp(from){
   else if(from==="rcPanel"){rc=null;$("rcPanel").hidden=true}
   else if(from==="recPanel"){$("recPanel").hidden=true;$("recBtn").setAttribute("aria-expanded","false");if(recBack){recBack=false;showTab("zoek");return}}
   else if(from==="orderPanel"){if(orderShown)showOrder()}
-  else if(from==="zoekView"){if(zMode==="rec"&&bkCur){bookBack();return}if(zMode==="rec"&&bkUp){bkUp=false;setMode("prod");toTop();return}showTab("scan");return}
+  else if(from==="zoekView"){if(zMode==="rec"&&bkCur){bookBack();return}if(zMode==="rec"&&wkPick){weekClick({wkdone:1});return}if(zMode==="rec"&&wkOpen){wkOpen=false;drawBook();jump(0);return}if(zMode==="rec"&&bkUp){bkUp=false;setMode("prod");toTop();return}showTab("scan");return}
   else if(PG_IN[from]){pgClose(PG_IN[from]);focusOn(`[data-pg="${from}"]`)}
   jump(0);
 }
@@ -4256,7 +4352,7 @@ $("importBar").addEventListener("click",e=>{
     for(const it of incoming.items){
       const ex=arr.find(y=>!y.done&&k(y)===k(it));
       if(ex)ex.qty=Math.max(ex.qty,it.qty);
-      else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:it.ean,name:it.name,price:it.price,qty:it.qty,done:false,upd:0,...(it.mq?{mq:it.mq}:{})});
+      else arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:it.ean,name:it.name,price:it.price,qty:it.qty,done:false,upd:0,...(it.mq?{mq:it.mq}:{}),...(it.amt?{amt:it.amt}:{})});
     }
     listShop=incoming.shop;store.set("listShop",listShop);sTab="mine";saveLists();showTab("list");
     toast(`${incoming.items.length} ${incoming.items.length===1?"product":"producten"} op het lijstje van ${incoming.shop}`);
@@ -4417,7 +4513,8 @@ function addMany(items){
 }
 // Dit product hoort bij de regel op het lijstje: naam, prijzen en statiegeld.
 function takeProduct({it,shop},o,name){
-  const pm=offPm(o);it.name=name||recName(o);if(name)it.qty=1;it.q=o.q;it.pm=pm;it.price=shop&&pm[shop]!=null?pm[shop]:null;it.upd=Date.now();setOld(it,oldOf(o.offers,pm));delete it.alt;delete it.gone;
+  const pm=offPm(o);const many=!name&&it.amt&&typeof Weekmenu!=="undefined"?Weekmenu.packsFor(it.amt,it.w||it.name,o):0;it.name=name||recName(o);if(name)it.qty=1;if(many)it.qty=many; // weekmenu: 1,4 kg gehakt is vijf pakjes van 300 g
+  it.q=o.q;it.pm=pm;it.price=shop&&pm[shop]!=null?pm[shop]:null;it.upd=Date.now();setOld(it,oldOf(o.offers,pm));delete it.alt;delete it.gone;
   const dep=depStore(depForName(recName(o),shop||listShop));if(dep)it.dep=dep;else delete it.dep;
 }
 /* ---------- Maak mijn lijstje goedkoper (lib/cheaper.js): hetzelfde soort product van een goedkoper merk ---------- */
@@ -4546,7 +4643,7 @@ $("listShare").addEventListener("click",async()=>{
   const todo=arr.filter(x=>!x.done),shopT=st.mode==="one"?st.shops[0]:"";
   // link met het lijstje erin (na #, dat gaat niet naar een server): de ontvanger kan het in zijn eigen app zetten
   const link=typeof Deals!=="undefined"&&todo.length&&/^https?:/.test(location.origin||"")?`${location.origin}${location.pathname}#lijst=${Deals.encodeList(shopT,todo)}`:"";
-  const text=(shopT?tr(`Boodschappen ${shopT}`):tr("Boodschappen"))+"\n"+both.map(([x,sh])=>{const pr=priceIn(x,sh);return `${x.done?"[x]":"[ ]"} ${x.qty}x ${x.name}${pr!=null?" ("+eur(pr)+")":""}`}).join("\n")+"\n"+tr(`Totaal: ${eur(oneSum())}`)+(link?"\n\n"+tr("Open dit lijstje in de Prijsscanner:")+"\n"+link:"");
+  const text=(shopT?tr(`Boodschappen ${shopT}`):tr("Boodschappen"))+"\n"+both.map(([x,sh])=>{const pr=priceIn(x,sh);return `${x.done?"[x]":"[ ]"} ${x.qty}x ${x.name}${x.amt?` ${x.amt}`:""}${pr!=null?" ("+eur(pr)+")":""}`}).join("\n")+"\n"+tr(`Totaal: ${eur(oneSum())}`)+(link?"\n\n"+tr("Open dit lijstje in de Prijsscanner:")+"\n"+link:"");
   try{if(navigator.share){await navigator.share({title:shopT?tr(`Boodschappen ${shopT}`):tr("Boodschappen"),text});return}}catch(e){if(e&&e.name==="AbortError")return}
   try{await navigator.clipboard.writeText(text);toast("Lijstje gekopieerd")}catch(e){toast("Kopiëren lukt niet op dit apparaat")}
 });

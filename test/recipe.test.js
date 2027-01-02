@@ -138,3 +138,10 @@ test('bij koffie, zout en brood ook naar de gewone soorten vragen', () => {
   assert.equal(R.also('WC-papier').length, 3);
   assert.deepEqual(R.also('spaghetti'), []);
 });
+
+test('offerIs: een aanbieding bij een ingrediënt moet echt dat ingrediënt zijn', () => {
+  const is = (name, product, b = '', size = '') => R.offerIs(name, { product, b, size });
+  for (const [n, p, b] of [['Rundergehakt', 'Rundergehakt'], ['Knoflook', 'Verse knoflook'], ['Knoflook', 'Jumbo Knoflook 3 stuks', 'Jumbo'], ['Halfvolle melk', 'Arla Bio halfvolle melk', 'Arla'], ['Bloemkool', 'Bloemkool'], ['Citroenen', 'Citroenen los'], ['Kruimige aardappelen', 'Kruimige en/of vastkokende aardappelen'], ['Feta', 'Minos Feta', 'Minos']]) assert.ok(is(n, p, b), n + ' ← ' + p);
+  for (const [n, p, b] of [['Knoflook', 'Vis Marine Garnalen knoflook', 'Vis Marine'], ['Knoflook', 'Jumbo Champignons Knoflook 100 g', 'Jumbo'], ['Mango', 'AH Slaverrijker bloemkool/mango', 'AH'], ['Basilicum', 'Heinz Tomaten blokjes basilicum', 'Heinz'], ['Bieslook', 'AH Scharrel kipfilet bieslook', 'AH'],
+    ['Tonijn', 'AH Tonijn M', 'AH'], ['Appels', 'AH Appel witlof M', 'AH'], ['Amandelen', 'Jumbo Roomboter Kransen Amandel 250 g', 'Jumbo'], ['Kurkuma', 'Smaakt Zuurkool & gember/kurkuma bio', 'Smaakt']]) assert.ok(!is(n, p, b), n + ' ↚ ' + p);
+});

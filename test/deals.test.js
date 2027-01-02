@@ -232,3 +232,8 @@ test('huismerken: ook merken die alleen bij één winkel liggen (Streeckgenoten,
   assert.ok(S.HOUSE.ah.includes('streeckgenoten') && S.HOUSE.hoogvliet.includes('koggelandse') && S.HOUSE.dirk.includes('vleeschmeesters'));
   assert.ok(['kraakman', 'wapenaer'].every((p) => S.HOUSE.jumbo.includes(p)));
 });
+
+test('lijstje delen: hoeveel je nodig hebt gaat mee', () => {
+  const back = D.decodeList(D.encodeList('', [{ name: 'Rundergehakt', qty: 1, amt: '1,4 kg' }, { name: 'Melk', qty: 2 }]));
+  assert.equal(back.items[0].amt, '1,4 kg'); assert.equal(back.items[0].mq, undefined); assert.equal(back.items[1].amt, undefined);
+});
