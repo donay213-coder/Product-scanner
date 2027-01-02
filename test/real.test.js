@@ -20,7 +20,9 @@ const CASES = {
   paprika: [['AH Paprika rood', 'Bio+ Biologische Puntpaprika Rood'], ['Pringles Paprika', "Lay's Paprika Chips 200 gr", 'Verstegen Strooier Paprika Mild', 'Zonnatura Paprika spread 67% groente']],
   tomaten: [['Trostomaten los', 'Heinz Tomaten blokjes naturel'], ['Heinz Tomaten Ketchup', 'Knorr Tomaten wraps', 'Akfa Tomaten puree']],
   peren: [['Hollandse Conference peren', 'conference handperen', 'Stoofperen Gieser Wildeman'], ['Raak Vruchtensiroop peren zero sugar', '1Fruit Peer drink', "G'woon Fruitijsjes peren"]],
-  melk: [['Zuivelmeester Halfvolle melk', 'Arla Bio karnemelk'], ['Verkade Melk chocoladereep', 'Biologische kokosmelk', 'AH Excellent Luxe gespoten kransjes melk puur wit']],
+  karnemelk: [['Arla Bio karnemelk'], ['Zuivelmeester Halfvolle melk']],
+  zout: [['Jozo Zout fijn zonder jodium', 'Ambtman Keukenzout fijn', 'Drogheria Middellandse zeezout'], ['Venco Zwartwitjes Hard Zout', 'Maza Hoemoes minder zout', 'Maggi Jus naturel minder zout', 'American Microwave Pop Corn Zout']],
+  melk: [['Zuivelmeester Halfvolle melk', 'Melkunie Volle Melk'], ['Arla Bio karnemelk', 'Verkade Melk chocoladereep', 'Biologische kokosmelk', 'AH Excellent Luxe gespoten kransjes melk puur wit']],
   soep: [["Unox Soep In Blik Stevige Erwtensoep", "Jumbo's Goedgevulde Soep Boerenkool, Worst en Knolselderij 500 g"], ['Maggi Groente bouillon blokjes voordeelpak']],
   drop: [["G'woon Engelse drop", 'Venco Dropmix zacht & zoet voordeel', 'Klene Ademin Suikervrije Drop Keelpastille Zak'], []],
   olijfolie: [['Bertolli Classico olijfolie', "G'woon Olijfolie extra vierge"], ['Vis Marine Ansjovis in Olijfolie', "Lay's Gourmet Zeezout Olijfolie & Kruiden Chips 145 gr"]],
@@ -102,4 +104,11 @@ test('los of aan elkaar is hetzelfde: redbull is Red Bull', () => {
   for (const [q, brand, own] of pairs) assert.ok(Real.isIt(q, `${brand} ${own}`, { brand, own }), `${brand} is ${q}`);
   assert.ok(Real.isIt('kip filet', 'Hoogvliet Kipfilet')); assert.ok(Real.isIt('7 up', '7UP Regular 6-pack'));
   for (const [q, n] of [['redbull', 'Bullit Energy drink'], ['redbull', 'Red Band winegums'], ['kit kat', 'Kattenvoer kitten met verse kip']]) assert.ok(!Real.isIt(q, n), `${n} is geen ${q}`);
+});
+
+test('wat er in het merk zit telt niet mee als het product zelf', () => {
+  assert.ok(!Real.isIt('kaas', 'Catisfactions Kaas', { own: 'kaas' }), 'kattensnoep is geen kaas');
+  assert.ok(!Real.isIt('zout', 'Boerderij Chips Chips zeezout', { own: 'chips zeezout' }), 'chips zijn geen zout');
+  assert.ok(Real.isIt('chips', 'Boerderij Chips Chips zeezout', { own: 'chips zeezout' }));
+  assert.ok(Real.isIt('kattensnoep', 'Catisfactions Kattensnoep', { own: 'kattensnoep' }));
 });

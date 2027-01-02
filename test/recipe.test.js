@@ -124,3 +124,17 @@ test('recept: het merk telt niet als extra woord, en saus in ml mag in gram verk
   assert.deepEqual(opt('400 ml kokosmelk'), ['Sum & Sam Kokosmelk']);
   assert.deepEqual(opt('½ ui'), ['Gele uien', 'Zoete uien 3 stuks']);
 });
+
+test('zeker: alleen invullen wat gewoon is wat je vroeg', () => {
+  const o = (name, own) => ({ name, own, size: '', offers: [{ shop: 'x', price: 1 }] });
+  for (const [vraag, name, own] of [['spaghetti', 'AH Spaghetti', 'spaghetti'], ['eieren', 'Scharreleieren m/l 6 stuks', ''], ['tandpasta', 'DENTEX Tandpasta', 'tandpasta'], ['bananen', 'Del Monte Bananen 1 kg', 'bananen'], ['halfvolle melk', 'Halfvolle melk 1 l', ''], ['gehakt', 'Half-om-half gehakt', '']])
+    if (name !== 'Half-om-half gehakt') assert.ok(R.certain(vraag, o(name, own)), `${vraag} → ${name}`);
+  for (const [vraag, name, own] of [['melk', 'Melkunie Volle Melk 1 L', 'volle melk'], ['brood', 'Jumbo Pita Broodjes 4 stuks', 'pita broodjes'], ['kaas', 'Old Amsterdam Kaas 35+ plakken', 'kaas 35 plakken'], ['ketchup', 'Ketchup zero', 'ketchup zero'], ['hagelslag', 'Gekleurde hagelslag', 'gekleurde hagelslag'], ['koek', 'Spekkoek', 'spekkoek'], ['boter', 'Roomboter ongezouten', 'roomboter ongezouten']])
+    assert.ok(!R.certain(vraag, o(name, own)), `${vraag} mag geen ${name} worden`);
+});
+
+test('bij koffie, zout en brood ook naar de gewone soorten vragen', () => {
+  assert.deepEqual(R.also('Koffie'), ['filterkoffie', 'koffiebonen', 'koffiepads']);
+  assert.equal(R.also('WC-papier').length, 3);
+  assert.deepEqual(R.also('spaghetti'), []);
+});

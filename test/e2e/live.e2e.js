@@ -65,6 +65,12 @@ function vakken(Lijst) {
   B.ok(B.items().find((x) => x.name === 'Melk').pm.Jumbo === 1.19, 'met de prijzen per winkel');
   B.ok(!JSON.parse(B.L.lists || '{}').Lidl, 'en houdt zijn eigen lijstje leeg');
 
+  // Eén telefoon zet er in één keer drie dingen op: de ander ziet ze, en na Terugzetten zijn ze bij allebei weg
+  const voor = B.names(); await A.add('komkommer, 2 pakken rijst en wc papier'); for (let i = 0; i < 40 && !/Wc papier/.test(B.names()); i++) { await A.wait(150); await B.sync(50); }
+  B.ok(B.names() === [...voor.split(','), 'Komkommer', 'Rijst', 'Wc papier'].sort().join(',') && B.items().find((x) => x.name === 'Rijst').qty === 2, 'drie tegelijk: ook op de andere telefoon: ' + B.names());
+  A.click('toastBtn'); for (let i = 0; i < 40 && B.names() !== voor; i++) { await A.wait(150); await B.sync(50); }
+  B.ok(A.names() === voor && B.names() === voor, 'teruggezet: bij allebei weer weg: ' + B.names());
+
   // Allemaal op precies hetzelfde moment iets toevoegen
   await Promise.all(all.map((t, i) => t.add('Ding ' + i)));
   // wachten tot alles verstuurd is (hooguit 6 seconden) en dan kijken alle telefoons nog een keer

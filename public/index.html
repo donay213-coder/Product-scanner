@@ -442,7 +442,7 @@ input::placeholder,#recText::placeholder{color:var(--mut);opacity:1}
 #mineView>*+*{margin-top:0}#listItems{margin-top:10px}
 .li{grid-template-columns:44px minmax(0,1fr) auto;align-items:start;gap:0 8px;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line)}.li:last-child{border-bottom:1px solid var(--line)}
 #listItems[data-mode="maken"] .li:not(.done){grid-template-columns:minmax(0,1fr) auto}
-.nmb{min-height:44px;display:block}.li .nm strong{font-size:18px;font-weight:400;line-height:1.3}.li .lt{font-size:18px;font-weight:500;line-height:44px}.li .lt.from{font-weight:400;font-style:normal;color:var(--mut);font-size:16px}
+.nmb{min-height:44px;padding:10px 0;display:block}.li .nm strong{font-size:18px;font-weight:400;line-height:1.3}.li .lt{font-size:18px;font-weight:500;line-height:44px}.li .lt.from{font-weight:400;font-style:normal;color:var(--mut);font-size:16px}
 .li .chk{width:44px;min-height:44px;margin:0 0 0 -8px;background:none}.chk::before{width:28px;height:28px;border:2px solid light-dark(#7a7a76,#8a8a86)}.li.done .chk::before{background-color:light-dark(#000,#555)}
 .liedit{gap:6px 18px;margin:4px 0 8px}.qty button{width:44px;min-height:44px;border-radius:14px}.qty span{min-width:28px;text-align:center;font-size:18px;font-weight:600}.liedit .del{min-height:44px;font-size:16px}
 .sub.dealline{margin:-8px 0 6px;color:var(--ok);font-weight:400}.nmb[aria-expanded=false]~.dealline.als,.nmb[aria-expanded=false]~.dealline .dx{display:none}.dealline::before{content:""}
@@ -512,7 +512,7 @@ html.s-lock{overflow:hidden}
 .s-qty{display:flex;align-items:center;gap:6px}.s-qty b{min-width:32px;text-align:center;font-size:18px}.s-qty button{width:44px;padding:0;font-size:22px}
 .s-auto{width:100%;margin-top:16px;padding:14px 16px;gap:12px;text-align:left;line-height:1.35;font-weight:400}.s-auto>span{flex:1}.s-auto b{display:block;font-size:17px;font-weight:600}.s-auto small{font-size:15px}.s-auto strong,.s-shops strong{font-size:18px;font-weight:600}.s-auto[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .s-shops{margin-bottom:18px}.s-shops button{width:100%;min-height:54px;padding:4px 0;gap:10px;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left}.s-shops span{flex:1;min-width:0;font-size:18px;font-weight:400}.s-shops small{font-size:15px;font-weight:400}.s-shops strong{min-width:52px;text-align:right}.s-shops button[aria-pressed=true]{padding:4px 14px;border-radius:14px;background:var(--ink);color:var(--bg)}
-.s-panel .lsugg{margin-bottom:12px}
+.s-panel .lsugg{margin-bottom:12px}.li>div.lsugg.keus{display:block;grid-column:1/-1;margin:0 0 10px}#listItems[data-mode=winkel] .kiesp{display:none}.kiesp{border:0;background:none;padding:0;min-height:44px;font-size:16px;font-weight:400;color:var(--mut);text-decoration:underline;text-underline-offset:3px}.lsugg .lnk{border:0;background:none;padding:0;min-height:48px;color:var(--mut);text-decoration:underline;text-underline-offset:3px}.lsugg .mut{margin:0;padding:14px 0}.sr.multi strong{font-weight:600}
 .s-ask{margin-top:18px;padding:16px;border-radius:16px;background:var(--card)}.s-ask p{margin:0}.s-ask .s-t{margin:4px 0 12px}.s-ask div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.s-ask button{min-height:50px;font-size:16px}.s-ask .s-out{background:var(--bg);margin:0}
 .s-x1{margin:14px 0 0;font-size:16px;overflow-wrap:anywhere}.s-x1+.s-big{margin-top:18px}
 #sScan{margin-top:10px}
@@ -525,6 +525,7 @@ html.s-lock{overflow:hidden}
 .list li>.mut:only-child{grid-column:1/-1}input{accent-color:var(--ink)}
 .pl1,.list li.pl1{display:block;min-height:0;padding:0;border:0!important}.list li.pl1:first-child strong{font-weight:700}.prow{align-items:center}.prow strong{font-weight:400}.prow .src{margin-left:4px;color:var(--mut)}.prow .src.warn{color:var(--red)}.prow .sub{display:block;margin-top:2px;line-height:1.35}.prow .p{flex:none;font-size:18px;font-weight:500;white-space:nowrap}.pl1:first-child .prow .p{font-weight:700}
 .list li.restli{display:block;padding:0;border:0}#wrongBtn{min-height:56px;font-size:16px}
+.kaart{display:flex;flex-direction:column;align-items:center;margin:14px 0 0;padding:18px 12px 12px;border-radius:16px;background:#fff;color:#000;border:1px solid var(--line)}.kaart svg{display:block;max-width:100%}.kaart p{margin:10px 0 0;font-size:18px;letter-spacing:.04em;text-align:center;overflow-wrap:anywhere}.kaart+.s-note+.s-big{margin-top:14px}#cardAdd{margin-top:22px}#pgCards>.mut{margin:12px 0 0}#cardRow{margin-bottom:18px}#sCardRow{margin-top:10px}.s-frame.kcam{position:relative;overflow:hidden}.kcam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.s-panel .schips.wrap{margin:4px 0 16px}
 .s-price{margin:0 0 18px;font-size:34px;line-height:1;font-weight:800}a.btn.s-out{display:flex;align-items:center;justify-content:center;margin-top:10px;text-decoration:none}
 </style>
 </head>
@@ -773,6 +774,7 @@ html.s-lock{overflow:hidden}
   <div class="tot" id="listTotal"></div>
   <p class="mut" id="listNote"></p>
   <div id="listDoneWrap" hidden><button type="button" class="bigdone" id="listDone">Ik ga naar de winkel</button><p class="hint">Dan kun je alles afvinken</p></div>
+  <button type="button" class="rij" id="cardRow" hidden><span>Klantenkaart</span><span class="rv" id="cardRowV" translate="no"></span></button>
   <div id="listModeBar" hidden><button type="button" id="listEdit">Lijstje aanpassen</button><span id="listModeTxt"></span></div>
   <p class="mut" id="shopNear" hidden></p>
   <div id="shopFound" hidden></div>
@@ -784,17 +786,24 @@ html.s-lock{overflow:hidden}
   <div id="samenView" hidden>
     <div class="lsugg" id="sSuggs" hidden aria-live="polite"></div>
     <div id="sBox"></div>
-    <div id="sScan" hidden><button type="button" class="s-big" data-s="scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg>Scan je bon</button></div>
+    <div id="sScan" hidden><button type="button" class="s-big" data-s="scan"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/></svg>Scan je bon</button><button type="button" class="rij" id="sCardRow" hidden><span>Klantenkaart</span></button></div>
   </div>
 </section>
 <section id="moreView" hidden>
   <h2 class="kop">Meer</h2>
+  <button type="button" class="rij" data-pg="pgCards"><span>Klantenkaarten</span><span class="rv" id="cardsV"></span></button>
   <button type="button" class="rij" data-pg="pgMine"><span>Mijn winkels</span><span class="rv" id="myShopsSum"></span></button>
   <button type="button" class="rij" id="prefsRow" data-pg="pgPrefs" hidden><span>Mijn voorkeuren</span><span class="rv" id="prefsSummary"></span></button>
   <button type="button" class="rij" data-pg="pgBuy"><span>Boodschappen</span></button>
   <button type="button" class="rij" data-pg="pgLand"><span>Land, taal en geluid</span></button>
   <button type="button" class="rij" data-pg="pgHelp"><span>Hulp</span></button>
   <button type="button" class="rij" data-pg="pgData"><span>Back-up en privacy</span></button>
+  <section class="page" id="pgCards" hidden>
+  <div class="bb"><button type="button" class="upb" data-up="1" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Klantenkaarten</h2></div>
+  <div id="cardList"></div>
+  <button type="button" class="s-big" id="cardAdd">Kaart toevoegen</button>
+  <p class="mut">Je kaarten staan alleen op deze telefoon.</p>
+  </section>
   <section class="page" id="pgMine" hidden>
   <div class="bb"><button type="button" class="upb" data-up="1" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Mijn winkels</h2></div>
   <details class="solo" id="myShopsBox" open><summary>Mijn winkels</summary>
@@ -881,7 +890,7 @@ html.s-lock{overflow:hidden}
   <div class="bb"><button type="button" class="upb" data-up="1" aria-label="Terug"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Back-up en privacy</h2></div>
   <details class="srow" id="backupCard" hidden>
     <summary><span>Back-up</span></summary>
-    <p class="mut" style="margin:0 0 8px">Lijstjes, vaste boodschappen, eigen prijzen, winkels, voorkeuren en de bespaarteller staan alleen op dit apparaat. Maak een back-up (bijvoorbeeld in iCloud Drive of je mail) en zet die terug op een ander apparaat of na het wissen van je browser.</p>
+    <p class="mut" style="margin:0 0 8px">Lijstjes, vaste boodschappen, klantenkaarten, eigen prijzen, winkels, voorkeuren en de bespaarteller staan alleen op dit apparaat. Maak een back-up (bijvoorbeeld in iCloud Drive of je mail) en zet die terug op een ander apparaat of na het wissen van je browser.</p>
     <div class="row" style="margin:0">
       <button id="bkExport" type="button">Back-up maken</button>
       <label class="btn" for="bkFile">Back-up terugzetten</label>
@@ -903,6 +912,7 @@ html.s-lock{overflow:hidden}
       <li>Er is geen account, geen advertenties, geen tracking en geen statistieken.</li>
       <li>Alles wat je invoert (lijstjes, eigen prijzen, winkels, productnamen, voorkeuren en allergieën) blijft op dit apparaat, behalve wat je zelf deelt (zie hieronder). Niemand anders kan erbij, ook de maker van de app niet. Je wist het door je browsergegevens voor deze site te wissen.</li>
       <li>Je voorkeuren en allergieën worden nooit verstuurd: het filteren gebeurt op je telefoon.</li>
+      <li>Je klantenkaarten staan alleen op je telefoon en worden nooit verstuurd. Ze gaan wel mee in een back-up die je zelf maakt.</li>
       <li>Wat de telefoon wel verlaat:
         <ul>
           <li>bij scannen en verversen: de barcode of productnaam naar Open Food Facts en Open Prices; kent Open Food Facts de barcode niet, dan ook naar Open Beauty Facts, Open Products Facts en Open Pet Food Facts (van dezelfde organisatie). Kennen die, de webshopcatalogus en bol hem ook niet, dan gaat alleen de barcode, één voor één, naar Open Library (boeken; de omslag komt van covers.openlibrary.org), MusicBrainz (muziek en films; rechtstreeks, en als die te druk is via onze eigen server bij Cloudflare) en als laatste, via onze eigen server, UPCitemdb (een Amerikaanse barcodedatabank, gratis tot 100 opvragingen per dag; gevonden namen bewaart de server 30 dagen);</li>
@@ -1036,13 +1046,37 @@ function showErr(t){$("err").textContent=t;$("err").hidden=!t}
 
 /* ---------- Scannen ---------- */
 const FORMATS=["ean_13","ean_8","upc_a","upc_e"];
-async function nativeDetector(){
+const KAART=["ean_13","ean_8","upc_a","code_128","code_39","itf","codabar","qr_code","aztec","pdf417","data_matrix"]; // klantenkaarten
+async function nativeDetector(fm=FORMATS){
   if(!("BarcodeDetector" in window))return null;
-  try{const ok=await BarcodeDetector.getSupportedFormats();const f=FORMATS.filter(x=>ok.includes(x));return f.length?new BarcodeDetector({formats:f}):null}catch(e){return null}
+  try{const ok=await BarcodeDetector.getSupportedFormats();const f=fm.filter(x=>ok.includes(x));return f.length?new BarcodeDetector({formats:f}):null}catch(e){return null}
+}
+const zxHints=(fm,hard)=>{const h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,fm.map(f=>ZXing.BarcodeFormat[f==="pdf417"?"PDF_417":f.toUpperCase()]));if(hard)h.set(ZXing.DecodeHintType.TRY_HARDER,true);return h};
+// Eén blik op een beeld (zie Cards.look). Geeft [code, soort] of null.
+let zxTwee=null;
+function zxLook(ctx,w,h,n){
+  const k=Cards.look(Cards.toGray(ctx.getImageData(0,0,w,h).data),w,h,n);
+  if(!zxTwee)zxTwee=[false,true].map(hard=>{const r=new ZXing.MultiFormatReader();r.setHints(zxHints(KAART,hard));return r});
+  try{const src=new ZXing.RGBLuminanceSource(k.d,k.w,k.h),r=zxTwee[k.hard?1:0].decodeWithState(new ZXing.BinaryBitmap(k.hybrid?new ZXing.HybridBinarizer(src):new ZXing.GlobalHistogramBinarizer(src)));return [r.getText(),zxName(r)]}catch(e){return null}
+}
+const zxName=r=>{try{return String(ZXing.BarcodeFormat[r.getBarcodeFormat()]||"").toLowerCase()}catch(e){return ""}};
+// Kijkt mee met de camera zolang alive() waar is; hit(code, soort) bij elke gelezen code. Gooit een fout als de scanner niet laadt.
+async function watchVideo(v,alive,hit,fm=FORMATS){
+  const det=await nativeDetector(fm);
+  if(det){const tick=async()=>{if(!alive())return;try{const r=await det.detect(v);if(r[0]&&alive())hit(r[0].rawValue,r[0].format)}catch(e){}setTimeout(tick,180)};tick();return}
+  await loadZXing();
+  const rd=new ZXing.BrowserMultiFormatReader(zxHints(fm)),c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});
+  if(fm===KAART){let n=0;const kijk=()=>{if(!alive())return; // klantenkaart: elk beeld op een andere manier bekeken
+    if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);const r=zxLook(ctx,c.width,c.height,n++);if(r)hit(r[0],r[1])}
+    setTimeout(kijk,120)};kijk();return}
+  const tick=()=>{if(!alive())return;
+    if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);
+      try{const src=new ZXing.HTMLCanvasElementLuminanceSource(c),bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src));const r=rd.decodeBitmap(bmp);if(r)hit(r.getText(),zxName(r))}catch(e){}}
+    setTimeout(tick,220)};tick();
 }
 function loadZXing(){
   if(window.ZXing)return Promise.resolve();
-  return new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js";s.onload=res;s.onerror=()=>rej(new Error("Scanbibliotheek kon niet laden"));document.head.appendChild(s)});
+  return new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js";s.onload=()=>{if(typeof Cards!=="undefined")Cards.fixZXing(window.ZXing);res()};s.onerror=()=>rej(new Error("Scanbibliotheek kon niet laden"));document.head.appendChild(s)});
 }
 async function startCam(){
   showErr("");
@@ -1053,19 +1087,7 @@ async function startCam(){
   const v=$("video");v.srcObject=stream;await v.play();
   v.hidden=false;$("frame").hidden=false;$("idle").hidden=true;$("startBtn").hidden=true;$("stopBtn").hidden=false;$("scanBox").dataset.on="1";
   scanning=true;camControls();
-  const det=await nativeDetector();
-  if(det){
-    const tick=async()=>{if(!scanning)return;try{const r=await det.detect(v);if(r[0])onCode(r[0].rawValue)}catch(e){}setTimeout(tick,180)};tick();
-  }else{
-    try{await loadZXing()}catch(e){showErr(e.message);return}
-    const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E]);
-    zx=new ZXing.BrowserMultiFormatReader(hints);
-    const c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});
-    const tick=()=>{if(!scanning)return;
-      if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);
-        try{const src=new ZXing.HTMLCanvasElementLuminanceSource(c),bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src));const r=zx.decodeBitmap(bmp);if(r)onCode(r.getText())}catch(e){}}
-      setTimeout(tick,220)};tick();
-  }
+  try{await watchVideo(v,()=>scanning,onCode)}catch(e){showErr(e.message)}
 }
 // Zaklamp en inzoomen: alleen als de camera het kan (Android meestal wel, de iPhone in de browser vaak niet).
 let torchOn=false;
@@ -2020,7 +2042,7 @@ $("prod").addEventListener("click",e=>{
 // Op het lijstje zonder geopend product (vaste boodschap, achter elkaar scannen, recept, winkelvondst). Staat het er al (in welk
 // vak ook), dan daar aantal +1. Prijs: die van de winkel waar het komt te staan (uit pm); nog zonder winkel: geen. Geeft de winkel terug.
 const onListToast=sh=>toast(sh?`Staat op je lijstje, bij ${sh}`:"Staat op je lijstje","Bekijk",()=>{showTab("list");toMine()});
-function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null,od=null}){
+function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null,od=null},stil){
   const same=x=>(ean&&x.ean===ean)||(!ean&&!x.ean&&x.name.toLowerCase()===String(name).toLowerCase());
   const at=Object.keys(lists).find(k=>(lists[k]||[]).some(x=>same(x)&&!x.done))??Object.keys(lists).find(k=>(lists[k]||[]).some(same));
   if(at!=null)shop=at;
@@ -2028,7 +2050,7 @@ function addSimple(shop,{ean="",name,q="",img="",pm=null,mq=null,od=null}){
   const allPm=ex&&pm?{...(ex.pm||{}),...pm}:pm,price=shop&&allPm&&allPm[shop]!=null?allPm[shop]:null;
   if(ex){ex.qty++;ex.done=false;if(price!=null)ex.price=price;if(img&&!ex.img)ex.img=img;if(allPm)ex.pm=allPm;if(pm)setOld(ex,od);if(mq)ex.mq=mq;ex.upd=Date.now();ex.gone=false;}
   else{const dep=depStore(depForName(name,shop));arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean,name,price,qty:1,done:false,alt:null,pm:pm||{},upd:Date.now(),...(dep?{dep}:{}),...(q?{q}:{}),...(mq?{mq}:{}),...(img?{img}:{}),...(od?{od}:{})})}
-  saveLists();renderLists();return shop;
+  if(!stil){saveLists();renderLists()}return shop;
 }
 /* ---------- Mijn winkels ---------- */
 const SUPERS=(()=>{const seen=new Set(),out=[];for(const n of [...BASESHOPS,...(typeof Shops!=="undefined"?Object.values(Shops.CHAINS).map(c=>c.name):[])]){const k=n.toLowerCase();if(!seen.has(k)){seen.add(k);out.push(n)}}return out})();
@@ -2092,7 +2114,9 @@ $("a2hsOk").addEventListener("click",()=>{$("a2hs").hidden=true;store.set("a2hsD
 /* ---------- Nieuw in de app: na een update één keer (nieuwe gebruikers krijgen de uitleg). Nieuwe update: id en punten aanpassen. ---------- */
 let newsShow=false,newsAll=false;
 const bigCls=(t)=>t.length>6?"big long":"big"; // folder-sticker: vanaf € 10,00 een kleinere letter
-const NEWS={id:"2027-01-01g",items:[
+const NEWS={id:"2027-01-02a",items:[
+  ["Alles in één keer:","typ of spreek in: melk, brood en kaas. Dan staan er drie producten op je lijstje."],
+  ["Klantenkaarten:","bewaar je Bonuskaart en andere kaarten bij Meer, en laat ze bij de kassa zien op je telefoon."],
   ["Rustiger:","alles zit er nog in, met minder tegelijk op het scherm. Onderin staan nu drie knoppen."],
   ["Zoeken:","zoek of scan een product. Aanbiedingen, Laatst bekeken en Recepten hebben een eigen scherm."],
   ["Andere winkels:","tik op een winkel om het daar op je lijstje te zetten of om te zeggen dat de prijs niet klopt."],
@@ -2378,7 +2402,7 @@ async function checkUpdate(){
   }catch(e){}
 }
 function newVersion(v){if(!v||!window.APP_VERSION||v===window.APP_VERSION)return;$("updBar").innerHTML=`<span>Er is een nieuwe versie van de app.</span><button data-upd="1">Vernieuwen</button>`;$("updBar").hidden=false}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}else{if(typeof liveFlush==="function")liveFlush();if(meldT)meldSync(true)}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();if(typeof sView!=="undefined"&&sView&&sView.k==="kaart")kWake();if(typeof liveTick==="function")liveTick();if(typeof favAutoRun==="function")favAutoRun()}else{if(typeof liveFlush==="function")liveFlush();if(meldT)meldSync(true)}});
 $("updBar").addEventListener("click",e=>{if(e.target.dataset?.upd)location.reload()});
 $("diagCard").hidden=!DIAG;$("diagCopy").hidden=true;
 $("diagBtn").addEventListener("click",runDiag);
@@ -3349,17 +3373,46 @@ let listMode=store.get("listMode",listGroup?"winkel":"maken"),priceEdit=null;
 // Een product op het lijstje: naam en prijs. "per stuk" en meldingen alleen als ze iets zeggen; aantal, weghalen, afdeling,
 // prijsalarm en prijsverloop achter een tik op de naam (liOpen). Open blijft open tot je weer op de naam tikt.
 const liOpen=new Set();
+// Een woord op het lijstje ("Melk") wordt een echt product met prijs; niet het goede product? Dan kies je hier een ander.
+let pickFor=null,pickOpts=null; // pickOpts null: nog aan het zoeken
+const canPick=x=>HAS_RECIPE&&!x.done&&!x.ean&&!!(x.w||!x.q);
+const pickHtml=(x,shop)=>`<div class="lsugg keus">${pickOpts?suggHtml(pickOpts,shop===LOOSE?"":shop,"lpick"):`<p class="mut">Zoeken…</p>`}${pickOpts&&!pickOpts.length?`<p class="mut">Geen product gevonden bij dit woord.</p>`:""}${pickOpts&&x.q?`<button type="button" class="lnk" data-s="lpick" data-si="-1">Alleen ‘<span translate="no">${esc(x.w)}</span>’, zonder prijs</button>`:""}</div>`;
+const sFind=async w=>{if(HAS_RECIPE)return pickFind(w,"");await kwAsk(kwTextOf(w));return suggSearch(w)};
+async function pickLoad(x,shop){
+  pickOpts=null;renderLists();const o=await pickFind(x.w||x.name,shop);
+  if(pickFor===x.id){pickOpts=o;renderLists()}
+}
+// Waaruit je kunt kiezen bij een woord: wat het echt is, van goedkoop naar duur. Ook in het samen-lijstje.
+async function pickFind(text,shop){
+  const also=Recipe.also(text),o=[],laag=r=>Math.min(...r.offers.map(y=>y.price)),echt=async q=>{const {res}=await localSearch(q,5000);return realSort(res||[],text)};
+  const erbij=(rs,n,max)=>{const al=new Set(o.map(recName));for(const r of homeSugg(rs)){if(n<=0||o.length>=max)break;if(!al.has(recName(r))){al.add(recName(r));o.push(r);n--}}};
+  try{
+    await kwMany([text,...also].map(q=>kwTextOf(Recipe.askText(q.toLowerCase()))));
+    if(also.length)for(const q of also)erbij((await echt(q)).real,2,8); // koffie: van filterkoffie, bonen en pads elk een paar
+    else{
+      o.push(...multiOpts(await searchIndex(),text,shop).sort((a,b)=>laag(a)-laag(b))); // daarna pas wat er alleen op lijkt
+      if(o.length<3){const {real,rest}=await echt(text);erbij(real.length||o.length?real:rest,6,6)}
+    }
+  }catch(e){}
+  return o;
+}
+$("listItems").addEventListener("click",e=>{
+  const b=(e.target.closest&&e.target.closest("[data-s]"))||e.target,d=b.dataset||{};if(d.s!=="lpick"||!pickFor)return;
+  const f=findIt(pickFor),o=pickOpts&&pickOpts[+d.si];if(!f)return;const {it}=f;it.w=it.w||it.name;
+  if(o)takeProduct(f,o);else{it.name=it.w;it.price=null;it.pm={};for(const k of ["q","mq","od","alt","gone","dep"])delete it[k]}
+  liOpen.delete(it.id);pickFor=null;saveLists();renderLists();
+});
 const liHtml=(x,shop=listShop)=>{
   const warn=listWarn(x),loose=shop===LOOSE,pr=priceIn(x,shop),old=oldDay(oldIn(x,shop));
   const away=!loose&&x.price==null&&HAS_ONE?OneList.elsewhere(x,shop):null;
-  const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:"prijs onbekend"}${old?` · ${esc(old)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
-  const say=x.qty>1||pr==null||away||x.gone||x.dep||warn||x.alt,open=liOpen.has(x.id)||alarmEdit===x.id||priceEdit===x.id,own=!x.ean&&!x.q&&!x.mq||pr==null;
+  const sub=away?`<span class="warnx">Niet bij ${esc(shop)} gevonden · bij ${esc(away.shop)} ${eur(away.price)}</span>`:`${pr!=null?`${eur(pr)} per stuk`:multiBusy.has(x.id)?"prijs zoeken…":"prijs onbekend"}${old?` · ${esc(old)}`:""}${x.gone?" · prijs niet meer gevonden bij deze winkel":""}${x.dep?` · <span class="depl">+ ${x.dep.total!=null?`${eur(depTotal(x.dep,x.qty))} ${x.dep.country==="de"?"Pfand":"statiegeld"}`:`${eur(x.dep.each)} ${x.dep.country==="de"?"Pfand":"statiegeld"} per blikje`}</span>`:""}${warn}${x.alt?` · <span style="color:var(--red)">${eur(x.price-x.alt.price)} goedkoper bij ${esc(x.alt.shop)}</span>`:""}`;
+  const say=x.qty>1&&pr!=null||pr==null&&!(HAS_RECIPE&&!x.done&&!x.ean&&!multiBusy.has(x.id)&&listMode!=="winkel")||away||x.gone||x.dep||warn||x.alt,pk=pickFor===x.id,open=!pk&&(liOpen.has(x.id)||alarmEdit===x.id||priceEdit===x.id),kies=pr==null&&!away&&!multiBusy.has(x.id)&&canPick(x),own=!x.ean&&!x.q&&!x.mq||pr==null;
   return `<div class="li${x.done?" done":""}"><button class="chk" data-act="done" data-id="${esc(x.id)}" aria-label="${x.done?"Terug op lijstje":"Afvinken"}: ${esc(x.name)}">${x.done?"✓":"○"}</button><div>`
-  +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong>${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}</button>${dealLine(x,shop)}`
+  +`<button type="button" class="nm nmb" data-act="edit" data-id="${esc(x.id)}" aria-expanded="${open||pk}">${x.img?`<img class="lth" src="${esc(safeUrl(x.img))}" alt="" loading="lazy">`:""}<strong translate="no">${esc(x.name)}</strong>${x.qty>1?` <span class="qx">${x.qty}×</span>`:""}</button>${dealLine(x,shop)}`
   +`<div class="sub"${say||old&&open?"":" hidden"}>${sub}</div>`
-  +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${own&&!x.done?`<button class="del" data-act="price" data-id="${esc(x.id)}" aria-expanded="${priceEdit===x.id}">Eigen prijs</button>`:""}${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">prijsalarm</button>`:""}</div>`
+  +`<div class="liedit"${open?"":" hidden"}><div class="qty"><button data-act="dec" data-id="${esc(x.id)}" aria-label="Minder">−</button><span aria-live="polite">${x.qty}</span><button data-act="inc" data-id="${esc(x.id)}" aria-label="Meer">+</button></div><button class="del" data-act="rm" data-id="${esc(x.id)}">weghalen</button>${own&&!x.done?`<button class="del" data-act="price" data-id="${esc(x.id)}" aria-expanded="${priceEdit===x.id}">Eigen prijs</button>`:""}${canPick(x)&&!kies?`<button class="del" data-act="pick" data-id="${esc(x.id)}">Ander product</button>`:""}${listGroup&&HAS_AISLES?aislePick(x):""}${HAS_MATCH&&Match.refreshable(x)?` <button class="del" data-act="alarm" data-id="${esc(x.id)}" aria-label="Prijsalarm voor ${esc(x.name)}">prijsalarm</button>`:""}</div>`
   +`${histLine(x)}${priceEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="priceVal" inputmode="decimal" placeholder="Prijs, bv. 2,49" aria-label="Eigen prijs in euro" value="${x.price!=null?esc(String(x.price).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="priceSave" data-id="${esc(x.id)}">Opslaan</button>${x.price!=null?`<button data-act="priceOff" data-id="${esc(x.id)}">Prijs weg</button>`:""}</div>`:""}${alarmEdit===x.id?`<div class="row" style="margin:6px 0 0"><input id="alarmVal" inputmode="decimal" placeholder="Richtprijs, bv. 2,49" aria-label="Richtprijs in euro" value="${x.tgt?esc(String(x.tgt).replace(".",",")):""}" style="flex:1;min-width:120px"><button data-act="alarmSave" data-id="${esc(x.id)}">Opslaan</button>${x.tgt?`<button data-act="alarmOff" data-id="${esc(x.id)}">Alarm uit</button>`:""}</div>`:""}</div>`
-  +`<div>${loose?(pr!=null?`<div class="lt from">vanaf ${eur(pr*x.qty)}</div>`:""):x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}</div></div>`;
+  +`<div>${loose?(pr!=null?`<div class="lt from">vanaf ${eur(pr*x.qty)}</div>`:""):x.price!=null?`<div class="lt">${eur(x.price*x.qty)}</div>`:""}${kies?`<button type="button" class="kiesp" data-act="pick" data-id="${esc(x.id)}" aria-expanded="${pk}" aria-label="Kies product: ${esc(x.name)}">${pk?"Sluiten":"Kies product"}</button>`:""}</div>${pk?pickHtml(x,shop):""}</div>`;
 };
 // Keuzelijst: op de iPhone opent die het draaiwiel, één tik om een product naar een andere afdeling te zetten.
 function aislePick(x){
@@ -3405,7 +3458,7 @@ function renderLists(){
   $("listItems").dataset.mode=listMode;$("listAdd").hidden=shopMode;if(shopMode)$("liSugg").hidden=true;
   $("listShare").hidden=$("listClearAll").hidden=!st.n;$("listClearDone").hidden=!doneAll().length;
   $("listDoneWrap").hidden=!st.n||shopMode;$("listModeBar").hidden=!st.n||!shopMode;
-  $("listModeTxt").textContent="Tik op een rondje als je iets hebt";
+  $("listModeTxt").textContent="Tik op een rondje als je iets hebt";if(HAS_CARDS)drawCards();
   let h="";
   if(!st.n)h=`<div class="leegl"><b>Je lijstje is leeg</b><span>Typ hierboven wat je nodig hebt, of scan een product.</span></div>`;
   else if(st.mode!=="split"){const shop=st.mode==="one"?st.shops[0]:LOOSE;h=listHtml((lists[shop]||[]).filter(x=>!x.done),shop)+doneHtml(listGroup&&HAS_AISLES)}
@@ -3506,7 +3559,7 @@ $("autoRefresh").checked=store.get("autoRefresh",true);
 $("autoRefresh").addEventListener("change",()=>store.set("autoRefresh",$("autoRefresh").checked));
 $("refreshBtn").addEventListener("click",()=>{lastTry=Date.now();toast("Prijzen verversen…");refreshPrices(true)});
 /* ---------- Eigen schermen: een regel opent een scherm met bovenaan een terugknop ---------- */
-const PG_IN={pgDeals:"scanView",pgHist:"scanView",pgFavs:"scanView",pgShops:"result",pgAbout:"result",pgMine:"moreView",pgPrefs:"moreView",pgBuy:"moreView",pgLand:"moreView",pgHelp:"moreView",pgData:"moreView"};
+const PG_IN={pgDeals:"scanView",pgHist:"scanView",pgFavs:"scanView",pgShops:"result",pgAbout:"result",pgCards:"moreView",pgMine:"moreView",pgPrefs:"moreView",pgBuy:"moreView",pgLand:"moreView",pgHelp:"moreView",pgData:"moreView"};
 let pgFrom="",pgY=0; // pgFrom: het scherm waar dit product vandaan kwam (bv. Aanbiedingen); Terug gaat daar weer heen
 const pageOf=b=>$(b).dataset.page||"",jump=y=>{try{window.scrollTo(0,y)}catch(e){}},focusOn=q=>{try{document.querySelector(q)?.focus({preventScroll:true})}catch(e){}};
 function pgClose(b){
@@ -3796,18 +3849,19 @@ function drawSamen(){
 }
 /* -- vensters onderin -- */
 function sSheetOpen(v){
+  if(toastDo)$("toastBox").hidden=true; // Terugzetten ligt niet over een venster heen
   if(!sView)sFrom=document.activeElement||null;
   sView=v;sArm="";$("sShBody").drawn="";drawSheet();$("sSheet").hidden=false;$("listView").inert=$("scanView").inert=true;
   document.documentElement?.classList?.add("s-lock");$("sSheet").scrollTop=0;if($("sShH")&&$("sShH").focus)$("sShH").focus({preventScroll:true});
 }
 function sSheetClose(){
-  if(!sView)return;sView=null;sArm="";$("sSheet").hidden=true;$("sShBody").innerHTML="";$("sShBody").drawn="";$("listView").inert=$("scanView").inert=false;
+  if(!sView)return;sView=null;sArm="";kStop();$("sSheet").hidden=true;$("sShBody").innerHTML="";$("sShBody").drawn="";$("listView").inert=$("scanView").inert=false;
   document.documentElement?.classList?.remove("s-lock");if(sFrom&&sFrom.focus&&sFrom.isConnected)sFrom.focus({preventScroll:true});sFrom=null;
 }
 const sH=(t,no)=>`<h2 id="sShH" tabindex="-1"${no?' translate="no"':""}>${t}</h2>`;
 function drawSheet(){
   if(!sView)return;const g=sNow(),k=sView.k;let h="";
-  $("sSheet").className="sheet"+(k==="cam"?" full":"");
+  $("sSheet").className="sheet"+(k==="cam"||k==="kcam"?" full":"");
   if(k==="lists"){
     const here=sTab==="samen"&&g,li=(t,d,on,vast)=>`<button type="button" class="rij kaal" ${d}${on?' aria-current="true"':""}><span${vast?"":' translate="no"'}>${t}</span>${on?`<span class="vk">${sIc(SI.check,20,3)}</span>`:""}</button>`;
     h=sH("Welk lijstje?")+li("Mijn lijstje",'data-s="mine"',!here,true)+groups.map(x=>li(esc(x.doc.name),`data-s="group" data-v="${esc(x.id)}"`,here===x)).join("")+li("Nieuw samen-lijstje",'data-s="new"',false,true);
@@ -3840,14 +3894,108 @@ function drawSheet(){
     h=sH(esc(x.name),true)
       +`<div class="s-who"><span>${!x.ck?"Nog niemand haalt dit":mine?"Jij haalt dit":`${esc(sWho(false,x.cw))} haalt dit`}</span><button type="button" data-s="${mine?"drop1":"claim1"}">${!x.ck?"Ik haal dit":mine?"Toch niet":"Overnemen"}</button></div>`
       +`<div class="s-who"><span>Aantal</span><span class="s-qty"><button type="button" data-s="less" aria-label="Minder"${x.qty<2?" disabled":""}>−</button><b aria-live="polite">${x.qty}</b><button type="button" data-s="more" aria-label="Meer">+</button></span></div>`
-      +(!has&&sView.sugg&&sView.sugg.length?`<p class="s-lab">Welk product is het? Dan weten we de prijs:</p><div class="lsugg">${suggHtml(sView.sugg,"","pick")}</div>`:"")
+      +((!has||sView.other)&&sView.sugg&&sView.sugg.length?`<p class="s-lab">${has?"Kies het goede product:":"Welk product is het? Dan weten we de prijs:"}</p><div class="lsugg">${suggHtml(sView.sugg,"","pick")}</div>`:"")
       +`<button type="button" class="s-auto" data-s="pin" data-v="" aria-pressed="${!x.pin}"><span><b>Altijd het goedkoopst</b><small>${b?`Nu ${esc(b)}. Wisselt vanzelf als een andere winkel goedkoper wordt.`:"Zodra er een prijs bekend is."}</small></span>${b?`<strong>${eur(pm[b])}</strong>`:""}</button>`
       +`<p class="s-lab">Of altijd bij één winkel:</p><div class="s-shops">${shops.map(s=>`<button type="button" data-s="pin" data-v="${esc(s)}" aria-pressed="${x.pin===s}"><span translate="no">${esc(s)}</span><small>${b&&pm[s]!=null&&pm[s]>pm[b]?`+ ${eur(pm[s]-pm[b])}`:""}</small><strong>${pm[s]!=null?eur(pm[s]):""}</strong></button>`).join("")}</div>`
-      +`<button type="button" class="s-big" data-s="close">Klaar</button><p class="s-note mid">Geldt voor iedereen die meedoet.</p><button type="button" class="s-text red" data-s="rm">Weghalen van het lijstje</button>`;
-  }else if(k==="cam")h=sCamHtml();
+      +`<button type="button" class="s-big" data-s="close">Klaar</button><p class="s-note mid">Geldt voor iedereen die meedoet.</p>${has&&!x.ean&&!sView.other?`<button type="button" class="s-text" data-s="other">Ander product kiezen</button>`:""}<button type="button" class="s-text red" data-s="rm">Weghalen van het lijstje</button>`;
+  }else if(k[0]==="k")h=kHtml(sView);
+  else if(k==="cam")h=sCamHtml();
   else if(k==="bon"&&g)h=sBonHtml(g);
   sDraw("sShBody",h);
 }
+/* -- klantenkaarten: scan je kaart één keer en laat hem bij de kassa zien. Alleen op deze telefoon; het nummer gaat nergens heen. -- */
+const HAS_CARDS=typeof Cards!=="undefined";
+let cards=HAS_CARDS?store.get("cards",[]).filter(Cards.valid):[],kStream=null,kLock=null;
+const kSave=()=>{cards.sort((a,b)=>a.name.localeCompare(b.name));store.set("cards",cards);drawCards()};
+const kRow=c=>`<button type="button" class="rij" data-s="kopen" data-id="${esc(c.id)}"><span translate="no">${esc(c.name)}</span></button>`;
+function drawCards(){
+  if(!HAS_CARDS)return;
+  $("cardsV").textContent=cards.length||"";
+  $("cardList").innerHTML=cards.length?cards.map(kRow).join(""):`<p class="leeg">Bewaar hier je Bonuskaart en andere kaarten. Bij de kassa laat je ze zien op je telefoon.</p>`;
+  const shop=oneState().mode==="one"?listShop:"",c=Cards.forShop(cards,shop)||(cards.length===1?cards[0]:null);
+  $("cardRow").hidden=!cards.length||listMode!=="winkel";$("cardRow").dataset.id=c?c.id:"";$("cardRowV").textContent=c?c.name:"";$("sCardRow").hidden=!cards.length;
+}
+function kHtml(v){
+  const k=v.k;
+  if(k==="kcam")return sH("Scan je kaart")+`<p>Houd de streepjes of de QR-code in beeld.</p><div class="s-frame kcam"><video id="kVideo" playsinline muted></video></div><p class="s-stat" id="kStat" role="status"></p>`
+    +`<label class="s-shoot">Foto of schermfoto kiezen<input type="file" class="vh" accept="image/*" data-s="kfoto"></label><button type="button" class="s-pickf" data-s="ktype">Nummer typen</button><p class="s-note mid">Staat je kaart in een andere app? Maak daar een schermfoto en kies die hier.</p>`;
+  if(k==="ktype")return sH("Typ het nummer")+`<label class="s-f">Nummer onder de streepjes<input id="kNr" inputmode="numeric" autocomplete="off" maxlength="60"></label><p class="s-note">Scannen is zekerder: dan kloppen de streepjes ook.</p><button type="button" class="s-big" data-s="knr">Verder</button>`;
+  if(k==="kname"){
+    const own=new Set(cards.map(c=>c.name.toLowerCase())),al=[listShop===LOOSE?"":listShop,"Albert Heijn","Jumbo","Etos","Kruidvat","HEMA","IKEA","Gall & Gall"].filter((n,i,a)=>n&&a.indexOf(n)===i&&!own.has(n.toLowerCase())).slice(0,8);
+    return sH("Van welke winkel is deze kaart?")+`<div class="schips wrap">${al.map(n=>`<button type="button" data-s="kshop" data-v="${esc(n)}" translate="no">${esc(n)}</button>`).join("")}</div><label class="s-f">Andere winkel<input id="kName" maxlength="40" autocomplete="off"></label><button type="button" class="s-big" data-s="kshop">Opslaan</button>`;
+  }
+  if(k==="kcards")return sH("Welke kaart?")+cards.map(kRow).join("");
+  const c=cards.find(x=>x.id===v.id);if(!c)return "";
+  const w=Math.min(document.documentElement?.clientWidth||390,640)-(document.documentElement?.clientWidth<360?36:48)-24;
+  const nr=c.code.length<=40&&!/:\/\//.test(c.code); // een webadres in een QR-code valt niet voor te lezen
+  return sH(esc(c.name),true)+`<div class="kaart">${Cards.svg(c,c.fmt==="qr_code"?Math.min(w,260):w,window.devicePixelRatio||2)}${nr?`<p translate="no">${esc(Cards.spoken(c.code))}</p>`:""}</div><p class="s-note mid">${v.al?"Deze kaart had je al.":nr?"Scant het niet? Zet je scherm helderder, of laat het nummer intypen.":"Scant het niet? Zet je scherm helderder."}</p>`
+    +`<button type="button" class="s-big" data-s="close">Klaar</button><button type="button" class="s-text red" data-s="krm">Kaart weghalen</button>`;
+}
+function kOpen(id){sSheetOpen({k:"kaart",id});kWake()}
+async function kWake(){try{const v=sView,l=await navigator.wakeLock.request("screen");if(sView===v)kLock=l;else l.release()}catch(e){}} // het scherm gaat niet uit bij de kassa
+function kStop(){if(kStream)kStream.getTracks().forEach(t=>t.stop());kStream=null;if(kLock){try{kLock.release()}catch(e){}kLock=null}}
+const kGo=v=>{kStop();sView=v;$("sShBody").drawn="";drawSheet();$("sSheet").scrollTop=0;if($("sShH")&&$("sShH").focus)$("sShH").focus({preventScroll:true});if(v.k==="kaart")kWake()};
+const kSay=t=>{if($("kStat"))$("kStat").textContent=t};
+const K_LAADT="De scanner laadt nu niet. Kijk of je internet hebt, of typ het nummer.";
+async function kCam(){
+  if(scanning)stopCam();sSheetOpen({k:"kcam"});const v=sView;
+  if(!navigator.mediaDevices?.getUserMedia){kSay("De camera werkt hier niet. Kies een foto of typ het nummer.");return}
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+    if(sView!==v){st.getTracks().forEach(t=>t.stop());return}
+    kStream=st;const el=$("kVideo");el.srcObject=st;await el.play();let vorig="";
+    await watchVideo(el,()=>sView===v&&kStream===st,(c,f)=>{if(c===vorig)kRead(c,f);vorig=c},KAART); // twee keer hetzelfde gelezen, dan is het zeker
+  }catch(e){if(sView===v)kSay(kStream?K_LAADT:"De camera gaat niet aan. Kies een foto of typ het nummer.")}
+}
+// Een code gelezen of getypt: kennen we de kaart al, dan laten we hem zien; anders vragen we van welke winkel hij is.
+function kRead(raw,f){
+  const code=String(raw||"").trim(),fmt=Cards.formatOf(f);
+  if(!code||!Cards.draw({code,fmt})){kSay("Deze soort code kan de app niet bewaren. Gebruik daarvoor de app van de winkel.");return false}
+  const al=cards.find(c=>c.code===code);scanFeedback();
+  if(al)kGo({k:"kaart",id:al.id,al:true});
+  else kGo({k:"kname",code,fmt});
+  return true;
+}
+// Op een foto of schermfoto zoeken: in twee groottes, op alle manieren.
+function kFind(img){
+  const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement("canvas"),ctx=c.getContext("2d",{willReadFrequently:true});let was=0;
+  for(const max of [1600,2600,900]){
+    const f=Math.min(1,max/Math.max(W,H)),w=Math.round(W*f),h=Math.round(H*f);if(w===was)continue;was=w;
+    c.width=w;c.height=h;ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+    for(let n=0;n<Cards.LOOKS;n++){const r=zxLook(ctx,w,h,n);if(r)return r}
+  }
+  return null;
+}
+async function kPhoto(input){
+  const file=input.files&&input.files[0],v=sView;if(!file||!v)return;kSay("Foto bekijken…");
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();if(sView!==v)return;let r=null;
+    const det=await nativeDetector(KAART);if(det)try{const x=(await det.detect(img))[0];if(x)r=[x.rawValue,x.format]}catch(e){}
+    if(!r){try{await loadZXing()}catch(e){if(sView===v)kSay(K_LAADT);return}r=kFind(img)}
+    if(!r)throw 0;
+    if(sView===v)kRead(r[0],r[1]);
+  }catch(e){if(sView===v)kSay("Geen streepjes gevonden op deze foto. Kies een scherpe foto met de hele code erop.")}
+  finally{URL.revokeObjectURL(url);input.value=""}
+}
+function kAct(a,d){
+  if(a==="kopen"){kOpen(d.id);return}
+  if(a==="ktype"){kGo({k:"ktype"});$("kNr").focus();return}
+  if(a==="knr"){
+    const code=Cards.tidy($("kNr").value).replace(/(\d) (?=\d)/g,"$1");if(!code){$("kNr").focus();return}
+    if(/^\d{13}$/.test(code)&&!Cards.eanOk(code)&&sView.nr!==code){sView.nr=code;toast("Klopt het nummer? Kijk het nog een keer na en tik dan op Verder.");return} // bijna altijd een tikfout
+    if(!kRead(code,Cards.guess(code)))toast("Dit nummer kan niet. Kijk of je alles goed hebt overgenomen.");return;
+  }
+  if(a==="kshop"){
+    const name=Cards.tidy(d.v||$("kName").value).slice(0,40);if(!name||!sView||!sView.code){$("kName").focus();return}
+    const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name,code:sView.code,fmt:sView.fmt};cards.push(c);kSave();kGo({k:"kaart",id:c.id});return;
+  }
+  if(a==="krm"){const c=cards.find(x=>x.id===(sView&&sView.id));sSheetClose();if(!c)return;cards=cards.filter(x=>x!==c);kSave();toast("Kaart weggehaald","Terugzetten",()=>{if(!cards.some(x=>x.id===c.id)){cards.push(c);kSave()}})}
+}
+$("cardAdd").addEventListener("click",()=>{unlockAudio();kCam()});
+$("cardList").addEventListener("click",e=>{const d=sHit(e);if(d.s==="kopen")kOpen(d.id)});
+const kPick=id=>{if(id)kOpen(id);else if(cards.length===1)kOpen(cards[0].id);else sSheetOpen({k:"kcards"})};
+$("cardRow").addEventListener("click",()=>kPick($("cardRow").dataset.id));$("sCardRow").addEventListener("click",()=>kPick(""));
 /* -- scan je bon: afvinken wat zeker op het lijstje staat, vragen bij twijfel. Foto en tekst blijven op de telefoon; alleen het vinkje gaat naar de groep. -- */
 let sBon=null;
 function sCamHtml(){
@@ -3913,6 +4061,7 @@ async function sAct(d){
   if(a==="join")return sPaste();
   if(a==="naam"){sSetName($("sNaam").value);sSheetClose();return}
   if(a==="mine"){sSheetClose();toMine();return}
+  if(a[0]==="k"){kAct(a,d);return}
   if(a==="radd"||a==="rown"||a==="rwrong"){ // een winkel op het productscherm
     const x=current&&current.rows&&sView?current.rows[sView.i]:null;sSheetClose();if(!x)return;
     if(a==="radd")addToList(x);else if(a==="rwrong")wrongOpen(x.shop);else if(x.fix)dropFix(x.fix);else dropMine(x.id);
@@ -3933,8 +4082,9 @@ async function sAct(d){
   else if(a==="drop"){const s=sec(d.v);if(s)sChange((doc,t)=>Samen.claim(doc,s.items.filter(i=>i.mine).map(i=>i.id),null,sMe,t))}
   else if(a==="claim1"){const s=sData().sections.find(x=>x.items.some(i=>i.id===id));sChange((doc,t)=>Samen.claim(doc,[id],s?s.shop:"",sMe,t));sAskName()}
   else if(a==="drop1")sChange((doc,t)=>Samen.claim(doc,[id],null,sMe,t));
-  else if(a==="item"){const x=g.doc.items.find(y=>y.id===id);if(!x)return;sSheetOpen({k:"item",id});if(!x.pm){const v=sView;await kwAsk(kwTextOf(x.name));const sg=await suggSearch(x.name);if(sView===v){v.sugg=sg;drawSheet()}}}
-  else if(a==="pick"){const r=sView&&sView.sugg&&sView.sugg[+d.si];if(r)sChange((doc,t)=>Samen.product(doc,id,{name:suggName(r),q:r.q||"",pm:offPm(r)},t))}
+  else if(a==="item"){const x=g.doc.items.find(y=>y.id===id);if(!x)return;sSheetOpen({k:"item",id});if(!x.pm){const v=sView,sg=await sFind(x.name);if(sView===v){v.sugg=sg;drawSheet()}}}
+  else if(a==="other"){const x=g.doc.items.find(y=>y.id===id),v=sView;if(!x||!v)return;v.other=true;const w=String(x.name).replace(/\s+\d[\d.,]*\s*(?:g|kg|ml|cl|l|st|stuks?)\b.*$/i,"");const sg=await sFind(w);if(sView===v){v.sugg=sg;drawSheet();$("sSheet").scrollTop=0}}
+  else if(a==="pick"){const r=sView&&sView.sugg&&sView.sugg[+d.si];if(sView)sView.other=false;if(r)sChange((doc,t)=>Samen.product(doc,id,{name:suggName(r),q:r.q||"",pm:offPm(r)},t))}
   else if(a==="pin")sChange((doc,t)=>Samen.pin(doc,id,d.v||"",t));
   else if(a==="more"||a==="less")sChange((doc,t)=>Samen.qty(doc,id,a==="more"?1:-1,t));
   else if(a==="rm"){sSheetClose();sChange((doc,t)=>Samen.remove(doc,id,t))}
@@ -3948,16 +4098,17 @@ async function sAct(d){
 function sAskName(){if(sMe.name||store.get("samenNaam",false))return;store.set("samenNaam",true);sSheetOpen({k:"naam"})}
 const sHit=e=>{const t=(e.target.closest&&e.target.closest("[data-s]"))||e.target;return t.dataset||{}};
 $("samenView").addEventListener("click",e=>sAct(sHit(e)));
-$("sSheet").addEventListener("click",e=>{const d=sHit(e);if(["me","gname","foto"].includes(d.s))return;sAct(d)});
+$("sSheet").addEventListener("click",e=>{const d=sHit(e);if(["me","gname","foto","kfoto"].includes(d.s))return;sAct(d)});
 $("sSheet").addEventListener("change",e=>{
   const d=e.target.dataset||{};
   if(d.s==="me")sSetName(e.target.value);
   else if(d.s==="gname"){const v=String(e.target.value||"").trim();if(v){sChange((doc,t)=>Samen.meta(doc,{name:v},t));$("sShH").textContent=sNow().doc.name}}
   else if(d.s==="foto")sPhoto(e.target);
+  else if(d.s==="kfoto")kPhoto(e.target);
 });
 $("sSheet").addEventListener("keydown",e=>{
   if(e.key==="Escape"){sSheetClose();return}
-  if(e.key==="Enter"&&e.target&&e.target.tagName==="INPUT"){const a={sNewName:"create",sLinkIn:"join",sNaam:"naam"}[e.target.id];if(a){e.preventDefault();sAct({s:a})}else if(e.target.blur)e.target.blur();return}
+  if(e.key==="Enter"&&e.target&&e.target.tagName==="INPUT"){const a={sNewName:"create",sLinkIn:"join",sNaam:"naam",kNr:"knr",kName:"kshop"}[e.target.id];if(a){e.preventDefault();sAct({s:a})}else if(e.target.blur)e.target.blur();return}
   if(e.key!=="Tab"||!$("sSheet").querySelectorAll)return;
   const f=[...$("sSheet").querySelectorAll("button,input")].filter(x=>x.offsetParent&&!x.disabled);if(!f.length)return;
   if(e.shiftKey&&(e.target===f[0]||e.target.id==="sShH")){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&e.target===f[f.length-1]){e.preventDefault();f[0].focus()}
@@ -3974,14 +4125,33 @@ function sAddItem(p){
   const x=g.doc.items.find(y=>y.id===id);if(x&&had.has(id))toast(`${x.name} stond er al op: nu ${x.qty}×`);
   $("sName").value="";sSugg=[];++sSuggN;$("sSuggs").hidden=true;$("sSuggs").innerHTML="";
 }
-$("sAdd").addEventListener("submit",e=>{e.preventDefault();const name=$("sName").value.trim();if(name)sAddItem({name})});
-$("sName").addEventListener("input",()=>{clearTimeout(sSuggT);sSuggT=setTimeout(async()=>{
+const sClearAdd=()=>{$("sName").value="";multiOne="";sSugg=[];++sSuggN;clearTimeout(sSuggT);$("sSuggs").hidden=true;$("sSuggs").innerHTML=""};
+function sAddMany(items){
+  const g=sNow();if(!g)return;const old=new Map(g.doc.items.map(x=>[x.id,{qty:x.qty,done:x.done}])),add=[];
+  sChange((doc,t)=>{for(const x of items){const id=Samen.add(doc,{name:x.name},t,x.qty);if(id===null)break;if(old.has(id)&&x.qty>1)Samen.qty(doc,id,x.qty-1,t);add.push({id,name:x.name,qty:x.qty})}});
+  if(add.length<items.length)toast("Er passen 300 producten op een samen-lijstje. Haal eerst iets weg.");
+  else toast(`${items.length} toegevoegd`,"Terugzetten",()=>{if(!groups.includes(g))return;const t=Date.now();for(const x of add){const o=old.get(x.id),y=g.doc.items.find(z=>z.id===x.id);if(!y)continue;if(!o)Samen.remove(g.doc,x.id,t);else{Samen.qty(g.doc,x.id,o.qty-y.qty,t);if(o.done&&!y.done)Samen.tick(g.doc,x.id,true,sMe,t)}}saveGroups();drawSamen();livePushSoon()});
+  return multiPick(add.filter(x=>!old.has(x.id)),"",(x,o)=>{
+    const y=g.doc.items.find(z=>z.id===x.id);if(!o||!y||y.name!==x.name||y.q||Object.keys(y.pm||{}).length)return;
+    const t=Date.now(),los=multiLoose(x,o),al=!los&&g.doc.items.find(z=>z!==y&&!z.done&&z.name===recName(o));
+    if(al){old.set(al.id,{qty:al.qty,done:false});Samen.qty(g.doc,al.id,y.qty,t);Samen.remove(g.doc,x.id,t);add.find(z=>z.id===x.id).id=al.id;return} // stond er al: aantal erbij
+    Samen.product(g.doc,x.id,{name:los?`${x.qty} ${x.name.toLowerCase()}`:recName(o),q:o.q||"",pm:offPm(o)},t);if(los)Samen.qty(g.doc,x.id,1-y.qty,t);
+  }).catch(()=>{}).finally(()=>{if(groups.includes(g)){saveGroups();drawSamen();livePushSoon()}});
+}
+$("sAdd").addEventListener("submit",e=>{e.preventDefault();const name=$("sName").value.trim();if(!name)return;const mm=multiOf(name);if(mm&&mm.sure){sClearAdd();sAddMany(mm.items)}else sAddItem({name})});
+function sTyped(){clearTimeout(sSuggT);sSuggT=setTimeout(async()=>{
   const q=$("sName").value.trim(),my=++sSuggN,box=$("sSuggs");
   if(q.length<2||typeof Search==="undefined"){sSugg=[];box.hidden=true;box.innerHTML="";return}
-  const draw=async()=>{const sg=await suggSearch(q);if(my!==sSuggN)return;sSugg=sg;box.hidden=!sSugg.length;box.innerHTML=suggHtml(sSugg,"","sugg")};
+  const mm=multiOf(q);if(mm&&mm.sure){clearTimeout(typeT);sSugg=[];box.hidden=false;box.innerHTML=multiHtml(mm,"all");return}
+  const draw=async()=>{const sg=await suggSearch(q);if(my!==sSuggN)return;sSugg=sg;box.hidden=!sSugg.length&&!mm;box.innerHTML=multiHtml(mm,"all")+suggHtml(sSugg,"","sugg")};
   await draw();if(my===sSuggN)whileTyping(q,()=>my===sSuggN,draw);
-},180)});
-$("sSuggs").addEventListener("click",e=>{const r=sSugg[+sHit(e).si];if(r)sAddItem({name:suggName(r),q:r.q||"",pm:offPm(r)})});
+},180)}
+$("sName").addEventListener("input",sTyped);
+$("sSuggs").addEventListener("click",e=>{
+  const m=((e.target.closest&&e.target.closest("[data-m]"))||e.target).dataset?.m,q=$("sName").value.trim();
+  if(m==="one"){multiOne=q;sTyped();return}
+  if(m){const k=multiOf(q);if(k){sClearAdd();sAddMany(k.items)}return}
+  const r=sSugg[+sHit(e).si];if(r)sAddItem({name:suggName(r),q:r.q||"",pm:offPm(r)})});
 /* -- een gedeeld lijstje uit de vorige versie (vast aan een winkel) verhuist hierheen, met dezelfde link -- */
 (function(){
   const old=store.get("live",{});if(!HAS_SYNC||!old||typeof old!=="object"||!Object.keys(old).length)return;
@@ -4123,6 +4293,7 @@ $("shopDel").addEventListener("click",()=>{
 $("listShop").addEventListener("change",e=>pickShop(e.target.value));
 $("listAdd").addEventListener("submit",e=>{
   e.preventDefault();const name=$("liName").value.trim();if(!name)return;
+  const mm=multiOf(name);if(mm&&mm.sure){clearAdd();addMany(mm.items);return}
   const tg=listTarget(),arr=lists[tg]=lists[tg]||[];
   const dep=depStore(depForName(name,tg||listShop));
   arr.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),ean:"",name,price:null,qty:1,done:false,alt:null,pm:null,...(dep?{dep}:{})});
@@ -4134,9 +4305,57 @@ $("liName").addEventListener("input",()=>{clearTimeout(suggT);suggT=setTimeout(d
 async function drawSugg(){
   const q=$("liName").value.trim(),my=++suggSeq,box=$("liSugg");
   if(q.length<2||typeof Search==="undefined"){sugg=[];box.hidden=true;box.innerHTML="";return}
-  const draw=async()=>{const sg=await suggSearch(q);if(my!==suggSeq)return;sugg=sg;box.hidden=!sugg.length;box.innerHTML=suggHtml(sugg,listTarget())};
+  const mm=multiOf(q);if(mm&&mm.sure){clearTimeout(typeT);sugg=[];box.hidden=false;box.innerHTML=multiHtml(mm,"all");return}
+  const draw=async()=>{const sg=await suggSearch(q);if(my!==suggSeq)return;sugg=sg;box.hidden=!sugg.length&&!mm;box.innerHTML=multiHtml(mm,"all")+suggHtml(sugg,listTarget())};
   await draw();if(my===suggSeq)whileTyping(q,()=>my===suggSeq,draw);
 }
+// "melk, brood en kaas": meerdere producten in één keer, getypt of ingesproken. Je ziet eerst wat de app ervan maakt.
+const HAS_MULTI=typeof Multi!=="undefined";let multiOne=""; // multiOne: deze tekst is toch één product
+const multiOf=q=>HAS_MULTI&&q!==multiOne?Multi.split(q):null;
+const multiHtml=(m,act)=>m?`<button type="button" class="sr multi" data-m="${act}"><span><strong>${m.items.length} producten toevoegen</strong><span class="sub" translate="no">${m.items.map(x=>`${x.qty>1?x.qty+"× ":""}${esc(x.name)}`).join(" · ")}</span></span><span class="r">${PLUSSVG}</span></button>${m.sure?`<button type="button" class="lnk" data-m="one">Nee, het is één product</button>`:""}`:"";
+// De prijzen komen erachteraan. Alleen als het zeker is (spaghetti, bananen) wordt het meteen een product; bij "melk" of "brood" blijft het woord staan en kies je zelf.
+async function multiPick(items,shop,hit){
+  if(!HAS_RECIPE||!items.length)return;
+  await kwMany(items.slice(0,25).map(x=>kwTextOf(Recipe.askText(x.name.toLowerCase()))));
+  let idx=null;try{idx=await searchIndex()}catch(e){}
+  for(const x of items){let o=null;try{o=idx&&idx.length?multiOpts(idx,x.name,shop).find(y=>Recipe.certain(x.name,y)):null}catch(e){}hit(x,o||null)}
+}
+function multiOpts(idx,text,shop){const it=Recipe.parseLine(text)||{name:text.toLowerCase()};return Recipe.options(Search.searchLocal(idx,Recipe.searchQuery(it.name),{max:300}),it.name,shop,it)}
+// 4 bananen uit een zak van een kilo: dat is één keer de prijs, niet vier keer.
+const multiLoose=(x,o)=>{const z=x.qty>1&&HAS_AISLES&&Aisles.byName(x.name)==="groente"&&(Match.parseSize(o.size)||Match.parseSize(o.name));return !!z&&z.unit!=="st"};
+const multiBusy=new Set();
+function addMany(items){
+  const all=()=>Object.values(lists).flat(),sh=listTarget(),add=[],plus=[];
+  for(const x of items){
+    const zelf=all().find(y=>!y.done&&y.w&&y.w.toLowerCase()===x.name.toLowerCase()); // "melk" staat er al als het product dat je koos
+    if(zelf){plus.push({id:zelf.id,qty:zelf.qty,done:false});zelf.qty+=x.qty;continue}
+    const old=new Map(all().map(y=>[y.id,{qty:y.qty,done:y.done}]));addSimple(sh,{name:x.name},true);
+    const it=all().find(y=>!old.has(y.id));
+    if(it){it.qty=x.qty;it.w=x.name;multiBusy.add(it.id);add.push({id:it.id,name:x.name,qty:x.qty});continue}
+    const y=all().find(z=>{const o=old.get(z.id);return o&&(o.qty!==z.qty||o.done!==z.done)}); // stond er al op
+    if(y){y.qty=(old.get(y.id).done?0:old.get(y.id).qty)+x.qty;plus.push({id:y.id,...old.get(y.id)})}
+  }
+  saveLists();renderLists();
+  const klaar=()=>{for(const x of add)multiBusy.delete(x.id);saveLists();renderLists()};
+  toast(`${items.length} toegevoegd`,"Terugzetten",()=>{
+    const weg=new Set(add.map(x=>x.id));for(const k of Object.keys(lists))lists[k]=lists[k].filter(x=>!weg.has(x.id));
+    for(const o of plus){const f=findIt(o.id);if(f)Object.assign(f.it,{qty:o.qty,done:o.done})}klaar()});
+  return multiPick(add,sh,(x,o)=>{multiBusy.delete(x.id);const f=findIt(x.id);if(!o||!f||!f.it.w||f.it.name!==x.name||f.it.q||f.it.price!=null)return;
+    const los=multiLoose(x,o),al=!los&&all().find(y=>y!==f.it&&!y.done&&y.name===recName(o));if(!al){takeProduct(f,o,los?`${x.qty} ${x.name.toLowerCase()}`:"");return}
+    plus.push({id:al.id,qty:al.qty,done:false});al.qty+=f.it.qty;lists[f.shop]=f.arr.filter(y=>y!==f.it)}) // dit product stond er al: aantal erbij, geen tweede regel
+    .catch(()=>{}).finally(klaar);
+}
+// Dit product hoort bij de regel op het lijstje: naam, prijzen en statiegeld.
+function takeProduct({it,shop},o,name){
+  const pm=offPm(o);it.name=name||recName(o);if(name)it.qty=1;it.q=o.q;it.pm=pm;it.price=shop&&pm[shop]!=null?pm[shop]:null;it.upd=Date.now();setOld(it,oldOf(o.offers,pm));delete it.alt;delete it.gone;
+  const dep=depStore(depForName(recName(o),shop||listShop));if(dep)it.dep=dep;else delete it.dep;
+}
+$("liSugg").addEventListener("click",e=>{
+  const m=((e.target.closest&&e.target.closest("[data-m]"))||e.target).dataset?.m,q=$("liName").value.trim();if(!m)return;
+  if(m==="one"){multiOne=q;drawSugg();return}
+  const r=multiOf(q);if(r){clearAdd();addMany(r.items)}
+});
+const clearAdd=()=>{$("liName").value="";multiOne="";sugg=[];++suggSeq;clearTimeout(suggT);$("liSugg").hidden=true;$("liSugg").innerHTML=""};
 // tg: de winkel waarvan je de prijs wilt zien (leeg: de goedkoopste); act: knop in het samen-lijstje
 const suggHtml=(list,tg,act)=>list.map((r,i)=>{const at=tg&&r.offers.find(o=>o.shop===tg),n=r.offers.length,min=r.offers.reduce((a,o)=>o.price<a.price?o:a);
     return `<button type="button" class="sr"${act?` data-s="${act}"`:""} data-si="${i}"><span><strong>${esc(suggName(r))}</strong><span class="sub">${at?esc(tg):`${esc(min.shop)}${n>1?` · ${n} winkels`:""}`}</span></span><span class="r">${at?eur(at.price):`${n>1?"vanaf ":""}${eur(min.price)}`}</span></button>`}).join("");
@@ -4162,7 +4381,8 @@ const rowsOf=f=>Object.entries(lists).flatMap(([sh,a])=>(a||[]).map((x,i)=>[sh,x
 $("listItems").addEventListener("click",e=>{
   const act=e.target.dataset?.act,id=e.target.dataset?.id;if(!act)return;
   const fi=findIt(id);if(!fi)return;const {shop:bk,arr,it}=fi;
-  if(act==="edit"){const was=liOpen.has(id)||alarmEdit===id||priceEdit===id;liOpen.delete(id);if(alarmEdit===id)alarmEdit=null;if(priceEdit===id)priceEdit=null;if(!was)liOpen.add(id);renderLists();return}
+  if(act==="edit"){const was=liOpen.has(id)||alarmEdit===id||priceEdit===id||pickFor===id;liOpen.delete(id);if(alarmEdit===id)alarmEdit=null;if(priceEdit===id)priceEdit=null;if(pickFor===id)pickFor=null;if(!was)liOpen.add(id);renderLists();return}
+  if(act==="pick"){if(pickFor===id){pickFor=null;renderLists()}else{pickFor=id;liOpen.delete(id);pickLoad(it,bk)}return}
   if(act==="alarm"){alarmEdit=alarmEdit===id?null:id;renderLists();return}
   if(act==="price"){priceEdit=priceEdit===id?null:id;renderLists();return}
   if(act==="priceSave"||act==="priceOff"){

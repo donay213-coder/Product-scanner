@@ -9,7 +9,7 @@ function setup({ routes = () => null, ls = {}, clock = null, extra = {}, navigat
   const handlers = {}, els = {}, calls = [];
   const mk = (id) => els[id] || (els[id] = new Proxy({
     id, innerHTML: '', textContent: '', value: '', hidden: false, checked: false, disabled: false, open: false, files: [], dataset: {}, style: {},
-    addEventListener(t, f) { (handlers[id] = handlers[id] || {})[t] = f; },
+    addEventListener(t, f) { const h = (handlers[id] = handlers[id] || {}), al = h[t]; h[t] = al ? (e) => { const r = al(e); return f(e) ?? r; } : f; }, // net als een echte browser: elke luisteraar krijgt de tik
     setAttribute() {}, scrollIntoView() { this.scrolled = (this.scrolled || 0) + 1; }, focus() {}, appendChild() {}, remove() {}, click() { this.clicked = (this.clicked || 0) + 1; },
     closest() { return null; },
   }, { get: (t, k) => (k in t ? t[k] : undefined), set: (t, k, v) => { t[k] = v; return true; } }));

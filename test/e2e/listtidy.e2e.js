@@ -11,7 +11,7 @@ const editOf = (h) => (h.match(/<div class="liedit"[^>]*>/) || ['<div class="lie
   t.ok(/hidden/.test(subOf(item(t, 'a'))) && /€ 1,19 per stuk/.test(t.strip(item(t, 'a'))), '1 stuk met prijs: regel "per stuk" verborgen (wel in de opmaak)');
   t.ok(subOf(item(t, 'c')) && !/hidden/.test(subOf(item(t, 'c'))) && /€ 4,79 per stuk/.test(t.strip(item(t, 'c'))), '2 stuks: "per stuk" zichtbaar');
   t.ok(/2×/.test(t.strip(item(t, 'c'))), '2 stuks: "2×" bij de naam');
-  t.ok(!/hidden/.test(subOf(item(t, 'b'))) && /prijs onbekend/.test(item(t, 'b')), 'zonder prijs: "prijs onbekend" zichtbaar');
+  t.ok(/Kies product<\/button>/.test(item(t, 'b')) && !/Kies product/.test(item(t, 'a')), 'zonder prijs: een knop "Kies product" op de plek van de prijs');
   t.ok(/data-act="edit" data-id="a"/.test(item(t, 'a')) && /hidden/.test(editOf(item(t, 'a'))), 'naam is een knop; aantal en weghalen eerst verborgen');
   t.click('listItems', { act: 'edit', id: 'a' }); await t.wait(30);
   const a = item(t, 'a');
